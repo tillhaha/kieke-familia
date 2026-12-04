@@ -7,9 +7,22 @@ export type ImportedEvent = {
   start: string   // "YYYY-MM-DD" for all-day, ISO dateTime string for timed
   end: string
   allDay: boolean
+  location?: string | null
   calendarId: string
   calendarName: string
   calendarColor: string
+}
+
+// node-ical marks all-day dates (VALUE=DATE) with `dateOnly` (older versions: datetype "date").
+// Without this, an all-day event only counted as all-day when the server ran in UTC.
+type IcalDate = Date & { datetype?: string; dateOnly?: boolean }
+const isDateOnly = (d: IcalDate) => d.dateOnly === true || d.datetype === "date"
+
+/** node-ical gives text fields as a string or { val } (when they carry parameters) */
+function textValue(v: unknown): string | null {
+  if (typeof v === "string") return v.trim() || null
+  if (v && typeof v === "object" && "val" in v && typeof (v as { val: unknown }).val === "string") return ((v as { val: string }).val).trim() || null
+  return null
 }
 
 function toDateString(d: Date): string {
@@ -46,13 +59,14 @@ export async function fetchAndParseIcal(
         // Expand recurring event into individual instances within the window
         const instances = expandRecurringEvent(e, { from: timeMin, to: timeMax })
         for (const inst of instances) {
-          const start = inst.start as Date & { datetype?: string }
-          const end = (inst.end ?? inst.start) as Date & { datetype?: string }
-          const allDay = inst.isFullDay || start.datetype === "date" || (isMidnightUtc(start) && isMidnightUtc(end))
+          const start = inst.start as IcalDate
+          const end = (inst.end ?? inst.start) as IcalDate
+          const allDay = inst.isFullDay || isDateOnly(start) || (isMidnightUtc(start) && isMidnightUtc(end))
           const summary = typeof inst.summary === "string" ? inst.summary : ((inst.summary as { val?: string })?.val ?? "(No title)")
           events.push({
             id: `${calendarId}::${e.uid ?? Math.random()}::${start.toISOString()}`,
             summary,
+            location: textValue(e.location),
             start: allDay ? toDateString(start) : start.toISOString(),
             end: allDay ? toDateString(end) : end.toISOString(),
             allDay,
@@ -63,13 +77,13 @@ export async function fetchAndParseIcal(
           if (events.length >= 500) break
         }
       } else {
-        const start = e.start as Date & { datetype?: string }
+        const start = e.start as IcalDate
         const end = (e.end ?? e.start) as Date & { datetype?: string }
 
         if (!start) continue
 
         const allDay =
-          start.datetype === "date" ||
+          isDateOnly(start) ||
           (isMidnightUtc(start) && isMidnightUtc(end))
 
         // Filter to the requested window
@@ -80,6 +94,7 @@ export async function fetchAndParseIcal(
         events.push({
           id: `${calendarId}::${e.uid ?? Math.random()}`,
           summary: (e.summary as string) || "(No title)",
+          location: textValue(e.location),
           start: allDay ? toDateString(start) : start.toISOString(),
           end: allDay ? toDateString(end) : end.toISOString(),
           allDay,

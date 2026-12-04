@@ -89,7 +89,8 @@ async function getWeekPlan(familyId: string, args: unknown): Promise<ToolResult>
     }
     const dayWork = work.filter((w) => dateStr(w.date) === date)
     if (dayWork.length) {
-      parts.push(`Work: ${dayWork.map((w) => `${name(w.userId)} ${w.location === "HOME" ? "from home" : "at the office"}`).join(", ")}`)
+      const where = (l: string) => (l === "HOME" ? "from home" : l === "AWAY" ? "away (not there, e.g. business trip)" : "at the office")
+      parts.push(`Work: ${dayWork.map((w) => `${name(w.userId)} ${where(w.location)}`).join(", ")}`)
     }
     for (const c of custody.filter((c) => dateStr(c.date) === date)) {
       parts.push(`${c.personName}: ${c.location === "WITH_US" ? "with us" : "not with us"}`)
@@ -153,7 +154,7 @@ const WorkLocationArgs = z.object({
   date: z.string().regex(ISO_DATE),
   userId: z.string().min(1),
   // NONE (or null from older clients) clears it
-  location: z.enum(["HOME", "OFFICE", "NONE"]).nullable().transform((v) => (v === "NONE" ? null : v)),
+  location: z.enum(["HOME", "OFFICE", "AWAY", "NONE"]).nullable().transform((v) => (v === "NONE" ? null : v)),
 })
 
 async function setWorkLocation(familyId: string, args: unknown): Promise<ToolResult> {
@@ -172,7 +173,7 @@ async function setWorkLocation(familyId: string, args: unknown): Promise<ToolRes
       update: { location },
     })
   }
-  const label = location === null ? "not set" : location === "HOME" ? "working from home" : "at the office"
+  const label = location === null ? "not set" : location === "HOME" ? "working from home" : location === "AWAY" ? "away (e.g. business trip)" : "at the office"
   return text(`${user.name ?? "?"} on ${date} (${weekday(date)}): ${label}`)
 }
 
@@ -373,13 +374,13 @@ export const familyTools: McpTool[] = [
   },
   {
     name: "set_work_location",
-    description: "Set where a family member works on a day: HOME (working from home), OFFICE, or NONE to clear. Get member ids from list_family_members.",
+    description: "Set where a family member works on a day: HOME (working from home), OFFICE, AWAY (not there at all, e.g. a business trip), or NONE to clear. Get member ids from list_family_members.",
     inputSchema: {
       type: "object",
       properties: {
         date: { type: "string", description: "YYYY-MM-DD" },
         userId: { type: "string" },
-        location: { type: "string", enum: ["HOME", "OFFICE", "NONE"] },
+        location: { type: "string", enum: ["HOME", "OFFICE", "AWAY", "NONE"] },
       },
       required: ["date", "userId", "location"],
     },

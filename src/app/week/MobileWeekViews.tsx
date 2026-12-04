@@ -7,12 +7,14 @@
 import { Fragment, useState } from "react"
 import { Baby, ChevronLeft, ChevronRight, Cloud, MapPin, Zap } from "lucide-react"
 import { useTranslation } from "@/lib/i18n/LanguageContext"
+import { useFamilyFeatures } from "@/components/FamilyFeatures"
+import { custodyPlaceLabel } from "@/lib/custodyLabels"
 import { Button } from "@/components/ui/Button"
 import { eventTimeText } from "./calendarEvents"
 import styles from "./week.module.css"
 import { CellTextarea, RecipeSearchBox } from "./useCellEditor"
 import {
-  CellMarkdown, EventChip, FIELD_ICON, LocationIcons, LocationPills, MealLink, WeatherIcon, type WeekViewProps,
+  CellMarkdown, EventChip, FIELD_ICON, LocationIcons, LocationPills, MealLink, WeatherIcon, useCustodyChildren, type WeekViewProps,
 } from "./WeekParts"
 import {
   ALL_ROWS, MEAL_FIELDS, cellKey, eventsOnDay, formatDayHeader, rowLabel, todayDateStr, type DayData, type Field,
@@ -74,6 +76,7 @@ function DayColumns(props: WeekViewProps & { days: DayData[] }) {
   const { days, weather, custodyEntries, calendarEvents, workLocations, familyMembers, readOnly, past, editor, display } = props
   const { t } = useTranslation()
   const today = todayDateStr()
+  const children = useCustodyChildren(custodyEntries)
 
   return (
     <div className={styles.mobileDaysRow}>
@@ -139,24 +142,24 @@ function DayColumns(props: WeekViewProps & { days: DayData[] }) {
         </div>
       )}
 
-      {/* Custody row */}
-      {custodyEntries && custodyEntries.length > 0 && (
-        <div className={styles.mobileRowGroup}>
+      {/* Custody rows, one per child */}
+      {custodyEntries && custodyEntries.length > 0 && children.map((child) => (
+        <div key={child} className={styles.mobileRowGroup}>
           {days.map((day) => {
-            const custodyEntry = custodyEntries.find(c => c.date === day.date)
+            const custodyEntry = custodyEntries.find(c => c.date === day.date && c.personName === child)
             return (
               <div key={day.date} className={styles.mobileDayField}>
-                <span className={styles.mobileDayFieldLabel}>Emilia</span>
+                <span className={styles.mobileDayFieldLabel}>{child}</span>
                 <div className={styles.mobileDayFieldIconWrap}>
                   {custodyEntry?.location === "WITH_US" && (
-                    <Baby size={14} strokeWidth={2} className={styles.emiliaIconHome} />
+                    <Baby size={14} strokeWidth={2} className={styles.custodyIconHome} />
                   )}
                 </div>
               </div>
             )
           })}
         </div>
-      )}
+      ))}
 
       {/* Field rows */}
       {ALL_ROWS.map(({ field }) => (
@@ -202,6 +205,7 @@ function MobileFieldEditor({ editor, display, readOnly, past, day, field }: Week
 /** Week view — mini-table with all rows; tapping a cell opens that day's sheet */
 function MiniWeekTable({ week, weather, custodyEntries, calendarEvents, workLocations, familyMembers, editor, display, onOpenDay }: WeekViewProps & { onOpenDay: (date: string) => void }) {
   const today = todayDateStr()
+  const children = useCustodyChildren(custodyEntries)
   const cellClass = (date: string, extra = "") =>
     `${styles.mobileWeekTableCell} ${extra} ${date === today ? styles.mobileWeekTableCellToday : ""}`
 
@@ -274,22 +278,22 @@ function MiniWeekTable({ week, weather, custodyEntries, calendarEvents, workLoca
         </>
       )}
 
-      {/* Custody row */}
-      {custodyEntries && custodyEntries.length > 0 && (
-        <>
-          <div className={styles.mobileWeekTableLabel}><Baby size={11} strokeWidth={2} /></div>
+      {/* Custody rows, one per child */}
+      {custodyEntries && custodyEntries.length > 0 && children.map((child) => (
+        <Fragment key={child}>
+          <div className={styles.mobileWeekTableLabel} title={child}><Baby size={11} strokeWidth={2} /></div>
           {week.days.map((day) => {
-            const entry = custodyEntries.find(c => c.date === day.date)
+            const entry = custodyEntries.find(c => c.date === day.date && c.personName === child)
             return (
               <div key={day.date} className={cellClass(day.date, styles.mobileWeekTableCustodyCell)} onClick={() => onOpenDay(day.date)}>
                 {entry?.location === "WITH_US" && (
-                  <Baby size={10} strokeWidth={2} className={styles.emiliaIconHome} />
+                  <Baby size={10} strokeWidth={2} className={styles.custodyIconHome} />
                 )}
               </div>
             )
           })}
-        </>
-      )}
+        </Fragment>
+      ))}
 
       {/* Content rows */}
       {ALL_ROWS.map(({ field }) => (
@@ -321,6 +325,8 @@ function MiniWeekTable({ week, weather, custodyEntries, calendarEvents, workLoca
 function DaySheet(props: WeekViewProps & { date: string; onNavigate: (date: string | null) => void }) {
   const { week, weather, custodyEntries, calendarEvents, workLocations, familyMembers, past, editor, display, date, onNavigate } = props
   const { t } = useTranslation()
+  const { features } = useFamilyFeatures()
+  const children = useCustodyChildren(custodyEntries)
   const dayIndex = week.days.findIndex(d => d.date === date)
   if (dayIndex === -1) return null
   const day = week.days[dayIndex]
@@ -328,7 +334,7 @@ function DaySheet(props: WeekViewProps & { date: string; onNavigate: (date: stri
   const nextDay = week.days[dayIndex + 1]
   const { weekday, day: dayNum } = formatDayHeader(day.date)
   const w = weather?.[day.date]
-  const custodyEntry = custodyEntries?.find(c => c.date === day.date)
+  const dayCustody = children.flatMap((child) => custodyEntries?.filter((c) => c.date === day.date && c.personName === child) ?? [])
   const startingEvents = calendarEvents?.filter((e) => e.date === day.date) ?? []
   const close = () => onNavigate(null)
 
@@ -399,15 +405,15 @@ function DaySheet(props: WeekViewProps & { date: string; onNavigate: (date: stri
             </div>
           )
         })}
-        {custodyEntry && (
-          <div className={styles.mobileModalField}>
-            <span className={styles.mobileModalFieldLabel}>Emilia</span>
+        {dayCustody.map((custodyEntry) => (
+          <div key={custodyEntry.id} className={styles.mobileModalField}>
+            <span className={styles.mobileModalFieldLabel}>{custodyEntry.personName}</span>
             <div style={{ display: "flex", alignItems: "center", gap: "0.375rem" }}>
-              <Baby size={14} strokeWidth={2} className={custodyEntry.location === "WITH_US" ? styles.emiliaIconHome : styles.emiliaIconMona} />
-              <span className={styles.mobileModalFieldValue}>{custodyEntry.location === "WITH_US" ? t.weekBlock.withUs : t.weekBlock.withMona}</span>
+              <Baby size={14} strokeWidth={2} className={custodyEntry.location === "WITH_US" ? styles.custodyIconHome : styles.custodyIconOther} />
+              <span className={styles.mobileModalFieldValue}>{custodyPlaceLabel(t, custodyEntry.location, features?.custodyOtherHome)}</span>
             </div>
           </div>
-        )}
+        ))}
         {startingEvents.length > 0 && (
           <div className={styles.mobileModalField}>
             <span className={styles.mobileModalFieldLabel}>{t.weekBlock.events}</span>

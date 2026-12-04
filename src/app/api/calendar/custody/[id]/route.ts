@@ -30,8 +30,8 @@ export async function PATCH(request: Request, { params }: Params) {
   }
 
   const { location } = body as { location?: string }
-  if (location !== "WITH_US" && location !== "WITH_MONA") {
-    return NextResponse.json({ error: "location must be WITH_US or WITH_MONA" }, { status: 400 })
+  if (location !== "WITH_US" && location !== "WITH_OTHER") {
+    return NextResponse.json({ error: "location must be WITH_US or WITH_OTHER" }, { status: 400 })
   }
 
   try {

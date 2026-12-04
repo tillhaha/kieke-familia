@@ -3,6 +3,9 @@ import { getServerSession } from "next-auth/next"
 import { authOptions } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
 import { NextResponse } from "next/server"
+import { getFamilyFeatures } from "@/lib/familyFeatures"
+
+type Location = "WITH_US" | "WITH_OTHER"
 
 export async function POST(request: Request) {
   const session = await getServerSession(authOptions)
@@ -22,7 +25,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid request body" }, { status: 400 })
   }
 
-  const { startDate, startsWith, recurring, until, force, pattern } = body as {
+  const { startDate, startsWith, recurring, until, force, pattern, personName: requestedName } = body as {
+    /** One of the family's custody children (Settings → Features); defaults to the first */
+    personName?: string
     startDate?: string
     startsWith?: string
     recurring?: boolean
@@ -39,8 +44,15 @@ export async function POST(request: Request) {
   }
   // SPLIT_4_3 assigns location by day-of-week, so it doesn't need a starting location
   const isSplit43 = recurring && pattern === "SPLIT_4_3"
-  if (!isSplit43 && startsWith !== "WITH_US" && startsWith !== "WITH_MONA") {
-    return NextResponse.json({ error: "startsWith must be WITH_US or WITH_MONA" }, { status: 400 })
+  if (!isSplit43 && startsWith !== "WITH_US" && startsWith !== "WITH_OTHER") {
+    return NextResponse.json({ error: "startsWith must be WITH_US or WITH_OTHER" }, { status: 400 })
+  }
+
+  const { custody, custodyChildren } = await getFamilyFeatures(familyId)
+  if (!custody) return NextResponse.json({ error: "Custody is switched off for this family" }, { status: 403 })
+  const personName = requestedName ?? custodyChildren[0]
+  if (!personName || !custodyChildren.includes(personName)) {
+    return NextResponse.json({ error: "Unknown child — add the name in Settings → Family → Features first" }, { status: 400 })
   }
 
   const [sy, sm, sd] = startDate.split("-").map(Number)
@@ -75,7 +87,7 @@ export async function POST(request: Request) {
     const existingCount = await prisma.custodySchedule.count({
       where: {
         familyId,
-        personName: "Emilia",
+        personName,
         date: { gte: start, lte: rangeEnd },
       },
     })
@@ -86,11 +98,10 @@ export async function POST(request: Request) {
 
   // Build upsert operations
   const ops: ReturnType<typeof prisma.custodySchedule.upsert>[] = []
-  const personName = "Emilia"
 
   if (!recurring) {
-    // Single day (validated above: startsWith is WITH_US or WITH_MONA since isSplit43 requires recurring)
-    const location = startsWith as "WITH_US" | "WITH_MONA"
+    // Single day (validated above: startsWith is WITH_US or WITH_OTHER since isSplit43 requires recurring)
+    const location = startsWith as Location
     ops.push(
       prisma.custodySchedule.upsert({
         where: { date_personName_familyId: { date: start, personName, familyId } },
@@ -99,7 +110,7 @@ export async function POST(request: Request) {
       })
     )
   } else if (isSplit43) {
-    // Fixed weekly pattern, keyed off day-of-week: Sun/Mon/Tue with us, Wed/Thu/Fri/Sat with Mona
+    // Fixed weekly pattern, keyed off day-of-week: Sun/Mon/Tue with us, Wed/Thu/Fri/Sat at the other home
     const untilStr = until as string
     const [uy2, um2, ud2] = untilStr.split("-").map(Number)
     const end = new Date(Date.UTC(uy2, um2 - 1, ud2))
@@ -107,7 +118,7 @@ export async function POST(request: Request) {
 
     while (cursor <= end) {
       const dayOfWeek = cursor.getUTCDay() // 0=Sun, 1=Mon, 2=Tue, 3=Wed, 4=Thu, 5=Fri, 6=Sat
-      const location: "WITH_US" | "WITH_MONA" = dayOfWeek <= 2 ? "WITH_US" : "WITH_MONA"
+      const location: Location = dayOfWeek <= 2 ? "WITH_US" : "WITH_OTHER"
 
       const dateSnapshot = new Date(cursor)
       ops.push(
@@ -125,14 +136,14 @@ export async function POST(request: Request) {
     const untilStr = until as string
     const [uy2, um2, ud2] = untilStr.split("-").map(Number)
     const end = new Date(Date.UTC(uy2, um2 - 1, ud2))
-    let currentLocation: "WITH_US" | "WITH_MONA" = startsWith as "WITH_US" | "WITH_MONA"
+    let currentLocation: Location = startsWith as Location
     const cursor = new Date(start)
 
     while (cursor <= end) {
       // Flip on every Sunday except the very first day
       const isStartDate = cursor.getTime() === start.getTime()
       if (!isStartDate && cursor.getUTCDay() === 0) {
-        currentLocation = currentLocation === "WITH_US" ? "WITH_MONA" : "WITH_US"
+        currentLocation = currentLocation === "WITH_US" ? "WITH_OTHER" : "WITH_US"
       }
 
       const dateSnapshot = new Date(cursor)

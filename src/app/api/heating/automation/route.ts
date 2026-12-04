@@ -7,6 +7,7 @@ import type { Prisma } from "@prisma/client"
 import { authOptions } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
 import { getFamilyHome, getHeatingStatus } from "@/lib/homematic/family"
+import { getFamilyFeatures } from "@/lib/familyFeatures"
 import {
   AutomationSettings,
   DEFAULT_SETTINGS,
@@ -33,11 +34,10 @@ export async function GET() {
   const status = await getHeatingStatus(familyId)
   if (status.status !== "connected") return NextResponse.json({ connected: false })
 
-  const [auto, members, custodyPeople] = await Promise.all([
+  const [auto, members, features] = await Promise.all([
     prisma.heatingAutomation.findUnique({ where: { familyId } }),
     prisma.user.findMany({ where: { familyId, active: true }, select: { id: true, name: true }, orderBy: { name: "asc" } }),
-    // Child rules only when the custody module is on
-    prisma.custodySchedule.findMany({ where: { familyId, family: { custodyEnabled: true } }, distinct: ["personName"], select: { personName: true } }),
+    getFamilyFeatures(familyId),
   ])
   const home = await getFamilyHome(familyId).catch(() => null)
 
@@ -57,7 +57,8 @@ export async function GET() {
     rooms: (home?.rooms ?? []).map((r) => ({ id: r.id, name: r.name, thermostatCount: r.thermostatCount })),
     roomsError: home ? null : "UNREACHABLE",
     members: members.map((m) => ({ id: m.id, name: m.name ?? "?" })),
-    children: custodyPeople.map((c) => c.personName).sort(),
+    // Child rules only when the custody module is on
+    children: features.custody ? features.custodyChildren : [],
     preview: settings.rules.map((rule, i) => ({ roomId: rule.roomId, today: todayStates[i], tomorrow: tomorrowStates[i] })),
     today,
     tomorrow,

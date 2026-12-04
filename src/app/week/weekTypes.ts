@@ -29,7 +29,7 @@ export type WeekData = {
   days: DayData[]
 }
 
-export type CustodyEntry = { id: string; date: string; location: "WITH_US" | "WITH_MONA"; personName: string }
+export type CustodyEntry = { id: string; date: string; location: "WITH_US" | "WITH_OTHER"; personName: string }
 
 export type WorkLocationValue = "OFFICE" | "HOME" | "AWAY"
 export type WorkLocationEntry = { date: string; userId: string; location: WorkLocationValue }

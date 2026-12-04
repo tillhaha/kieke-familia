@@ -11,6 +11,7 @@ import styles from "./calendar.module.css"
 import { Page } from "@/components/ui/Page"
 import { Button } from "@/components/ui/Button"
 import CustodyPopover from "./CustodyPopover"
+import { custodyPlaceLabel, withOtherLabel, type CustodyLocation } from "@/lib/custodyLabels"
 
 type ModalType = "NONE" | "CUSTODY"
 
@@ -21,7 +22,7 @@ type EventDetail = {
   color?: string
 }
 
-type CustodyEntry = { id: string; date: string; location: "WITH_US" | "WITH_MONA"; personName: string }
+type CustodyEntry = { id: string; date: string; location: CustodyLocation; personName: string }
 type GoogleEvent = { id: string; summary?: string; start?: { date?: string; dateTime?: string }; end?: { date?: string; dateTime?: string }; calendarId?: string; calendarName?: string }
 
 function googleEventTooltip(e: GoogleEvent, allDayLabel: string): string {
@@ -75,12 +76,14 @@ function CustodyPill({
   spanClass?: string
 }) {
   const anchorRef = useRef<HTMLDivElement>(null)
+  const { t } = useTranslation()
+  const { features } = useFamilyFeatures()
   return (
     <div ref={anchorRef}>
       <div
-        className={`${styles.eventItem} ${entry.location === "WITH_US" ? styles.custodyHomeEvent : styles.custodyMonaEvent} ${spanClass}`}
+        className={`${styles.eventItem} ${entry.location === "WITH_US" ? styles.custodyHomeEvent : styles.custodyOtherEvent} ${spanClass}`}
         style={{ cursor: "pointer", paddingTop: "0.3rem", paddingBottom: "0.3rem" }}
-        data-tooltip={entry.location === "WITH_US" ? "Emilia @ Us" : "Emilia @ Mona"}
+        data-tooltip={`${entry.personName} · ${custodyPlaceLabel(t, entry.location, features?.custodyOtherHome)}`}
         onClick={(e) => { e.stopPropagation(); onToggle() }}
       >
         <Baby size={10} strokeWidth={2} />
@@ -138,7 +141,10 @@ export default function CalendarPage() {
 
   const [openCustodyId, setOpenCustodyId] = useState<string | null>(null)
   const [cStart, setCStart] = useState("")
-  const [cStartsWith, setCStartsWith] = useState<"WITH_US" | "WITH_MONA">("WITH_US")
+  const [cStartsWith, setCStartsWith] = useState<CustodyLocation>("WITH_US")
+  const [cChild, setCChild] = useState("")
+  const custodyChildren = features?.custodyChildren ?? []
+  const otherLabel = withOtherLabel(t, features?.custodyOtherHome)
   const [cPattern, setCPattern] = useState<"ALTERNATING_WEEKS" | "SPLIT_4_3">("ALTERNATING_WEEKS")
   const [cRecurring, setCRecurring] = useState(true)
   const [cUntil, setCUntil] = useState("")
@@ -258,6 +264,7 @@ export default function CalendarPage() {
               const sixMonths = new Date(new Date().setMonth(new Date().getMonth() + 6)).toISOString().split("T")[0]
               setCStart(today)
               setCStartsWith("WITH_US")
+              setCChild(custodyChildren[0] ?? "")
               setCPattern("ALTERNATING_WEEKS")
               setCRecurring(true)
               setCUntil(sixMonths)
@@ -440,6 +447,7 @@ export default function CalendarPage() {
                   method: "POST",
                   headers: { "Content-Type": "application/json" },
                   body: JSON.stringify({
+                    personName: cChild,
                     startDate: cStart,
                     startsWith: cStartsWith,
                     pattern: cPattern,
@@ -464,6 +472,16 @@ export default function CalendarPage() {
           >
             <h2>{t.calendar.custodyModalTitle}</h2>
 
+            {custodyChildren.length === 0 && <p className={styles.modalError}>{t.calendar.noCustodyChildren}</p>}
+            {custodyChildren.length > 1 && (
+              <div className={styles.formGroup}>
+                <label htmlFor="cChild">{t.calendar.child}</label>
+                <select id="cChild" value={cChild} onChange={(e) => { setCChild(e.target.value); setCConflictPending(false) }}>
+                  {custodyChildren.map((name) => <option key={name} value={name}>{name}</option>)}
+                </select>
+              </div>
+            )}
+
             <div className={styles.formGroup}>
               <label htmlFor="cStart">{t.calendar.firstNight}</label>
               <input
@@ -477,7 +495,7 @@ export default function CalendarPage() {
 
             {!(cRecurring && cPattern === "SPLIT_4_3") && (
               <div className={styles.formGroup}>
-                <label>{t.calendar.sleepsAt}</label>
+                <label>{t.calendar.sleepsAt.replace("{name}", cChild || "?")}</label>
                 <div style={{ display: "flex", gap: "8px" }}>
                   <button
                     type="button"
@@ -498,20 +516,20 @@ export default function CalendarPage() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => setCStartsWith("WITH_MONA")}
+                    onClick={() => setCStartsWith("WITH_OTHER")}
                     style={{
                       flex: 1,
                       padding: "8px",
                       borderRadius: "6px",
-                      border: cStartsWith === "WITH_MONA" ? "2px solid var(--primary)" : "1px solid var(--border)",
-                      background: cStartsWith === "WITH_MONA" ? "var(--accent-soft)" : "transparent",
-                      fontWeight: cStartsWith === "WITH_MONA" ? 700 : 500,
+                      border: cStartsWith === "WITH_OTHER" ? "2px solid var(--primary)" : "1px solid var(--border)",
+                      background: cStartsWith === "WITH_OTHER" ? "var(--accent-soft)" : "transparent",
+                      fontWeight: cStartsWith === "WITH_OTHER" ? 700 : 500,
                       cursor: "pointer",
                       fontFamily: "inherit",
                       fontSize: "0.875rem",
                     }}
                   >
-                    {t.calendar.elsewhere}
+                    {otherLabel}
                   </button>
                 </div>
               </div>
@@ -587,7 +605,7 @@ export default function CalendarPage() {
                     </button>
                   </div>
                   <p style={{ fontSize: "0.75rem", color: "var(--secondary)", margin: "4px 0 0" }}>
-                    {cPattern === "SPLIT_4_3" ? t.calendar.split43Description : t.calendar.alternatingWeeks}
+                    {cPattern === "SPLIT_4_3" ? t.calendar.split43Description.replace("{other}", otherLabel) : t.calendar.alternatingWeeks}
                   </p>
                 </>
               )}

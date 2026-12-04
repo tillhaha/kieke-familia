@@ -8,12 +8,13 @@ import { Baby } from "lucide-react"
 import { useTranslation } from "@/lib/i18n/LanguageContext"
 import styles from "./week.module.css"
 import { CellTextarea, RecipeSearchBox } from "./useCellEditor"
-import { CellMarkdown, EventChip, LocationPills, MealLink, WeatherIcon, type WeekViewProps } from "./WeekParts"
+import { CellMarkdown, EventChip, LocationPills, MealLink, WeatherIcon, useCustodyChildren, type WeekViewProps } from "./WeekParts"
 import { MEAL_FIELDS, SECTION_ROWS, cellKey, eventsOnDay, formatDayHeader, rowLabel, type DayData, type Field } from "./weekTypes"
 
 export function WeekTable(props: WeekViewProps) {
   const { week, weather, custodyEntries, calendarEvents, workLocations, familyMembers, readOnly, past, editor, display } = props
   const { t } = useTranslation()
+  const children = useCustodyChildren(custodyEntries)
 
   return (
     <div className={styles.tableWrapper}>
@@ -102,21 +103,21 @@ export function WeekTable(props: WeekViewProps) {
                   ))}
                 </tr>
               )}
-              {section === "Notes" && custodyEntries && (
-                <tr>
-                  <td className={`${styles.rowLabel} ${styles.subRowLabel}`}>Emilia</td>
+              {section === "Notes" && custodyEntries && children.map((child) => (
+                <tr key={`custody:${child}`}>
+                  <td className={`${styles.rowLabel} ${styles.subRowLabel}`}>{child}</td>
                   {week.days.map((day) => {
-                    const entry = custodyEntries.find((c) => c.date === day.date)
+                    const entry = custodyEntries.find((c) => c.date === day.date && c.personName === child)
                     return (
-                      <td key={day.date} className={`${styles.cell} ${styles.emiliaCell}`}>
+                      <td key={day.date} className={`${styles.cell} ${styles.custodyCell}`}>
                         {entry?.location === "WITH_US" && (
-                          <Baby size={13} strokeWidth={2} className={styles.emiliaIconHome} />
+                          <Baby size={13} strokeWidth={2} className={styles.custodyIconHome} />
                         )}
                       </td>
                     )
                   })}
                 </tr>
-              )}
+              ))}
             </Fragment>
           ))}
         </tbody>

@@ -549,7 +549,7 @@
   color: var(--foreground);
 }
 
-.custodyMonaEvent {
+.custodyOtherEvent {
   background: #e8d5e8;
   color: var(--foreground);
 }
@@ -559,7 +559,7 @@
     color: #a8d8f0;
   }
 
-  :global([data-theme="dark"]) .custodyMonaEvent {
+  :global([data-theme="dark"]) .custodyOtherEvent {
     background: #501a58;
     color: #e0a8f0;
   }
@@ -619,7 +619,7 @@
   background: #d5e5ea;
 }
 
-.custodyPopoverBtnActive.custodyMonaEvent {
+.custodyPopoverBtnActive.custodyOtherEvent {
   border-color: #6a2a6a;
   background: #e8d5e8;
 }
@@ -628,7 +628,7 @@
     background: #102030;
   }
 
-  :global([data-theme="dark"]) .custodyPopoverBtnActive.custodyMonaEvent {
+  :global([data-theme="dark"]) .custodyPopoverBtnActive.custodyOtherEvent {
     background: #280a28;
   }
 

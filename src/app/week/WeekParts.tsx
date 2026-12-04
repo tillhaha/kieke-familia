@@ -9,6 +9,7 @@ import ReactMarkdown from "react-markdown"
 import remarkBreaks from "remark-breaks"
 import { Building2, Clock, CloudLightning, CloudRain, CloudSun, Coffee, ExternalLink, Home, MapPin, Minus, Plane, StickyNote, Sun, Utensils } from "lucide-react"
 import { useTranslation } from "@/lib/i18n/LanguageContext"
+import { useFamilyFeatures } from "@/components/FamilyFeatures"
 import { Button } from "@/components/ui/Button"
 import { eventTimeText } from "./calendarEvents"
 import styles from "./week.module.css"
@@ -31,6 +32,18 @@ export type WeekViewProps = {
   past: boolean
   editor: CellEditor
   display: PlannerDisplay
+}
+
+/**
+ * Children to show a custody row for: the family's list (Settings → Features) plus anyone
+ * else who has entries. Empty when custody entries aren't passed (module off).
+ */
+export function useCustodyChildren(entries?: CustodyEntry[]): string[] {
+  const { features } = useFamilyFeatures()
+  if (!entries) return []
+  const names = [...(features?.custodyChildren ?? [])]
+  for (const e of entries) if (!names.includes(e.personName)) names.push(e.personName)
+  return names
 }
 
 export const FIELD_ICON: Record<Field, React.ReactNode> = {

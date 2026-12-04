@@ -10,6 +10,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 npm run dev      # Start dev server (Next.js 16)
 npm run build    # Production build
 npm run lint     # ESLint (clean: 0 errors — keep it that way)
+npm run typecheck  # tsc --noEmit
+npm test         # Vitest unit tests (src/**/*.test.ts, TZ=Europe/Berlin, no DB needed)
 npx prisma generate      # Regenerate Prisma client after schema changes
 npx prisma db push       # Sync schema to DB without migrations (used in this project — never use migrate dev)
 npx prisma db seed       # Seed shopping categories and blacklist terms for all families
@@ -18,7 +20,7 @@ npx prisma studio        # Browse database
 
 One-off scripts in `scripts/` are run with `npx tsx scripts/<name>.ts` and are excluded from TypeScript compilation (`tsconfig.json` excludes `scripts/`).
 
-There is no test suite (`npm test` is not configured).
+Unit tests live in `src/lib/__tests__/` (pure functions: shopping scaling, assistant message trimming, calendar attendance/event mapping, iCal parsing via a local HTTP server, heating automation decisions). They must not need a database or network. CI (`.github/workflows/ci.yml`) runs typecheck, lint, tests and build on every PR and push to `main`.
 
 ## Architecture
 

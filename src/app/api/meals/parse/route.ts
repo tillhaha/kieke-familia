@@ -2,7 +2,7 @@
 import { getServerSession } from "next-auth/next"
 import { authOptions } from "@/lib/auth"
 import { NextResponse } from "next/server"
-import Anthropic from "@anthropic-ai/sdk"
+import { anthropic, MODEL_SMART } from "@/lib/ai"
 import type { DocumentBlockParam, ImageBlockParam, TextBlockParam } from "@anthropic-ai/sdk/resources/messages/messages"
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod"
 import { z } from "zod"
@@ -19,7 +19,6 @@ const ParsedRecipeSchema = z.object({
   notes: z.string().nullable(),
 })
 
-const client = new Anthropic()
 
 function isUrl(text: string): boolean {
   try {
@@ -130,8 +129,8 @@ export async function POST(request: Request) {
   }
 
   try {
-    const response = await client.messages.parse({
-      model: "claude-opus-4-6",
+    const response = await anthropic.messages.parse({
+      model: MODEL_SMART,
       max_tokens: 2048,
       output_config: {
         format: zodOutputFormat(ParsedRecipeSchema),

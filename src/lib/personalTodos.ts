@@ -2,7 +2,7 @@
 // The "Gedanken" assistant: turns a free-text brain dump into categorised
 // items on the user's private todo list. Shared by the API route and MCP tools.
 // Every query here is scoped to a single userId — these items are private.
-import Anthropic from "@anthropic-ai/sdk"
+import { anthropic, MODEL_FAST } from "@/lib/ai"
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod"
 import { z } from "zod"
 import { prisma } from "@/lib/prisma"
@@ -16,7 +16,6 @@ import {
 } from "@/lib/personalCategories"
 import type { PersonalTodo } from "@prisma/client"
 
-const client = new Anthropic()
 
 export { FALLBACK_CATEGORY }
 
@@ -50,8 +49,8 @@ async function splitAndCategorize(text: string, categories: CategoryInfo[], toda
     ? `\n\nWhat you know about the person (private, from their profile and the family app):\n<life_context>\n${lifeContext}\n</life_context>\nUse this to understand who and what they mean ("Mama", "her birthday", "the bathroom") and file things better: use the real names, pick fitting categories, add relevant facts from the context to the note (e.g. "Mia wird 10"), and when a todo clearly hinges on a known date (e.g. a present for a birthday) use that date as dueDate unless the person gave another. Only use facts that are in the context or the brain dump — never invent any. Don't create items from the context itself, only from the brain dump.`
     : ""
 
-  const response = await client.messages.parse({
-    model: "claude-haiku-4-5-20251001",
+  const response = await anthropic.messages.parse({
+    model: MODEL_FAST,
     max_tokens: 2048,
     output_config: { format: zodOutputFormat(CaptureSchema) },
     system: `You are a personal assistant that files a person's thoughts into their private todo list.

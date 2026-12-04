@@ -1,7 +1,7 @@
 import { getServerSession } from "next-auth/next"
 import { authOptions } from "@/lib/auth"
 import { NextResponse } from "next/server"
-import Anthropic from "@anthropic-ai/sdk"
+import { anthropic, MODEL_SMART } from "@/lib/ai"
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod"
 import { z } from "zod"
 
@@ -9,7 +9,6 @@ const ReformattedStepsSchema = z.object({
   steps: z.array(z.string()),
 })
 
-const client = new Anthropic()
 
 export async function POST(request: Request) {
   const session = await getServerSession(authOptions)
@@ -26,8 +25,8 @@ export async function POST(request: Request) {
   }
 
   try {
-    const response = await client.messages.parse({
-      model: "claude-opus-4-6",
+    const response = await anthropic.messages.parse({
+      model: MODEL_SMART,
       max_tokens: 2048,
       output_config: {
         format: zodOutputFormat(ReformattedStepsSchema),

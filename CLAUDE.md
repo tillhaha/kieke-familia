@@ -9,7 +9,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ```bash
 npm run dev      # Start dev server (Next.js 16)
 npm run build    # Production build
-npm run lint     # ESLint (note: ~73 pre-existing errors in API routes; scope to changed files when verifying feature work)
+npm run lint     # ESLint (clean: 0 errors — keep it that way)
 npx prisma generate      # Regenerate Prisma client after schema changes
 npx prisma db push       # Sync schema to DB without migrations (used in this project — never use migrate dev)
 npx prisma db seed       # Seed shopping categories and blacklist terms for all families
@@ -61,7 +61,7 @@ Key relationships:
 - `User` → `PersonalCategory` (the user's own todo categories/projects with optional `description` that guides the thoughts assistant; `PersonalTodo.category` stores the **name**, so renames/deletes in `personal-categories/[id]` update todos by name; names unique per user, compared case-insensitively in code — helpers in `src/lib/personalCategories.ts`)
 - `User` → `PersonalProfile` (private free-text "About me", 1:1 keyed by `userId`; separate table so it can't leak via queries that include family `User` rows — never add it to such includes)
 
-Prisma client is initialized once globally (`src/lib/prisma.ts`) using the `@prisma/adapter-pg` pool adapter.
+Prisma client is initialized once globally (`src/lib/prisma.ts`) using the `@prisma/adapter-pg` pool adapter. Query logging is dev-only (production logs warnings/errors).
 
 **Schema changes**: always use `npx prisma db push` (not `migrate dev`). After any schema change run `npx prisma generate`.
 
@@ -203,7 +203,9 @@ GOOGLE_CLIENT_ID
 GOOGLE_CLIENT_SECRET
 NEXTAUTH_SECRET
 NEXTAUTH_URL
-ANTHROPIC_API_KEY   # used by /api/meals/parse (recipe text → structured fields)
+ANTHROPIC_API_KEY   # direct Claude calls (recipe import, shopping list, categories, thoughts) — client + model names in src/lib/ai.ts
+AI_MODEL_FAST       # optional, default claude-haiku-4-5-20251001 (shopping list, categories, thoughts)
+AI_MODEL_SMART      # optional, default claude-opus-4-6 (recipe import, step reformatting)
 OPENROUTER_API_KEY  # assistant; without it the panel says it isn't set up
 OPENROUTER_MODEL    # optional, default anthropic/claude-haiku-5.5
 OPENROUTER_AUDIO_MODEL  # optional, speech-to-text model for voice messages, e.g. openai/whisper-large-v3

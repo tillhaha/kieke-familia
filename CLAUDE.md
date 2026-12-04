@@ -55,7 +55,7 @@ Key relationships:
 - `Family` → `Task` → `TaskAssignee` (task management; assignees are family members)
 - `User` → `CalendarSync` (selected Google Calendar IDs per user)
 - `User` → `ImportedCalendar` (iCal feed URLs)
-- `User` → `WorkLocation`, `Activity`, `Travel`
+- `User` → `WorkLocation` (`OFFICE` | `HOME` | `AWAY` — away = not there at all, e.g. business trip; in the week planner's Location row a tap cycles not set → office (blue) → home (green) → away (red, plane icon) → not set; the heating rule counts anything but `HOME` as away), `Activity`, `Travel`
 - `Family` → `Birthday`, `CustodySchedule`
 - `User` → `PersonalTodo` (private per-user todo list; **always scope by `userId`, never by `familyId`** — other family members must not see it)
 - `User` → `PersonalCategory` (the user's own todo categories/projects with optional `description` that guides the thoughts assistant; `PersonalTodo.category` stores the **name**, so renames/deletes in `personal-categories/[id]` update todos by name; names unique per user, compared case-insensitively in code — helpers in `src/lib/personalCategories.ts`)

@@ -567,8 +567,16 @@ tr:last-child .cell {
   color: var(--primary);
 }
 
+/* Away (e.g. business trip): not there at all */
+.locationPillAway {
+  background: var(--danger-soft);
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
 .locationIconOffice { color: #1d4ed8; }
 .locationIconHome { color: var(--primary); }
+.locationIconAway { color: var(--danger); }
 
   :global([data-theme="dark"]) .locationIconOffice { color: #93c5fd; }
 

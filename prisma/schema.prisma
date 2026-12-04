@@ -122,6 +122,7 @@ model VerificationToken {
 enum WorkLocationType {
   OFFICE
   HOME
+  AWAY // not there at all, e.g. on a business trip
 }
 
 model WorkLocation {

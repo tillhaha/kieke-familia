@@ -5,7 +5,7 @@ import { Fragment, useState, useCallback, useEffect, useRef } from "react"
 import { createPortal } from "react-dom"
 import ReactMarkdown from "react-markdown"
 import remarkBreaks from "remark-breaks"
-import { Baby, ChevronLeft, ChevronRight, ExternalLink, Link, Pencil, Sun, CloudSun, CloudRain, CloudLightning, ShoppingCart, MapPin, Zap, Coffee, Utensils, Cloud, StickyNote, Building2, Home, Minus, Clock } from "lucide-react"
+import { Baby, ChevronLeft, ChevronRight, ExternalLink, Link, Pencil, Sun, CloudSun, CloudRain, CloudLightning, ShoppingCart, MapPin, Zap, Coffee, Utensils, Cloud, StickyNote, Building2, Home, Minus, Clock, Plane } from "lucide-react"
 import { eventTimeText } from "./calendarEvents"
 import { useTranslation } from "@/lib/i18n/LanguageContext"
 import { EMOJI_CATEGORIES } from "./emojiData"
@@ -40,7 +40,7 @@ export type WeekData = {
 
 export type CustodyEntry = { id: string; date: string; location: "WITH_US" | "WITH_MONA"; personName: string }
 
-export type WorkLocationValue = "OFFICE" | "HOME"
+export type WorkLocationValue = "OFFICE" | "HOME" | "AWAY"
 export type WorkLocationEntry = { date: string; userId: string; location: WorkLocationValue }
 export type FamilyMember = { id: string; name: string | null }
 
@@ -164,16 +164,19 @@ function LocationPill({
   compact = false,
 }: {
   label: string
-  value: "OFFICE" | "HOME" | null
+  value: WorkLocationValue | null
   stateLabel: string
   disabled: boolean
   onClick: () => void
   size?: number
   compact?: boolean
 }) {
-  const Icon = value === "OFFICE" ? Building2 : value === "HOME" ? Home : Minus
+  const Icon = value === "OFFICE" ? Building2 : value === "HOME" ? Home : value === "AWAY" ? Plane : Minus
   const stateClass =
-    value === "OFFICE" ? styles.locationPillOffice : value === "HOME" ? styles.locationPillHome : styles.locationPillUnset
+    value === "OFFICE" ? styles.locationPillOffice
+    : value === "HOME" ? styles.locationPillHome
+    : value === "AWAY" ? styles.locationPillAway
+    : styles.locationPillUnset
   const title = `${label} · ${stateLabel}`
   return (
     <button
@@ -213,10 +216,14 @@ export function WeekBlock({ week, onDayUpdate, weather, custodyEntries, calendar
   }
 
   const locationStateLabel = (value: WorkLocationValue | null): string =>
-    value === "OFFICE" ? t.weekBlock.locationOffice : value === "HOME" ? t.weekBlock.locationHome : t.weekBlock.locationNotSet
+    value === "OFFICE" ? t.weekBlock.locationOffice
+    : value === "HOME" ? t.weekBlock.locationHome
+    : value === "AWAY" ? t.weekBlock.locationAway
+    : t.weekBlock.locationNotSet
 
   const nextLocationValue = (current: WorkLocationValue | null): WorkLocationValue | null =>
-    current === null ? "OFFICE" : current === "OFFICE" ? "HOME" : null
+    // Not set → office → home → away (e.g. business trip) → not set
+    current === null ? "OFFICE" : current === "OFFICE" ? "HOME" : current === "HOME" ? "AWAY" : null
 
   const [drafts, setDrafts] = useState<Record<string, string>>(() => {
     const init: Record<string, string> = {}
@@ -1188,13 +1195,13 @@ export function WeekBlock({ week, onDayUpdate, weather, custodyEntries, calendar
                       {familyMembers.map((member) => {
                         const entry = workLocations?.find((w) => w.date === day.date && w.userId === member.id)
                         if (!entry) return null
-                        const Icon = entry.location === "OFFICE" ? Building2 : Home
+                        const Icon = entry.location === "OFFICE" ? Building2 : entry.location === "AWAY" ? Plane : Home
                         return (
                           <Icon
                             key={member.id}
                             size={10}
                             strokeWidth={2}
-                            className={entry.location === "OFFICE" ? styles.locationIconOffice : styles.locationIconHome}
+                            className={entry.location === "OFFICE" ? styles.locationIconOffice : entry.location === "AWAY" ? styles.locationIconAway : styles.locationIconHome}
                           />
                         )
                       })}

@@ -50,6 +50,7 @@ export type Translations = {
     locationOffice: string
     locationHome: string
     locationNotSet: string
+    locationAway: string
     lunchPlaceholder: string
     dinnerPlaceholder: string
     notiz: string
@@ -627,6 +628,7 @@ const en: Translations = {
     locationOffice: "Office",
     locationHome: "Home",
     locationNotSet: "Not set",
+    locationAway: "Away (trip)",
     lunchPlaceholder: "Lunch… (type / to search)",
     dinnerPlaceholder: "Dinner… (type / to search)",
     notiz: "Note",
@@ -1239,6 +1241,7 @@ const es: Translations = {
     locationOffice: "Oficina",
     locationHome: "Casa",
     locationNotSet: "Sin definir",
+    locationAway: "De viaje",
     lunchPlaceholder: "Almuerzo…",
     dinnerPlaceholder: "Cena…",
     notiz: "Nota",
@@ -1851,6 +1854,7 @@ const de: Translations = {
     locationOffice: "Büro",
     locationHome: "Zuhause",
     locationNotSet: "Nicht festgelegt",
+    locationAway: "Unterwegs",
     lunchPlaceholder: "Mittagessen…",
     dinnerPlaceholder: "Abendessen…",
     notiz: "Notiz",

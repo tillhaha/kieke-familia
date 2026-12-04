@@ -30,8 +30,8 @@ export async function POST(request: Request) {
   if (!userId || typeof userId !== "string") {
     return NextResponse.json({ error: "userId is required" }, { status: 400 })
   }
-  if (location !== "OFFICE" && location !== "HOME" && location !== null) {
-    return NextResponse.json({ error: "location must be OFFICE, HOME, or null" }, { status: 400 })
+  if (location !== "OFFICE" && location !== "HOME" && location !== "AWAY" && location !== null) {
+    return NextResponse.json({ error: "location must be OFFICE, HOME, AWAY or null" }, { status: 400 })
   }
 
   const [y, m, d] = date.split("-").map(Number)

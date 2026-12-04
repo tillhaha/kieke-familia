@@ -134,7 +134,7 @@ Slide-in chat panel (`src/components/assistant/AssistantPanel.tsx`), opened from
 - **Voice**: with `OPENROUTER_AUDIO_MODEL` set, the mic records (MediaRecorder → 16 kHz mono WAV, `recorder.ts`, max 2 min) and `/api/assistant/transcribe` turns it into text, which is then sent. `transcribe()` uses OpenRouter's speech-to-text endpoint `/audio/transcriptions` (`{ model, input_audio: { data, format } }` → `{ text }`; e.g. `openai/whisper-large-v3`) and falls back to an `input_audio` chat message for chat models that accept audio. If both fail it reports `WRONG_MODEL` (e.g. a text-to-speech model like HeyGen Voice was configured). Without it the mic is the browser's Web Speech dictation (`VoiceInputButton`).
 
 ### i18n
-All UI strings go through `src/lib/i18n/index.ts`. The `Translations` type defines the full shape; three locale objects (`en`, `de`, `es`) implement it. `useTranslation()` from `src/lib/i18n/LanguageContext.tsx` returns `{ t, language, setLanguage }`. When adding new strings, update the type definition **and** all three locale objects.
+All UI strings live in one file per language: `src/lib/i18n/locales/en.ts`, `de.ts`, `es.ts`; `src/lib/i18n/index.ts` combines them (`translations`, `LANGUAGE_LABELS`). English is the reference: `Translations = typeof en`, so there is no separate type to maintain — add a new string to `en.ts` first, then `tsc` fails until `de.ts` and `es.ts` have it too. Fields meant to be looked up by arbitrary keys (`defaultCategories`, `tools`) are cast to `Record<string, string>` in `en.ts`. `useTranslation()` from `src/lib/i18n/LanguageContext.tsx` returns `{ t, language, setLanguage }`.
 
 ### Google Calendar integration
 `src/lib/google/calendar.ts` provides:

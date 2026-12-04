@@ -1,7 +1,7 @@
 // src/app/week/calendarEvents.ts
 // Turns the /api/calendar/events answer (Google + imported iCal events) into the per-day
 // CalendarEvent list the WeekBlock shows. All-day events are split into one entry per day.
-import type { CalendarEvent } from "./WeekBlock"
+import type { CalendarEvent } from "./weekTypes"
 
 type GoogleEvent = {
   id?: string | null

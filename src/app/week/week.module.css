@@ -595,6 +595,76 @@ tr:last-child .cell {
   line-height: 1.3;
 }
 
+/* Events open a detail popup with their time */
+.calEventChipClickable {
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+}
+
+.calEventChipClickable:hover {
+  background: var(--surface-hover);
+}
+
+.calEventTime {
+  flex-shrink: 0;
+  font-size: var(--text-xs);
+  color: var(--secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Calendar entry detail: centred card on desktop, bottom sheet on phones */
+.eventDetailBackdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4);
+  background: var(--overlay);
+}
+
+.eventDetail {
+  width: 100%;
+  max-width: 380px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--background);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.18);
+}
+
+.eventDetailTitle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-lg);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.eventDetailRow {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  font-size: var(--text-base);
+  color: var(--foreground);
+}
+
+.eventDetailRow svg {
+  flex-shrink: 0;
+  margin-top: 3px;
+  color: var(--secondary);
+}
+
+.eventDetailCalendar {
+  font-size: var(--text-sm);
+  color: var(--secondary);
+}
+
 .calEventDot {
   flex-shrink: 0;
   width: 6px;
@@ -1169,5 +1239,18 @@ tr:last-child .cell {
     opacity: 0.8;
     padding: 15px;
     margin: -15px;
+  }
+}
+
+@media (max-width: 768px) {
+  .eventDetailBackdrop {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .eventDetail {
+    max-width: none;
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    padding-bottom: calc(var(--space-6) + env(safe-area-inset-bottom));
   }
 }

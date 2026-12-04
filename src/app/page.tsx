@@ -5,6 +5,7 @@ import { useSession, signIn } from "next-auth/react"
 import { useState, useEffect, useCallback, useRef } from "react"
 import { LogIn, ChevronLeft, ChevronRight, CalendarDays } from "lucide-react"
 import { WeekBlock, WeekData, DayWeather, CustodyEntry, CalendarEvent, WorkLocationEntry, WorkLocationValue } from "./week/WeekBlock"
+import { toWeekEvents } from "./week/calendarEvents"
 import { TaskModal, TaskData } from "./tasks/TaskModal"
 import { QuickThought } from "@/components/QuickThought"
 import { useFamilyFeatures } from "@/components/FamilyFeatures"
@@ -98,28 +99,7 @@ export default function Home() {
       .then((d) => {
         setCustodyEntries(d.custodyEntries ?? [])
         setWorkLocations(d.workLocations ?? [])
-        const events: CalendarEvent[] = []
-        const nextDay = (d: string) => { const x = new Date(d + "T00:00:00Z"); x.setUTCDate(x.getUTCDate() + 1); return x.toISOString().slice(0, 10) }
-        for (const e of (d.googleEvents ?? [])) {
-          if (!e.summary) continue
-          if (e.start?.date) {
-            let cur = e.start.date; const end = e.end?.date ?? nextDay(cur)
-            while (cur < end) { const nd = nextDay(cur); events.push({ id: `${e.id ?? Math.random()}_${cur}`, summary: e.summary, date: cur, endDate: nd, allDay: true, startTime: null, calendarName: e.calendarName ?? null, color: null }); cur = nd }
-          } else if (e.start?.dateTime) {
-            const date = e.start.dateTime.slice(0, 10)
-            events.push({ id: e.id ?? `g-${Math.random()}`, summary: e.summary, date, endDate: nextDay(date), allDay: false, startTime: new Date(e.start.dateTime).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false }), calendarName: e.calendarName ?? null, color: null })
-          }
-        }
-        for (const e of (d.importedEvents ?? [])) {
-          if (e.allDay) {
-            let cur = e.start.slice(0, 10); const end = e.end.slice(0, 10)
-            while (cur < end) { const nd = nextDay(cur); events.push({ id: `${e.id}_${cur}`, summary: e.summary, date: cur, endDate: nd, allDay: true, startTime: null, calendarName: e.calendarName ?? null, color: e.calendarColor ?? null }); cur = nd }
-          } else {
-            const date = e.start.slice(0, 10)
-            events.push({ id: e.id, summary: e.summary, date, endDate: nextDay(date), allDay: false, startTime: new Date(e.start).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false }), calendarName: e.calendarName ?? null, color: e.calendarColor ?? null })
-          }
-        }
-        setCalendarEvents(events)
+        setCalendarEvents(toWeekEvents(d))
       })
       .catch(() => {})
   }, [week])

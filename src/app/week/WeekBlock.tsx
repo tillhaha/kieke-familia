@@ -5,7 +5,8 @@ import { Fragment, useState, useCallback, useEffect, useRef } from "react"
 import { createPortal } from "react-dom"
 import ReactMarkdown from "react-markdown"
 import remarkBreaks from "remark-breaks"
-import { Baby, ChevronLeft, ChevronRight, ExternalLink, Link, Pencil, Sun, CloudSun, CloudRain, CloudLightning, ShoppingCart, MapPin, Zap, Coffee, Utensils, Cloud, StickyNote, Building2, Home, Minus } from "lucide-react"
+import { Baby, ChevronLeft, ChevronRight, ExternalLink, Link, Pencil, Sun, CloudSun, CloudRain, CloudLightning, ShoppingCart, MapPin, Zap, Coffee, Utensils, Cloud, StickyNote, Building2, Home, Minus, Clock } from "lucide-react"
+import { eventTimeText } from "./calendarEvents"
 import { useTranslation } from "@/lib/i18n/LanguageContext"
 import { EMOJI_CATEGORIES } from "./emojiData"
 import styles from "./week.module.css"
@@ -50,7 +51,9 @@ export type CalendarEvent = {
   endDate: string // YYYY-MM-DD exclusive end (Google/iCal convention: day-after for all-day)
   allDay: boolean
   startTime?: string | null // "HH:MM" for timed events, null for all-day
+  endTime?: string | null   // "HH:MM" for timed events
   calendarName?: string | null
+  location?: string | null
   color?: string | null
 }
 
@@ -381,6 +384,24 @@ export function WeekBlock({ week, onDayUpdate, weather, custodyEntries, calendar
   const [mobileView, setMobileView] = useState<"day" | "3day" | "week">("3day")
   const [mobileDayDetail, setMobileDayDetail] = useState<string | null>(null)
   const [mobilePillDetail, setMobilePillDetail] = useState<string | null>(null)
+  // Calendar entry opened from the Events row (shows its time, calendar, place)
+  const [eventDetail, setEventDetail] = useState<CalendarEvent | null>(null)
+  const eventChipProps = (e: CalendarEvent) => ({
+    role: "button" as const,
+    tabIndex: 0,
+    "aria-label": `${e.summary}, ${eventTimeText(e, t.weekBlock.allDay)}`,
+    onClick: (ev: React.MouseEvent) => {
+      ev.stopPropagation()
+      hidePillTooltip()
+      setEventDetail(e)
+    },
+    onKeyDown: (ev: React.KeyboardEvent) => {
+      if (ev.key === "Enter" || ev.key === " ") {
+        ev.preventDefault()
+        setEventDetail(e)
+      }
+    },
+  })
 
   const linkifyText = (text: string) =>
     text.replace(/(?<!\]\()https?:\/\/[^\s)\]>]+/g, (url) => {
@@ -927,8 +948,9 @@ export function WeekBlock({ week, onDayUpdate, weather, custodyEntries, calendar
                           {dayEvents.map((e) => (
                             <div
                               key={e.id}
-                              className={styles.calEventChip}
-                              onMouseEnter={(ev) => showPillTooltip([e.summary, e.allDay ? t.weekBlock.allDay : e.startTime, e.calendarName].filter(Boolean).join(" · "), ev)}
+                              className={`${styles.calEventChip} ${styles.calEventChipClickable}`}
+                              {...eventChipProps(e)}
+                              onMouseEnter={(ev) => showPillTooltip([e.summary, eventTimeText(e, t.weekBlock.allDay), e.calendarName].filter(Boolean).join(" · "), ev)}
                               onMouseLeave={hidePillTooltip}
                             >
                               {e.color && <span className={styles.calEventDot} style={{ background: e.color }} />}
@@ -1047,7 +1069,7 @@ export function WeekBlock({ week, onDayUpdate, weather, custodyEntries, calendar
                       <span className={styles.mobileDayFieldLabel}>{t.weekBlock.events}</span>
                       <div className={styles.mobileDayFieldContent}>
                         {dayEvents.length > 0 ? dayEvents.map((e) => (
-                          <div key={e.id} className={styles.calEventChip}>
+                          <div key={e.id} className={`${styles.calEventChip} ${styles.calEventChipClickable}`} {...eventChipProps(e)}>
                             {e.color && <span className={styles.calEventDot} style={{ background: e.color }} />}
                             <span className={styles.calEventName}>{e.summary}</span>
                           </div>
@@ -1413,6 +1435,7 @@ export function WeekBlock({ week, onDayUpdate, weather, custodyEntries, calendar
                     {calendarEvents.filter((e) => e.date === day.date).map((e) => (
                       <div key={e.id} className={styles.calEventChip}>
                         {e.color && <span className={styles.calEventDot} style={{ background: e.color }} />}
+                        <span className={styles.calEventTime}>{eventTimeText(e, t.weekBlock.allDay)}</span>
                         <span className={styles.mobileModalFieldValue}>{e.summary}</span>
                       </div>
                     ))}
@@ -1463,6 +1486,41 @@ export function WeekBlock({ week, onDayUpdate, weather, custodyEntries, calendar
         </div>,
         document.body
       )}
+      {/* Calendar entry detail (tap/click an event) — outside the mobile-only views so desktop sees it too */}
+        {eventDetail && (
+          <div className={styles.eventDetailBackdrop} onClick={() => setEventDetail(null)}>
+            <div
+              className={styles.eventDetail}
+              role="dialog"
+              aria-modal="true"
+              aria-label={eventDetail.summary}
+              onClick={(e) => e.stopPropagation()}
+              onKeyDown={(e) => e.key === "Escape" && setEventDetail(null)}
+            >
+              <div className={styles.eventDetailTitle}>
+                {eventDetail.color && <span className={styles.calEventDot} style={{ background: eventDetail.color }} />}
+                <span>{eventDetail.summary}</span>
+              </div>
+              <div className={styles.eventDetailRow}>
+                <Clock size={15} strokeWidth={2} />
+                <span>
+                  {new Date(eventDetail.date + "T00:00:00").toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" })}
+                  {" · "}
+                  <strong>{eventTimeText(eventDetail, t.weekBlock.allDay)}</strong>
+                </span>
+              </div>
+              {eventDetail.location && (
+                <div className={styles.eventDetailRow}>
+                  <MapPin size={15} strokeWidth={2} />
+                  <span>{eventDetail.location}</span>
+                </div>
+              )}
+              {eventDetail.calendarName && <div className={styles.eventDetailCalendar}>{eventDetail.calendarName}</div>}
+              <Button variant="secondary" fullWidth autoFocus onClick={() => setEventDetail(null)}>{t.weekBlock.close}</Button>
+            </div>
+          </div>
+        )}
+
     </div>
   )
 }

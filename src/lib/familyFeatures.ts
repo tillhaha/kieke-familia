@@ -5,12 +5,29 @@ import type { FamilyFeatures } from "./familyFeatureTypes"
 
 export type { FamilyFeatures }
 
-export const NO_FEATURES: FamilyFeatures = { heating: false, custody: false, calendarTitle: null }
+export const NO_FEATURES: FamilyFeatures = {
+  heating: false, custody: false, calendarTitle: null, custodyChildren: [], custodyOtherHome: null,
+}
 
 export async function getFamilyFeatures(familyId: string): Promise<FamilyFeatures> {
   const f = await prisma.family.findUnique({
     where: { id: familyId },
-    select: { heatingEnabled: true, custodyEnabled: true, calendarTitle: true },
+    select: { heatingEnabled: true, custodyEnabled: true, calendarTitle: true, custodyChildren: true, custodyOtherHome: true },
   })
-  return f ? { heating: f.heatingEnabled, custody: f.custodyEnabled, calendarTitle: f.calendarTitle } : NO_FEATURES
+  if (!f) return NO_FEATURES
+  let children = f.custodyChildren
+  if (f.custodyEnabled && children.length === 0) {
+    // Families from before the children list: use the names already in the schedule
+    const rows = await prisma.custodySchedule.findMany({
+      where: { familyId }, distinct: ["personName"], select: { personName: true }, orderBy: { personName: "asc" },
+    })
+    children = rows.map((r) => r.personName)
+  }
+  return {
+    heating: f.heatingEnabled,
+    custody: f.custodyEnabled,
+    calendarTitle: f.calendarTitle,
+    custodyChildren: children,
+    custodyOtherHome: f.custodyOtherHome,
+  }
 }

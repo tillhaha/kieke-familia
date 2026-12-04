@@ -4,12 +4,15 @@
 import { useEffect, useRef, useState } from "react"
 import ReactDOM from "react-dom"
 import styles from "./calendar.module.css"
+import { useTranslation } from "@/lib/i18n/LanguageContext"
+import { useFamilyFeatures } from "@/components/FamilyFeatures"
+import { withOtherLabel, type CustodyLocation } from "@/lib/custodyLabels"
 
 type CustodyEntry = {
   id: string
   date: string
   personName: string
-  location: "WITH_US" | "WITH_MONA"
+  location: CustodyLocation
 }
 
 type Props = {
@@ -21,6 +24,8 @@ type Props = {
 
 export default function CustodyPopover({ entry, anchorRef, onClose, onSave }: Props) {
   const popoverRef = useRef<HTMLDivElement>(null)
+  const { t } = useTranslation()
+  const { features } = useFamilyFeatures()
   const [mounted, setMounted] = useState(false)
   const [pos, setPos] = useState({ top: 0, left: 0 })
   const [loading, setLoading] = useState(false)
@@ -57,7 +62,7 @@ export default function CustodyPopover({ entry, anchorRef, onClose, onSave }: Pr
     return () => document.removeEventListener("mousedown", handler)
   }, [onClose, anchorRef])
 
-  const handlePatch = async (location: "WITH_US" | "WITH_MONA") => {
+  const handlePatch = async (location: CustodyLocation) => {
     if (location === entry.location) {
       onClose()
       return
@@ -95,7 +100,7 @@ export default function CustodyPopover({ entry, anchorRef, onClose, onSave }: Pr
     }
   }
 
-  // Format date label: "22 March · Emilia"
+  // Format date label: "22 March · <child>"
   const [year, month, day] = entry.date.split("-").map(Number)
   const dateLabel = new Date(year, month - 1, day).toLocaleDateString("en-GB", {
     day: "numeric",
@@ -115,15 +120,15 @@ export default function CustodyPopover({ entry, anchorRef, onClose, onSave }: Pr
         onClick={(e) => { e.stopPropagation(); handlePatch("WITH_US") }}
         disabled={loading}
       >
-        With us
+        {t.weekBlock.withUs}
       </button>
 
       <button
-        className={`${styles.custodyPopoverBtn} ${entry.location === "WITH_MONA" ? `${styles.custodyPopoverBtnActive} ${styles.custodyMonaEvent}` : ""}`}
-        onClick={(e) => { e.stopPropagation(); handlePatch("WITH_MONA") }}
+        className={`${styles.custodyPopoverBtn} ${entry.location === "WITH_OTHER" ? `${styles.custodyPopoverBtnActive} ${styles.custodyOtherEvent}` : ""}`}
+        onClick={(e) => { e.stopPropagation(); handlePatch("WITH_OTHER") }}
         disabled={loading}
       >
-        Elsewhere
+        {withOtherLabel(t, features?.custodyOtherHome)}
       </button>
 
       <button

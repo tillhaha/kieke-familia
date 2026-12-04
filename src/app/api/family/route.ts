@@ -4,22 +4,17 @@ import { NextResponse } from "next/server"
 import { getServerSession } from "next-auth"
 import { authOptions } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
+import { getFamilyFeatures } from "@/lib/familyFeatures"
+import { cleanChildNames, cleanOtherHome } from "@/lib/familyFeatureTypes"
 
-const familySelect = {
-  id: true, name: true, city: true, joinCode: true,
-  heatingEnabled: true, custodyEnabled: true, calendarTitle: true,
-} as const
+const familySelect = { id: true, name: true, city: true, joinCode: true } as const
 
-type FamilyRow = {
-  id: string; name: string; city: string | null; joinCode: string | null
-  heatingEnabled: boolean; custodyEnabled: boolean; calendarTitle: string | null
-}
+type FamilyRow = { id: string; name: string; city: string | null; joinCode: string | null }
 
 /** The family plus its optional modules as `features` */
-function withFeatures(f: FamilyRow | null) {
+async function withFeatures(f: FamilyRow | null) {
   if (!f) return null
-  const { heatingEnabled, custodyEnabled, calendarTitle, ...family } = f
-  return { ...family, features: { heating: heatingEnabled, custody: custodyEnabled, calendarTitle } }
+  return { ...f, features: await getFamilyFeatures(f.id) }
 }
 
 function generateJoinCode(): string {
@@ -35,7 +30,7 @@ export async function GET() {
 
   try {
     const family = await prisma.family.findUnique({ where: { id: familyId }, select: familySelect })
-    return NextResponse.json({ family: withFeatures(family) })
+    return NextResponse.json({ family: await withFeatures(family) })
   } catch {
     return NextResponse.json({ error: "Internal server error" }, { status: 500 })
   }
@@ -64,8 +59,12 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ error: "Invalid name" }, { status: 400 })
   }
 
-  // Optional modules: { heating?: boolean, custody?: boolean, calendarTitle?: string } — admins/parents only
-  let featureData: { heatingEnabled?: boolean; custodyEnabled?: boolean; calendarTitle?: string | null } = {}
+  // Optional modules: { heating?, custody?, calendarTitle?, custodyChildren?: string[], custodyOtherHome?: string }
+  // — admins/parents only
+  let featureData: {
+    heatingEnabled?: boolean; custodyEnabled?: boolean; calendarTitle?: string | null
+    custodyChildren?: string[]; custodyOtherHome?: string | null
+  } = {}
   if (features !== undefined) {
     if (session.user.role !== "ADMIN" && session.user.role !== "PARENT") {
       return NextResponse.json({ error: "Only admins and parents can change features" }, { status: 403 })
@@ -75,10 +74,15 @@ export async function PATCH(request: Request) {
     if (f.heating !== undefined && typeof f.heating !== "boolean") return NextResponse.json({ error: "Invalid heating" }, { status: 400 })
     if (f.custody !== undefined && typeof f.custody !== "boolean") return NextResponse.json({ error: "Invalid custody" }, { status: 400 })
     if (f.calendarTitle !== undefined && typeof f.calendarTitle !== "string") return NextResponse.json({ error: "Invalid calendarTitle" }, { status: 400 })
+    const children = f.custodyChildren !== undefined ? cleanChildNames(f.custodyChildren) : undefined
+    if (children === null) return NextResponse.json({ error: "Invalid custodyChildren (list of names)" }, { status: 400 })
+    if (f.custodyOtherHome !== undefined && typeof f.custodyOtherHome !== "string") return NextResponse.json({ error: "Invalid custodyOtherHome" }, { status: 400 })
     featureData = {
       ...(f.heating !== undefined ? { heatingEnabled: f.heating as boolean } : {}),
       ...(f.custody !== undefined ? { custodyEnabled: f.custody as boolean } : {}),
       ...(f.calendarTitle !== undefined ? { calendarTitle: (f.calendarTitle as string).trim().slice(0, 60) || null } : {}),
+      ...(children !== undefined ? { custodyChildren: children } : {}),
+      ...(f.custodyOtherHome !== undefined ? { custodyOtherHome: cleanOtherHome(f.custodyOtherHome as string) } : {}),
     }
   }
 
@@ -105,7 +109,7 @@ export async function PATCH(request: Request) {
       },
       select: familySelect,
     })
-    return NextResponse.json({ family: withFeatures(family) })
+    return NextResponse.json({ family: await withFeatures(family) })
   } catch {
     return NextResponse.json({ error: "Internal server error" }, { status: 500 })
   }

@@ -8,6 +8,7 @@ import { DEFAULT_TIME_ZONE, addDays, dateStr, dbDate, weekday } from "@/lib/loca
 import { type McpAuth, type McpTool, type ToolResult, text } from "../types"
 import { dateRangeArgs } from "./family"
 import { getFamilyFeatures } from "@/lib/familyFeatures"
+import { custodyPlaceText } from "@/lib/familyFeatureTypes"
 
 const MAX_DAYS = 62
 
@@ -28,7 +29,7 @@ async function getCalendar(auth: McpAuth, args: unknown): Promise<ToolResult> {
   const timeMin = new Date(dbDate(r.from).getTime() - 86_400_000)
   const timeMax = new Date(dbDate(addDays(r.to, 1)).getTime() + 86_400_000)
 
-  const { custody: custodyEnabled } = await getFamilyFeatures(auth.familyId)
+  const { custody: custodyEnabled, custodyOtherHome } = await getFamilyFeatures(auth.familyId)
   const [syncs, imported, birthdays, travels, custody, members] = await Promise.all([
     prisma.calendarSync.findMany({ where: { userId: auth.userId }, select: { calendarId: true, name: true } }),
     prisma.importedCalendar.findMany({ where: { familyId: auth.familyId }, select: { id: true, url: true, name: true, color: true } }),
@@ -99,7 +100,7 @@ async function getCalendar(auth: McpAuth, args: unknown): Promise<ToolResult> {
 
   // Custody
   for (const c of custody) {
-    entries.push({ date: dateStr(c.date), sort: "00:02", text: `${c.personName} ${c.location === "WITH_US" ? "with us" : "not with us"}` })
+    entries.push({ date: dateStr(c.date), sort: "00:02", text: `${c.personName} ${custodyPlaceText(c.location, custodyOtherHome)}` })
   }
 
   entries.sort((a, b) => a.date.localeCompare(b.date) || a.sort.localeCompare(b.sort))

@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma"
 import { ISO_DATE, addDays, dateStr, dbDate, localClock, weekday } from "@/lib/localDate"
 import { type McpTool, type ToolResult, text } from "../types"
 import { getFamilyFeatures } from "@/lib/familyFeatures"
+import { custodyPlaceText } from "@/lib/familyFeatureTypes"
 import { recipeUrl } from "@/lib/appUrl"
 
 const MAX_RANGE_DAYS = 31
@@ -36,18 +37,16 @@ function range(args: unknown, defaultDays: number, maxDays = MAX_RANGE_DAYS): { 
 // ---------------------------------------------------------------------------
 
 async function listMembers(familyId: string): Promise<ToolResult> {
-  const { custody } = await getFamilyFeatures(familyId)
-  const [members, children] = await Promise.all([
-    prisma.user.findMany({
-      where: { familyId, active: true },
-      select: { id: true, name: true, role: true },
-      orderBy: { name: "asc" },
-    }),
-    custody ? prisma.custodySchedule.findMany({ where: { familyId }, distinct: ["personName"], select: { personName: true } }) : [],
-  ])
+  const { custody, custodyChildren, custodyOtherHome } = await getFamilyFeatures(familyId)
+  const members = await prisma.user.findMany({
+    where: { familyId, active: true },
+    select: { id: true, name: true, role: true },
+    orderBy: { name: "asc" },
+  })
   const lines = members.map((m) => `- ${m.name ?? "?"} (id: ${m.id}, role: ${m.role.toLowerCase()})`)
-  if (children.length) {
-    lines.push("", `Children with a custody schedule (with us / with their other parent): ${children.map((c) => c.personName).join(", ")}`)
+  if (custody && custodyChildren.length) {
+    const other = custodyOtherHome ? `${custodyOtherHome}, their other household` : "their other parent"
+    lines.push("", `Children with a custody schedule (each day with us or with ${other}): ${custodyChildren.join(", ")}`)
   }
   return text(lines.join("\n"))
 }
@@ -93,7 +92,7 @@ async function getWeekPlan(familyId: string, args: unknown): Promise<ToolResult>
       parts.push(`Work: ${dayWork.map((w) => `${name(w.userId)} ${where(w.location)}`).join(", ")}`)
     }
     for (const c of custody.filter((c) => dateStr(c.date) === date)) {
-      parts.push(`${c.personName}: ${c.location === "WITH_US" ? "with us" : "not with us"}`)
+      parts.push(`${c.personName}: ${custodyPlaceText(c.location, features.custodyOtherHome)}`)
     }
     lines.push(`${date} (${weekday(date)}): ${parts.length ? parts.join(" | ") : "nothing entered"}`)
   }

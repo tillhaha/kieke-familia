@@ -484,20 +484,20 @@ tr:last-child .cell {
   background: var(--surface);
 }
 
-/* ── Emilia row ──────────────────────────────────────── */
+/* ── Custody rows (one per child) ──────────────────────────────────────── */
 
-.emiliaCell {
+.custodyCell {
   padding: 0.5rem;
   vertical-align: middle;
   text-align: center;
 }
 
-.emiliaIconHome { color: #1d4ed8; }
-.emiliaIconMona { color: #9d174d; }
+.custodyIconHome { color: #1d4ed8; }
+.custodyIconOther { color: #9d174d; }
 
-  :global([data-theme="dark"]) .emiliaIconHome { color: #93c5fd; }
+  :global([data-theme="dark"]) .custodyIconHome { color: #93c5fd; }
 
-  :global([data-theme="dark"]) .emiliaIconMona { color: #f9a8d4; }
+  :global([data-theme="dark"]) .custodyIconOther { color: #f9a8d4; }
 
 /* ── Location row (work-location pills) ───────────────── */
 

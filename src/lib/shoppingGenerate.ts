@@ -3,14 +3,13 @@
 // merges the ingredients, then blacklisted and already-listed items are dropped, the rest is
 // categorised and saved with a note naming the recipes. Used by "Add to shopping list" in the
 // week planner (shopping/generate) and on a recipe page (meals/[id]/shopping).
-import Anthropic from "@anthropic-ai/sdk"
+import { anthropic, MODEL_FAST, Anthropic } from "@/lib/ai"
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod"
 import { z } from "zod"
 import { prisma } from "@/lib/prisma"
 import { categorizeShoppingItems } from "@/lib/shoppingCategorize"
 import { type MealSource, describeSources } from "@/lib/shoppingFromWeek"
 
-const client = new Anthropic()
 
 const UnifiedSchema = z.object({
   items: z.array(
@@ -83,8 +82,8 @@ export async function addMealsToShoppingList(familyId: string, sources: MealSour
   // 1. Claude scales, merges and orders the ingredients
   let unified: Array<{ name: string; quantity: string | null; recipes: string[] }>
   try {
-    const response = await client.messages.parse({
-      model: "claude-haiku-4-5-20251001",
+    const response = await anthropic.messages.parse({
+      model: MODEL_FAST,
       // A full week with recipe notes per item easily needs more than 2k tokens; a cut-off
       // answer is invalid JSON. Only the tokens actually generated are billed.
       max_tokens: 16000,

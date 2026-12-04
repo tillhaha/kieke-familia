@@ -94,6 +94,8 @@ model Family {
   heatingEnabled   Boolean           @default(true)
   custodyEnabled   Boolean           @default(true)
   calendarTitle    String? // label of the calendar link in the week planner
+  custodyChildren  String[]          @default([]) // children with a custody schedule (CustodySchedule.personName)
+  custodyOtherHome String? // the other household, e.g. the other parent's name (null = generic label)
   users            User[]
   birthdays        Birthday[]
   dayPlans         DayPlan[]
@@ -239,9 +241,11 @@ model Meal {
   dinnerDayPlans DayPlan[] @relation("DinnerMeal")
 }
 
+// WITH_OTHER = at the other parent's (named by Family.custodyOtherHome). Was WITH_MONA:
+// rename the value in SQL before `db push` (see CLAUDE.md), or push drops it.
 enum CustodyLocation {
   WITH_US
-  WITH_MONA
+  WITH_OTHER
 }
 
 model CustodySchedule {

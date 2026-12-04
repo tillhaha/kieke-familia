@@ -1,9 +1,8 @@
-import Anthropic from "@anthropic-ai/sdk"
+import { anthropic, MODEL_FAST } from "@/lib/ai"
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod"
 import { z } from "zod"
 import { prisma } from "@/lib/prisma"
 
-const client = new Anthropic()
 
 const CategorySchema = z.object({
   items: z.array(
@@ -39,8 +38,8 @@ export async function categorizeShoppingItems(familyId: string, names: string[])
 
   let picks: Array<{ name: string; category: string | null }>
   try {
-    const response = await client.messages.parse({
-      model: "claude-haiku-4-5-20251001",
+    const response = await anthropic.messages.parse({
+      model: MODEL_FAST,
       // One line per item — long lists need room, otherwise the JSON is cut off and nothing gets a category
       max_tokens: 8000,
       output_config: {

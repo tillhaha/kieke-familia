@@ -2,15 +2,11 @@
 // GET — lightweight status for the navbar icon:
 //   { status: "disconnected" | "pairing" | "connected", online?: boolean | null, error?: code }
 // `online` is whether the Access Point is reachable through the cloud (null = cloud call failed).
-import { getServerSession } from "next-auth/next"
 import { NextResponse } from "next/server"
-import { authOptions } from "@/lib/auth"
+import { withUser } from "@/lib/api"
 import { getFamilyHome, getHeatingStatus, heatingErrorResponse } from "@/lib/homematic/family"
 
-export async function GET() {
-  const session = await getServerSession(authOptions)
-  if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-  const familyId = session.user.familyId
+export const GET = withUser(async (_req, { familyId }) => {
   if (!familyId) return NextResponse.json({ status: "disconnected" })
 
   const status = await getHeatingStatus(familyId)
@@ -22,4 +18,4 @@ export async function GET() {
   } catch (err) {
     return NextResponse.json({ status: "connected", online: null, error: heatingErrorResponse(err).body.code })
   }
-}
+})

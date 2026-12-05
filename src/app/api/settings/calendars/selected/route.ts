@@ -1,89 +1,47 @@
 // src/app/api/settings/calendars/selected/route.ts
-import { getServerSession } from "next-auth/next"
-import { authOptions } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
 import { NextResponse } from "next/server"
+import { z } from "zod"
+import { parseBody, withUser } from "@/lib/api"
 
-export async function GET() {
-  const session = await getServerSession(authOptions)
-  if (!session?.user) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-  }
+export const GET = withUser(async (_req, { userId }) => {
+  const syncs = await prisma.calendarSync.findMany({
+    where: { userId },
+    select: { calendarId: true, name: true, color: true },
+  })
+  return NextResponse.json(syncs)
+})
 
-  const userId = session.user.id
-  if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+const Selection = z
+  .array(
+    z.object({
+      calendarId: z.string().min(1, "Each calendar must have a calendarId"),
+      name: z.string().min(1, "Each calendar must have a name"),
+      color: z.string().nullish(),
+    }),
+  )
+  .max(50, "Too many calendars (max 50)")
 
-  try {
-    const syncs = await prisma.calendarSync.findMany({
-      where: { userId },
-      select: { calendarId: true, name: true, color: true },
-    })
-    return NextResponse.json(syncs)
-  } catch {
-    return NextResponse.json({ error: "Failed to load saved calendars" }, { status: 500 })
-  }
-}
-
-export async function POST(request: Request) {
-  const session = await getServerSession(authOptions)
-  if (!session?.user) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-  }
-
-  const userId = session.user.id
-  if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-
-  let body: unknown
-  try {
-    body = await request.json()
-  } catch {
-    return NextResponse.json({ error: "Invalid request body" }, { status: 400 })
-  }
-
-  if (!Array.isArray(body)) {
-    return NextResponse.json({ error: "Invalid request body" }, { status: 400 })
-  }
-
-  if (body.length > 50) {
-    return NextResponse.json({ error: "Too many calendars (max 50)" }, { status: 400 })
-  }
-
-  for (const item of body) {
-    if (!item.calendarId || typeof item.calendarId !== "string") {
-      return NextResponse.json({ error: "Each calendar must have a calendarId" }, { status: 400 })
-    }
-    if (!item.name || typeof item.name !== "string") {
-      return NextResponse.json({ error: "Each calendar must have a name" }, { status: 400 })
-    }
-  }
+/** Replaces the user's whole selection */
+export const POST = withUser(async (request, { userId }) => {
+  const body = await parseBody(request, Selection)
 
   // Deduplicate by calendarId, keeping first occurrence
   const seen = new Set<string>()
-  const deduped = (body as Array<{ calendarId: string; name: string; color?: string }>).filter(
-    (item) => {
-      if (seen.has(item.calendarId)) return false
-      seen.add(item.calendarId)
-      return true
-    }
-  )
+  const deduped = body.filter((item) => {
+    if (seen.has(item.calendarId)) return false
+    seen.add(item.calendarId)
+    return true
+  })
 
-  try {
-    // Atomic bulk-replace: delete existing, insert new selection in one transaction
-    await prisma.$transaction([
-      prisma.calendarSync.deleteMany({ where: { userId } }),
-      ...deduped.map((item) =>
-        prisma.calendarSync.create({
-          data: {
-            userId,
-            calendarId: item.calendarId,
-            name: item.name,
-            color: item.color ?? null,
-          },
-        })
-      ),
-    ])
-    return NextResponse.json({ saved: deduped.length })
-  } catch {
-    return NextResponse.json({ error: "Failed to save" }, { status: 500 })
-  }
-}
+  // Atomic bulk-replace: delete existing, insert new selection in one transaction
+  await prisma.$transaction([
+    prisma.calendarSync.deleteMany({ where: { userId } }),
+    ...deduped.map((item) =>
+      prisma.calendarSync.create({
+        data: { userId, calendarId: item.calendarId, name: item.name, color: item.color ?? null },
+      }),
+    ),
+  ])
+  return NextResponse.json({ saved: deduped.length })
+})

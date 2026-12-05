@@ -29,3 +29,20 @@ describe("custody wording", () => {
     expect(custodyPlaceLabel(translations.es, "WITH_US", "Mona")).toBe(translations.es.weekBlock.withUs)
   })
 })
+
+import { expandCustody } from "@/lib/custodySchedule"
+
+describe("expandCustody", () => {
+  const d = (s: string) => new Date(`${s}T00:00:00Z`)
+  const locs = (start: string, end: string, p: Parameters<typeof expandCustody>[2], first: "WITH_US" | "WITH_OTHER" = "WITH_US") =>
+    expandCustody(d(start), d(end), p, first).map((e) => `${e.date.toISOString().slice(5, 10)}:${e.location === "WITH_US" ? "U" : "O"}`)
+
+  it("single day", () => expect(locs("2026-12-04", "2026-12-20", "SINGLE", "WITH_OTHER")).toEqual(["12-04:O"]))
+  it("alternating weeks flip on Sunday, not on a Sunday start", () => {
+    // 2026-12-05 is a Saturday, 12-06 Sunday
+    expect(locs("2026-12-05", "2026-12-07", "ALTERNATING_WEEKS")).toEqual(["12-05:U", "12-06:O", "12-07:O"])
+    expect(locs("2026-12-06", "2026-12-07", "ALTERNATING_WEEKS", "WITH_OTHER")).toEqual(["12-06:O", "12-07:O"])
+  })
+  it("4/3 split by weekday", () =>
+    expect(locs("2026-12-06", "2026-12-12", "SPLIT_4_3")).toEqual(["12-06:U", "12-07:U", "12-08:U", "12-09:O", "12-10:O", "12-11:O", "12-12:O"]))
+})

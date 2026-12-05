@@ -1,110 +1,33 @@
 // src/app/api/meals/[id]/route.ts
-import { getServerSession } from "next-auth/next"
-import { authOptions } from "@/lib/auth"
-import { prisma } from "@/lib/prisma"
-import { Prisma } from "@prisma/client"
 import { NextResponse } from "next/server"
+import { prisma } from "@/lib/prisma"
+import { badRequest, notFound, parseBody, withFamily } from "@/lib/api"
 import { deleteStoredMealImage } from "@/lib/mealImages"
-import { isMealType, isDiet } from "@/lib/mealFields"
+import { MealUpdate } from "@/lib/mealFields"
 
-type Params = { params: Promise<{ id: string }> }
+type Params = { id: string }
 
-async function getAuthedMeal(id: string, familyId: string) {
-  return prisma.meal.findFirst({ where: { id, familyId } })
+async function findMeal(id: string, familyId: string) {
+  const meal = await prisma.meal.findFirst({ where: { id, familyId } })
+  if (!meal) throw notFound()
+  return meal
 }
 
-export async function GET(_req: Request, { params }: Params) {
-  const { id } = await params
+export const GET = withFamily<Params>(async (_req, { familyId, params: { id } }) => {
+  return NextResponse.json({ meal: await findMeal(id, familyId) })
+})
 
-  try {
-    const meal = await prisma.meal.findFirst({ where: { id } })
-    if (!meal) return NextResponse.json({ error: "Not found" }, { status: 404 })
+export const PATCH = withFamily<Params>(async (req, { familyId, params: { id } }) => {
+  await findMeal(id, familyId)
+  const updates = await parseBody(req, MealUpdate)
+  if (Object.values(updates).every((v) => v === undefined)) throw badRequest("No fields to update")
+  const meal = await prisma.meal.update({ where: { id }, data: updates })
+  return NextResponse.json({ meal })
+})
 
-    return NextResponse.json({ meal })
-  } catch (err) {
-    console.error("[GET /api/meals/:id]", err)
-    return NextResponse.json({ error: "Failed to fetch meal" }, { status: 500 })
-  }
-}
-
-export async function PATCH(request: Request, { params }: Params) {
-  const session = await getServerSession(authOptions)
-  if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-  const familyId = session.user.familyId
-  if (!familyId) return NextResponse.json({ error: "Forbidden" }, { status: 403 })
-
-  const { id } = await params
-
-  let meal
-  try {
-    meal = await getAuthedMeal(id, familyId)
-  } catch (err) {
-    console.error("[PATCH /api/meals/:id] lookup", err)
-    return NextResponse.json({ error: "Failed to fetch meal" }, { status: 500 })
-  }
-  if (!meal) return NextResponse.json({ error: "Not found" }, { status: 404 })
-
-  let body: unknown
-  try { body = await request.json() } catch {
-    return NextResponse.json({ error: "Invalid body" }, { status: 400 })
-  }
-
-  const { name, mealType, diet, notes, servings, officeFriendly, thirtyMinute, favorite, ingredients, steps, imageUrl, source } = body as Record<string, unknown>
-  const updates: Prisma.MealUpdateInput = {}
-
-  if (name !== undefined) {
-    if (typeof name !== "string" || !name.trim()) {
-      return NextResponse.json({ error: "name must be a non-empty string" }, { status: 400 })
-    }
-    updates.name = name.trim()
-  }
-  if (mealType !== undefined && isMealType(mealType)) updates.mealType = mealType
-  if (diet !== undefined && isDiet(diet)) updates.diet = diet
-  if (notes !== undefined) updates.notes = typeof notes === "string" && notes.trim() ? notes.trim() : null
-  if (servings !== undefined) {
-    if (typeof servings !== "number" || servings <= 0) {
-      return NextResponse.json({ error: "servings must be a positive number" }, { status: 400 })
-    }
-    updates.servings = servings
-  }
-  if (officeFriendly !== undefined) updates.officeFriendly = officeFriendly === true
-  if (thirtyMinute !== undefined) updates.thirtyMinute = thirtyMinute === true
-  if (favorite !== undefined) updates.favorite = favorite === true
-  if (ingredients !== undefined) updates.ingredients = Array.isArray(ingredients) ? ingredients.filter((i): i is string => typeof i === "string") : meal.ingredients
-  if (steps !== undefined) updates.steps = Array.isArray(steps) ? steps.filter((s): s is string => typeof s === "string") : meal.steps
-  if (imageUrl !== undefined) updates.imageUrl = typeof imageUrl === "string" && imageUrl.trim() ? imageUrl.trim() : null
-  if (source !== undefined) updates.source = typeof source === "string" && source.trim() ? source.trim() : null
-
-  if (Object.keys(updates).length === 0) {
-    return NextResponse.json({ error: "No fields to update" }, { status: 400 })
-  }
-
-  try {
-    const updated = await prisma.meal.update({ where: { id }, data: updates })
-    return NextResponse.json({ meal: updated })
-  } catch (err) {
-    console.error("[PATCH /api/meals/:id]", err)
-    return NextResponse.json({ error: "Failed to update meal" }, { status: 500 })
-  }
-}
-
-export async function DELETE(_req: Request, { params }: Params) {
-  const session = await getServerSession(authOptions)
-  if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-  const familyId = session.user.familyId
-  if (!familyId) return NextResponse.json({ error: "Forbidden" }, { status: 403 })
-
-  const { id } = await params
-
-  try {
-    const meal = await getAuthedMeal(id, familyId)
-    if (!meal) return NextResponse.json({ error: "Not found" }, { status: 404 })
-
-    await prisma.meal.delete({ where: { id } })
-    await deleteStoredMealImage(id)
-    return NextResponse.json({ ok: true })
-  } catch (err) {
-    console.error("[DELETE /api/meals/:id]", err)
-    return NextResponse.json({ error: "Failed to delete meal" }, { status: 500 })
-  }
-}
+export const DELETE = withFamily<Params>(async (_req, { familyId, params: { id } }) => {
+  await findMeal(id, familyId)
+  await prisma.meal.delete({ where: { id } })
+  await deleteStoredMealImage(id)
+  return NextResponse.json({ ok: true })
+})

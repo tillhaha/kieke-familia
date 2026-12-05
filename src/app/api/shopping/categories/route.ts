@@ -1,8 +1,9 @@
 // src/app/api/shopping/categories/route.ts
-import { getServerSession } from "next-auth/next"
-import { authOptions } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
+import { Prisma } from "@prisma/client"
 import { NextResponse } from "next/server"
+import { z } from "zod"
+import { ApiError, parseBody, text, withFamily } from "@/lib/api"
 
 const DEFAULT_CATEGORIES = [
   "Fruit/Vegetables",
@@ -22,13 +23,7 @@ const DEFAULT_BLACKLIST = [
   "mustard", "sugar", "flour", "water", "garlic",
 ]
 
-export async function GET() {
-  const session = await getServerSession(authOptions)
-  if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-
-  const familyId = session.user.familyId
-  if (!familyId) return NextResponse.json({ error: "No family" }, { status: 400 })
-
+export const GET = withFamily(async (_req, { familyId }) => {
   // Seed defaults if family has no categories yet
   const existing = await prisma.shoppingCategory.count({ where: { familyId } })
   if (existing === 0) {
@@ -51,27 +46,12 @@ export async function GET() {
     orderBy: { order: "asc" },
   })
   return NextResponse.json({ categories })
-}
+})
 
-export async function POST(request: Request) {
-  const session = await getServerSession(authOptions)
-  if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+const CategoryName = z.object({ name: text(100) })
 
-  const familyId = session.user.familyId
-  if (!familyId) return NextResponse.json({ error: "No family" }, { status: 400 })
-
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  let body: any
-  try {
-    body = await request.json()
-  } catch {
-    return NextResponse.json({ error: "Invalid request body" }, { status: 400 })
-  }
-  const { name } = body
-  if (!name || typeof name !== "string" || !name.trim()) {
-    return NextResponse.json({ error: "name required" }, { status: 400 })
-  }
-
+export const POST = withFamily(async (request, { familyId }) => {
+  const { name } = await parseBody(request, CategoryName)
   const maxOrder = await prisma.shoppingCategory.aggregate({
     where: { familyId },
     _max: { order: true },
@@ -79,16 +59,12 @@ export async function POST(request: Request) {
   const order = (maxOrder._max.order ?? -1) + 1
 
   try {
-    const category = await prisma.shoppingCategory.create({
-      data: { familyId, name: name.trim(), order },
-    })
+    const category = await prisma.shoppingCategory.create({ data: { familyId, name, order } })
     return NextResponse.json(category, { status: 201 })
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  } catch (error: any) {
-    if (error.code === "P2002") {
-      return NextResponse.json({ error: "Category name already exists" }, { status: 409 })
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+      throw new ApiError(409, "CONFLICT", "Category name already exists")
     }
-    console.error("Shopping category create error:", error)
-    return NextResponse.json({ error: error.message }, { status: 500 })
+    throw error
   }
-}
+})

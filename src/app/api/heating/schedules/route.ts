@@ -3,19 +3,13 @@
 //   { schedules: { [roomId]: WeekSchedule | null }, errors: { [roomId]: string } }  (days[0] = Monday)
 // `errors` says why a room's schedule couldn't be read (HTTP status / response shape, no secrets).
 // Schedules are edited in the Homematic IP app; Kieke only shows them.
-import { getServerSession } from "next-auth/next"
 import { NextResponse } from "next/server"
-import { authOptions } from "@/lib/auth"
+import { withFamily } from "@/lib/api"
 import { HomematicError } from "@/lib/homematic/client"
 import { getFamilyHome, getFamilyRoomSchedule, heatingErrorResponse } from "@/lib/homematic/family"
 import type { WeekSchedule } from "@/lib/homematic/client"
 
-export async function GET() {
-  const session = await getServerSession(authOptions)
-  if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-  const familyId = session.user.familyId
-  if (!familyId) return NextResponse.json({ error: "No family" }, { status: 400 })
-
+export const GET = withFamily(async (_req, { familyId }) => {
   try {
     const home = await getFamilyHome(familyId)
     if (!home) return NextResponse.json({ error: "Heating is not connected", code: "NOT_CONNECTED" }, { status: 404 })
@@ -36,4 +30,4 @@ export async function GET() {
     const { status, body } = heatingErrorResponse(err)
     return NextResponse.json(body, { status })
   }
-}
+})

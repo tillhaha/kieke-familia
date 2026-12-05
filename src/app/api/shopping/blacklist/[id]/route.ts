@@ -1,19 +1,10 @@
-import { getServerSession } from "next-auth/next"
-import { authOptions } from "@/lib/auth"
+// src/app/api/shopping/blacklist/[id]/route.ts
 import { prisma } from "@/lib/prisma"
 import { NextResponse } from "next/server"
+import { notFound, withFamily } from "@/lib/api"
 
-export async function DELETE(_req: Request, { params }: { params: Promise<{ id: string }> }) {
-  const session = await getServerSession(authOptions)
-  if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-
-  const familyId = session.user.familyId
-  if (!familyId) return NextResponse.json({ error: "No family" }, { status: 400 })
-
-  const { id } = await params
-  const entry = await prisma.shoppingBlacklist.findFirst({ where: { id, familyId } })
-  if (!entry) return NextResponse.json({ error: "Not found" }, { status: 404 })
-
-  await prisma.shoppingBlacklist.delete({ where: { id } })
+export const DELETE = withFamily<{ id: string }>(async (_req, { familyId, params: { id } }) => {
+  const { count } = await prisma.shoppingBlacklist.deleteMany({ where: { id, familyId } })
+  if (count === 0) throw notFound()
   return NextResponse.json({ ok: true })
-}
+})

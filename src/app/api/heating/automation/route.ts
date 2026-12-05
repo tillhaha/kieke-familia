@@ -1,11 +1,10 @@
 // src/app/api/heating/automation/route.ts
 // GET — smart heating schedule settings + what it would do today/tomorrow + the last run.
 // PUT — save the settings.
-import { getServerSession } from "next-auth/next"
 import { NextResponse } from "next/server"
 import type { Prisma } from "@prisma/client"
-import { authOptions } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
+import { badRequest, parseBody, withFamily } from "@/lib/api"
 import { getFamilyHome, getHeatingStatus } from "@/lib/homematic/family"
 import { getFamilyFeatures } from "@/lib/familyFeatures"
 import {
@@ -19,18 +18,7 @@ import {
   timeToMinutes,
 } from "@/lib/homematic/automation"
 
-async function familyFromSession() {
-  const session = await getServerSession(authOptions)
-  if (!session?.user) return { error: NextResponse.json({ error: "Unauthorized" }, { status: 401 }) }
-  const familyId = session.user.familyId
-  if (!familyId) return { error: NextResponse.json({ error: "No family" }, { status: 400 }) }
-  return { familyId }
-}
-
-export async function GET() {
-  const { familyId, error } = await familyFromSession()
-  if (error) return error
-
+export const GET = withFamily(async (_req, { familyId }) => {
   const status = await getHeatingStatus(familyId)
   if (status.status !== "connected") return NextResponse.json({ connected: false })
 
@@ -64,21 +52,16 @@ export async function GET() {
     tomorrow,
     lastRun: auto?.lastRunLog ?? null,
   })
-}
+})
 
-export async function PUT(request: Request) {
-  const { familyId, error } = await familyFromSession()
-  if (error) return error
-
-  const parsed = AutomationSettings.safeParse(await request.json().catch(() => null))
-  if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Invalid settings" }, { status: 400 })
-  const settings = parsed.data
+export const PUT = withFamily(async (request, { familyId }) => {
+  const settings = await parseBody(request, AutomationSettings)
 
   // Only members of this family can be referenced
   const userIds = settings.rules.flatMap((r) => (r.type === "WORK_AWAY" ? [r.userId] : []))
   if (userIds.length) {
     const count = await prisma.user.count({ where: { id: { in: userIds }, familyId } })
-    if (count !== new Set(userIds).size) return NextResponse.json({ error: "Unknown family member" }, { status: 400 })
+    if (count !== new Set(userIds).size) throw badRequest("Unknown family member")
   }
 
   const existing = await prisma.heatingAutomation.findUnique({ where: { familyId } })
@@ -99,4 +82,4 @@ export async function PUT(request: Request) {
   }
   await prisma.heatingAutomation.upsert({ where: { familyId }, create: { familyId, ...data }, update: data })
   return NextResponse.json({ ok: true })
-}
+})

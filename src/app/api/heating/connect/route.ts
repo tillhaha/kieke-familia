@@ -4,40 +4,26 @@
 //   GET    — check whether the button was pressed; stores the auth token once it was
 //   DELETE — disconnect (forget the token)
 import { getFamilyFeatures } from "@/lib/familyFeatures"
-import { getServerSession } from "next-auth/next"
 import { NextResponse } from "next/server"
 import { z } from "zod"
-import { authOptions } from "@/lib/auth"
+import { ApiError, parseBody, withFamily } from "@/lib/api"
 import { prisma } from "@/lib/prisma"
 import { HomematicError, finishPairing, normalizeSgtin, startPairing } from "@/lib/homematic/client"
 import { PAIRING_WINDOW_MS, getHeatingStatus, heatingErrorResponse } from "@/lib/homematic/family"
 
-async function requireFamily() {
-  const session = await getServerSession(authOptions)
-  if (!session?.user) return { error: NextResponse.json({ error: "Unauthorized" }, { status: 401 }) }
-  const familyId = session.user.familyId
-  if (!familyId) return { error: NextResponse.json({ error: "No family" }, { status: 400 }) }
-  return { familyId }
-}
-
 const StartBody = z.object({ sgtin: z.string(), pin: z.string().trim().optional() })
 
-export async function POST(request: Request) {
-  const auth = await requireFamily()
-  if ("error" in auth) return auth.error
-  const { familyId } = auth
-
+export const POST = withFamily(async (request, { familyId }) => {
   if (!(await getFamilyFeatures(familyId)).heating) {
-    return NextResponse.json({ error: "Heating is turned off for this family", code: "DISABLED" }, { status: 403 })
+    throw new ApiError(403, "UNAVAILABLE", "Heating is turned off for this family")
   }
-
-  const parsed = StartBody.safeParse(await request.json().catch(() => null))
-  if (!parsed.success) return NextResponse.json({ error: "Invalid request body" }, { status: 400 })
-  const accessPointId = normalizeSgtin(parsed.data.sgtin)
+  const body = await parseBody(request, StartBody)
+  const accessPointId = normalizeSgtin(body.sgtin)
+  // HeatingSection shows a specific message for this code
   if (!accessPointId) return NextResponse.json({ error: "Invalid SGTIN", code: "INVALID_SGTIN" }, { status: 400 })
 
   try {
-    const { restUrl, deviceId } = await startPairing(accessPointId, parsed.data.pin || undefined)
+    const { restUrl, deviceId } = await startPairing(accessPointId, body.pin || undefined)
     // Starting a new pairing replaces any previous connection for this family
     const pairing = { accessPointId, restUrl, authToken: null, pairingDeviceId: deviceId, pairingStarted: new Date() }
     await prisma.homematicConnection.upsert({
@@ -50,13 +36,9 @@ export async function POST(request: Request) {
     const { status, body } = heatingErrorResponse(err)
     return NextResponse.json(body, { status })
   }
-}
+})
 
-export async function GET() {
-  const auth = await requireFamily()
-  if ("error" in auth) return auth.error
-  const { familyId } = auth
-
+export const GET = withFamily(async (_req, { familyId }) => {
   const row = await prisma.homematicConnection.findUnique({ where: { familyId } })
   if (!row || row.authToken || !row.pairingDeviceId || !row.pairingStarted) {
     return NextResponse.json(await getHeatingStatus(familyId))
@@ -82,11 +64,9 @@ export async function GET() {
     const { status, body } = heatingErrorResponse(err)
     return NextResponse.json(body, { status })
   }
-}
+})
 
-export async function DELETE() {
-  const auth = await requireFamily()
-  if ("error" in auth) return auth.error
-  await prisma.homematicConnection.deleteMany({ where: { familyId: auth.familyId } })
+export const DELETE = withFamily(async (_req, { familyId }) => {
+  await prisma.homematicConnection.deleteMany({ where: { familyId } })
   return NextResponse.json({ status: "disconnected" })
-}
+})

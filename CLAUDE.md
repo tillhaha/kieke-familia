@@ -20,7 +20,7 @@ npx prisma studio        # Browse database
 
 One-off scripts in `scripts/` are run with `npx tsx scripts/<name>.ts` and are excluded from TypeScript compilation (`tsconfig.json` excludes `scripts/`).
 
-Unit tests live in `src/lib/__tests__/` (pure functions: shopping scaling, assistant message trimming, calendar attendance/event mapping, iCal parsing via a local HTTP server, heating automation decisions). They must not need a database or network. CI (`.github/workflows/ci.yml`) runs typecheck, lint, tests and build on every PR and push to `main`.
+Unit tests live in `src/lib/__tests__/` (pure functions: shopping scaling, assistant message trimming, calendar attendance/event mapping, iCal parsing via a local HTTP server, heating automation decisions, custody expansion, API request helpers). They must not need a database or network. CI (`.github/workflows/ci.yml`) runs typecheck, lint, tests and build on every PR and push to `main`.
 
 ## Architecture
 
@@ -29,7 +29,7 @@ Unit tests live in `src/lib/__tests__/` (pure functions: shopping scaling, assis
 ### Auth
 - `next-auth` with both Google OAuth and `CredentialsProvider` (username + bcrypt password) — `src/lib/auth.ts`
 - JWT strategy; `session.user` is extended with `id`, `familyId`, `role`
-- All API routes gate on `getServerSession(authOptions)` — check `familyId` before any DB query
+- All API routes go through `withUser` / `withFamily` from `src/lib/api.ts` (see "API conventions") — never query family data without the `familyId` from the context
 - Google OAuth scope includes `calendar` for Calendar API access
 - Tokens (access + refresh) are stored in the `Account` table and auto-refreshed via `oauth2Client.on('tokens', ...)`
 - Credential users do not have `familyId`/`role` in the initial JWT; the jwt callback re-fetches them from DB when missing (`token.familyId` absent + `token.id` present)
@@ -92,12 +92,19 @@ Prisma client is initialized once globally (`src/lib/prisma.ts`) using the `@pri
 - `Navbar` (`src/components/Navbar.tsx`) — client component, shows nav only when authenticated; mobile: slide-in drawer triggered by hamburger, closes on backdrop click
 - AI import on `/meals/new` (`src/app/meals/new/page.tsx`) — one text/URL is parsed via `/api/meals/parse` into the form for review; several (split by a line of `---`+ dashes, or one link per line — `splitImportText` in `src/app/meals/importItems.ts`) are parsed and saved one by one via `POST /api/meals` with progress + per-item results; failed inputs stay in the textarea. (There is no separate batch-import modal any more.)
 
+### API conventions (`src/lib/api.ts`)
+- Handlers are wrapped: `export const PATCH = withFamily<{ id: string }>(async (req, { userId, familyId, role, params: { id } }) => …)`. `withUser` = any signed-in user (`familyId` may be null: onboarding, profile, private todos — scope those by `userId`); `withFamily` = family member, `{ roles: ["ADMIN", "PARENT"] }` limits it further.
+- Error answers always look like `{ error, code, field? }` — `code` is `UNAUTHORIZED` (401), `NO_FAMILY` (403), `FORBIDDEN`, `NOT_FOUND`, `INVALID_REQUEST` (400, `field` = failing field), `CONFLICT` (409), `UNAVAILABLE` (module off / upstream down), `INTERNAL` (500). Throw `ApiError` / `notFound()` / `forbidden()` / `badRequest()` instead of returning error JSON; any other thrown error is logged as `[METHOD /path]` and answered 500. **A `throw` inside your own `try/catch` is caught there** — rethrow with `if (err instanceof ApiError) throw err` or keep the try narrow.
+- Bodies/queries are validated with zod: `parseBody(req, Schema)` / `parseQuery(req, Schema)`. Shared fields: `isoDate`, `clockTime`, `text(max)` (trimmed, required), `optionalText(max)` (""/null → null, **missing key stays undefined** so update schemas don't wipe unsent fields — Prisma ignores undefined), `dateFromIso`. Messages written as full sentences in a schema reach the UI unchanged.
+- Route files may only export handlers (and types) — shared helpers/schemas go to `src/lib/` (e.g. `taskAssignees.ts`, `calendarInputs.ts`, `custodySchedule.ts`, `joinCode.ts`, `mealFields.ts`).
+- Kept on purpose: `shopping/generate` + `meals/[id]/shopping` answer 500 `{ stage, detail }`, heating routes use `heatingErrorResponse` codes, `assistant/chat` keeps its NDJSON stream and `NOT_CONFIGURED`. `auth/` and `mcp/` don't use the wrappers.
+
 ### API routes
 All under `src/app/api/`:
 - `weeks/` — GET (list week plans), POST (create next week)
-- `weeks/days/[date]/` — PATCH (update a single day's fields)
+- `weeks/days/[date]/` — PATCH (update a single day's fields; only sent keys change, `""`/null clears; linked `lunchMealId`/`dinnerMealId` must be the family's own recipe)
 - `meals/` — GET/POST (recipe library)
-- `meals/[id]/` — GET/PATCH/DELETE
+- `meals/[id]/` — GET/PATCH/DELETE (all family-scoped, GET included)
 - `meals/[id]/shopping/` — POST ("Add to shopping list" on the recipe page: the recipe's ingredients **1:1** — its own servings, no 2-servings scaling — through the same generator as the week planner; `{ added }`, 500 `{ stage, detail }` on failure)
 - `meals/parse/` — POST (Anthropic API: recipe text → structured fields)
 - `calendar/events/` — GET (fetches Google Calendar + iCal imported events; merges birthdays, travel, custody)

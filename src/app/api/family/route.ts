@@ -1,116 +1,64 @@
 // src/app/api/family/route.ts
-
+// The signed-in user's family: name, city, join code and optional modules (`features`).
 import { NextResponse } from "next/server"
-import { getServerSession } from "next-auth"
-import { authOptions } from "@/lib/auth"
+import { z } from "zod"
 import { prisma } from "@/lib/prisma"
 import { getFamilyFeatures } from "@/lib/familyFeatures"
 import { cleanChildNames, cleanOtherHome } from "@/lib/familyFeatureTypes"
+import { forbidden, parseBody, withFamily, withUser } from "@/lib/api"
+import { uniqueJoinCode } from "@/lib/joinCode"
 
 const familySelect = { id: true, name: true, city: true, joinCode: true } as const
 
-type FamilyRow = { id: string; name: string; city: string | null; joinCode: string | null }
-
 /** The family plus its optional modules as `features` */
-async function withFeatures(f: FamilyRow | null) {
-  if (!f) return null
-  return { ...f, features: await getFamilyFeatures(f.id) }
+async function familyWithFeatures(familyId: string) {
+  const family = await prisma.family.findUnique({ where: { id: familyId }, select: familySelect })
+  return family && { ...family, features: await getFamilyFeatures(family.id) }
 }
 
-function generateJoinCode(): string {
-  return Math.floor(Math.random() * 9000000000 + 1000000000).toString()
-}
+export const GET = withUser(async (_req, { familyId }) => {
+  return NextResponse.json({ family: familyId ? await familyWithFeatures(familyId) : null })
+})
 
-export async function GET() {
-  const session = await getServerSession(authOptions)
-  if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+const Features = z.object({
+  heating: z.boolean().optional(),
+  custody: z.boolean().optional(),
+  calendarTitle: z.string().optional().transform((s) => (s === undefined ? undefined : s.trim().slice(0, 60) || null)),
+  custodyChildren: z
+    .array(z.string())
+    .optional()
+    .transform((names) => (names === undefined ? undefined : cleanChildNames(names)!)),
+  custodyOtherHome: z.string().optional().transform((s) => (s === undefined ? undefined : cleanOtherHome(s))),
+})
 
-  const familyId = session.user.familyId
-  if (!familyId) return NextResponse.json({ family: null })
+const Input = z.object({
+  city: z.string().max(100).optional(),
+  name: z.string().trim().min(1, "Invalid name").max(100).optional(),
+  generateJoinCode: z.boolean().optional(),
+  /** Optional modules — admins/parents only */
+  features: Features.optional(),
+})
 
-  try {
-    const family = await prisma.family.findUnique({ where: { id: familyId }, select: familySelect })
-    return NextResponse.json({ family: await withFeatures(family) })
-  } catch {
-    return NextResponse.json({ error: "Internal server error" }, { status: 500 })
-  }
-}
+export const PATCH = withFamily(async (req, { familyId, role }) => {
+  const { city, name, generateJoinCode, features: f } = await parseBody(req, Input)
+  if (f && role !== "ADMIN" && role !== "PARENT") throw forbidden("Only admins and parents can change features")
 
-export async function PATCH(request: Request) {
-  const session = await getServerSession(authOptions)
-  if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-
-  const familyId = session.user.familyId
-  if (!familyId) return NextResponse.json({ error: "No family" }, { status: 400 })
-
-  let body: unknown
-  try {
-    body = await request.json()
-  } catch {
-    return NextResponse.json({ error: "Invalid JSON" }, { status: 400 })
-  }
-
-  const { city, name, features } = body as Record<string, unknown>
-
-  if (city !== undefined && typeof city !== "string") {
-    return NextResponse.json({ error: "Invalid city" }, { status: 400 })
-  }
-  if (name !== undefined && (typeof name !== "string" || !name.trim())) {
-    return NextResponse.json({ error: "Invalid name" }, { status: 400 })
-  }
-
-  // Optional modules: { heating?, custody?, calendarTitle?, custodyChildren?: string[], custodyOtherHome?: string }
-  // — admins/parents only
-  let featureData: {
-    heatingEnabled?: boolean; custodyEnabled?: boolean; calendarTitle?: string | null
-    custodyChildren?: string[]; custodyOtherHome?: string | null
-  } = {}
-  if (features !== undefined) {
-    if (session.user.role !== "ADMIN" && session.user.role !== "PARENT") {
-      return NextResponse.json({ error: "Only admins and parents can change features" }, { status: 403 })
-    }
-    const f = features as Record<string, unknown>
-    if (typeof f !== "object" || f === null) return NextResponse.json({ error: "Invalid features" }, { status: 400 })
-    if (f.heating !== undefined && typeof f.heating !== "boolean") return NextResponse.json({ error: "Invalid heating" }, { status: 400 })
-    if (f.custody !== undefined && typeof f.custody !== "boolean") return NextResponse.json({ error: "Invalid custody" }, { status: 400 })
-    if (f.calendarTitle !== undefined && typeof f.calendarTitle !== "string") return NextResponse.json({ error: "Invalid calendarTitle" }, { status: 400 })
-    const children = f.custodyChildren !== undefined ? cleanChildNames(f.custodyChildren) : undefined
-    if (children === null) return NextResponse.json({ error: "Invalid custodyChildren (list of names)" }, { status: 400 })
-    if (f.custodyOtherHome !== undefined && typeof f.custodyOtherHome !== "string") return NextResponse.json({ error: "Invalid custodyOtherHome" }, { status: 400 })
-    featureData = {
-      ...(f.heating !== undefined ? { heatingEnabled: f.heating as boolean } : {}),
-      ...(f.custody !== undefined ? { custodyEnabled: f.custody as boolean } : {}),
-      ...(f.calendarTitle !== undefined ? { calendarTitle: (f.calendarTitle as string).trim().slice(0, 60) || null } : {}),
-      ...(children !== undefined ? { custodyChildren: children } : {}),
-      ...(f.custodyOtherHome !== undefined ? { custodyOtherHome: cleanOtherHome(f.custodyOtherHome as string) } : {}),
-    }
-  }
-
-  const generateCode = (body as Record<string, unknown>).generateJoinCode === true
-
-  try {
-    let newJoinCode: string | undefined
-    if (generateCode) {
-      newJoinCode = generateJoinCode()
-      for (let i = 0; i < 10; i++) {
-        const existing = await prisma.family.findUnique({ where: { joinCode: newJoinCode } })
-        if (!existing) break
-        newJoinCode = generateJoinCode()
-      }
-    }
-
-    const family = await prisma.family.update({
-      where: { id: familyId },
-      data: {
-        ...(city !== undefined ? { city: (city as string) || null } : {}),
-        ...(name !== undefined ? { name: (name as string).trim() } : {}),
-        ...(newJoinCode !== undefined ? { joinCode: newJoinCode } : {}),
-        ...featureData,
-      },
-      select: familySelect,
-    })
-    return NextResponse.json({ family: await withFeatures(family) })
-  } catch {
-    return NextResponse.json({ error: "Internal server error" }, { status: 500 })
-  }
-}
+  await prisma.family.update({
+    where: { id: familyId },
+    data: {
+      ...(city !== undefined ? { city: city.trim() || null } : {}),
+      ...(name !== undefined ? { name } : {}),
+      ...(generateJoinCode ? { joinCode: await uniqueJoinCode(prisma) } : {}),
+      ...(f
+        ? {
+            heatingEnabled: f.heating,
+            custodyEnabled: f.custody,
+            calendarTitle: f.calendarTitle,
+            custodyChildren: f.custodyChildren,
+            custodyOtherHome: f.custodyOtherHome,
+          }
+        : {}),
+    },
+  })
+  return NextResponse.json({ family: await familyWithFeatures(familyId) })
+})

@@ -1,18 +1,9 @@
 // src/app/api/settings/calendars/available/route.ts
-import { getServerSession } from "next-auth/next"
-import { authOptions } from "@/lib/auth"
 import { getGoogleCalendarClient } from "@/lib/google/calendar"
 import { NextResponse } from "next/server"
+import { ApiError, badRequest, forbidden, withUser } from "@/lib/api"
 
-export async function GET() {
-  const session = await getServerSession(authOptions)
-  if (!session?.user) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-  }
-
-  const userId = session.user.id
-  if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-
+export const GET = withUser(async (_req, { userId }) => {
   try {
     const calendar = await getGoogleCalendarClient(userId)
     const res = await calendar.calendarList.list()
@@ -28,7 +19,7 @@ export async function GET() {
   } catch (error: unknown) {
     const msg = error instanceof Error ? error.message : ""
     if (msg.includes("no Google account")) {
-      return NextResponse.json({ error: "No Google account linked" }, { status: 400 })
+      throw badRequest("No Google account linked")
     }
     const errObj = error as { code?: number; status?: number } | undefined
     const code = errObj?.code ?? errObj?.status
@@ -38,12 +29,9 @@ export async function GET() {
       msg.includes("No refresh token") ||
       msg.includes("insufficient")
     ) {
-      return NextResponse.json(
-        { error: "Google authorization expired. Please sign in again." },
-        { status: 403 }
-      )
+      throw forbidden("Google authorization expired. Please sign in again.")
     }
     console.error("Calendar list error:", error)
-    return NextResponse.json({ error: "Could not reach Google Calendar" }, { status: 502 })
+    throw new ApiError(502, "UNAVAILABLE", "Could not reach Google Calendar")
   }
-}
+})

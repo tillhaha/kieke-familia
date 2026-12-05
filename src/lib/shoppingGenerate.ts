@@ -63,7 +63,7 @@ export function failureBody(err: unknown, fallbackStage: Stage) {
   const stage = err instanceof ShoppingGenerateError ? err.stage : fallbackStage
   const cause = err instanceof ShoppingGenerateError ? err.cause : err
   console.error(`[shopping/generate] ${stage} failed:`, cause)
-  return { error: `Shopping list generation failed (${stage})`, stage, detail: errorDetail(cause) }
+  return { error: `Shopping list generation failed (${stage})`, code: "INTERNAL", stage, detail: errorDetail(cause) }
 }
 
 /** "Lasagne, Curry" — which meals an item is for (shown under the item on the list) */

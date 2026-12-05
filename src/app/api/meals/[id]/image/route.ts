@@ -1,13 +1,11 @@
 // src/app/api/meals/[id]/image/route.ts
-import { getServerSession } from "next-auth/next"
-import { authOptions } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
 import { NextResponse } from "next/server"
+import { badRequest, notFound, withFamily } from "@/lib/api"
 import { writeFile, mkdir, unlink, readFile } from "fs/promises"
 import path from "path"
 import { MEAL_IMAGE_UPLOAD_DIR as UPLOAD_DIR, findStoredMealImage as findStoredFile } from "@/lib/mealImages"
 
-type Params = { params: Promise<{ id: string }> }
 
 // Served through this route handler rather than Next's static /public folder:
 // in production, Next's router snapshots public/ once at server boot, so files
@@ -26,19 +24,12 @@ const CONTENT_TYPES: Record<string, string> = {
   gif: "image/gif",
 }
 
-export async function GET(_req: Request, { params }: Params) {
-  const session = await getServerSession(authOptions)
-  if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-  const familyId = session.user.familyId
-  if (!familyId) return NextResponse.json({ error: "Forbidden" }, { status: 403 })
-
-  const { id } = await params
-
+export const GET = withFamily<{ id: string }>(async (_req, { familyId, params: { id } }) => {
   const meal = await prisma.meal.findFirst({ where: { id, familyId } })
-  if (!meal?.imageUrl) return NextResponse.json({ error: "Not found" }, { status: 404 })
+  if (!meal?.imageUrl) throw notFound()
 
   const filename = await findStoredFile(id)
-  if (!filename) return NextResponse.json({ error: "Not found" }, { status: 404 })
+  if (!filename) throw notFound()
 
   const ext = filename.split(".").pop() ?? ""
   const buffer = await readFile(path.join(UPLOAD_DIR, filename))
@@ -48,31 +39,24 @@ export async function GET(_req: Request, { params }: Params) {
       "Cache-Control": "no-store",
     },
   })
-}
+})
 
-export async function POST(request: Request, { params }: Params) {
-  const session = await getServerSession(authOptions)
-  if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-  const familyId = session.user.familyId
-  if (!familyId) return NextResponse.json({ error: "Forbidden" }, { status: 403 })
-
-  const { id } = await params
-
+export const POST = withFamily<{ id: string }>(async (request, { familyId, params: { id } }) => {
   const meal = await prisma.meal.findFirst({ where: { id, familyId } })
-  if (!meal) return NextResponse.json({ error: "Not found" }, { status: 404 })
+  if (!meal) throw notFound()
 
   let formData: FormData
   try { formData = await request.formData() } catch {
-    return NextResponse.json({ error: "Invalid form data" }, { status: 400 })
+    throw badRequest("Invalid form data")
   }
 
   const file = formData.get("image")
-  if (!(file instanceof File)) return NextResponse.json({ error: "No image provided" }, { status: 400 })
+  if (!(file instanceof File)) throw badRequest("No image provided")
 
   const ext = ALLOWED_TYPES[file.type]
-  if (!ext) return NextResponse.json({ error: "Unsupported image type" }, { status: 400 })
+  if (!ext) throw badRequest("Unsupported image type")
 
-  if (file.size > 10 * 1024 * 1024) return NextResponse.json({ error: "Image too large (max 10 MB)" }, { status: 400 })
+  if (file.size > 10 * 1024 * 1024) throw badRequest("Image too large (max 10 MB)")
 
   await mkdir(UPLOAD_DIR, { recursive: true })
 
@@ -89,22 +73,15 @@ export async function POST(request: Request, { params }: Params) {
   const updated = await prisma.meal.update({ where: { id }, data: { imageUrl } })
 
   return NextResponse.json({ meal: updated })
-}
+})
 
-export async function DELETE(_req: Request, { params }: Params) {
-  const session = await getServerSession(authOptions)
-  if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-  const familyId = session.user.familyId
-  if (!familyId) return NextResponse.json({ error: "Forbidden" }, { status: 403 })
-
-  const { id } = await params
-
+export const DELETE = withFamily<{ id: string }>(async (_req, { familyId, params: { id } }) => {
   const meal = await prisma.meal.findFirst({ where: { id, familyId } })
-  if (!meal) return NextResponse.json({ error: "Not found" }, { status: 404 })
+  if (!meal) throw notFound()
 
   const existing = await findStoredFile(id)
   if (existing) await unlink(path.join(UPLOAD_DIR, existing)).catch(() => {})
 
   const updated = await prisma.meal.update({ where: { id }, data: { imageUrl: null } })
   return NextResponse.json({ meal: updated })
-}
+})

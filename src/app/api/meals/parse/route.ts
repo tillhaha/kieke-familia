@@ -1,7 +1,6 @@
 // src/app/api/meals/parse/route.ts
-import { getServerSession } from "next-auth/next"
-import { authOptions } from "@/lib/auth"
 import { NextResponse } from "next/server"
+import { ApiError, badRequest, parseBody, withFamily } from "@/lib/api"
 import { anthropic, MODEL_SMART } from "@/lib/ai"
 import type { DocumentBlockParam, ImageBlockParam, TextBlockParam } from "@anthropic-ai/sdk/resources/messages/messages"
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod"
@@ -66,21 +65,20 @@ async function fetchPage(url: string): Promise<{ text: string; imageUrl: string 
   return { text, imageUrl }
 }
 
-export async function POST(request: Request) {
-  const session = await getServerSession(authOptions)
-  if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+const Input = z.object({
+  /** Recipe text or a URL */
+  text: z.string().max(100_000).optional(),
+  /** Screenshots / PDFs as data URLs */
+  images: z.array(z.string()).max(20).optional(),
+})
 
-  let body: unknown
-  try { body = await request.json() } catch {
-    return NextResponse.json({ error: "Invalid body" }, { status: 400 })
-  }
-
-  const raw = body as Record<string, unknown>
-  const hasImages = Array.isArray(raw.images) && (raw.images as unknown[]).length > 0
-  const hasText = typeof raw.text === "string" && (raw.text as string).trim()
+export const POST = withFamily(async (request) => {
+  const raw = await parseBody(request, Input)
+  const hasImages = !!raw.images?.length
+  const hasText = !!raw.text?.trim()
 
   if (!hasImages && !hasText) {
-    return NextResponse.json({ error: "text or images required" }, { status: 400 })
+    throw badRequest("text or images required")
   }
 
   let imageUrl: string | null = null
@@ -97,7 +95,7 @@ export async function POST(request: Request) {
     const isSupportedMediaType = (s: string): s is SupportedMediaType =>
       (SUPPORTED_MEDIA_TYPES as readonly string[]).includes(s)
 
-    const imageBlocks: ContentBlock[] = (raw.images as string[]).map((dataUrl) => {
+    const imageBlocks: ContentBlock[] = raw.images!.map((dataUrl) => {
       const match = dataUrl.match(/^data:([^;]+);base64,(.+)$/)
       const rawMediaType = match?.[1] ?? "image/jpeg"
       const media_type: SupportedMediaType = isSupportedMediaType(rawMediaType) ? rawMediaType : "image/jpeg"
@@ -113,7 +111,7 @@ export async function POST(request: Request) {
     })
     messageContent = imageBlocks
   } else {
-    let content = (raw.text as string).trim()
+    let content = raw.text!.trim()
     if (isUrl(content)) {
       source = content
       try {
@@ -122,7 +120,7 @@ export async function POST(request: Request) {
         imageUrl = page.imageUrl
       } catch (err) {
         console.error("[parse] URL fetch failed:", err)
-        return NextResponse.json({ error: "Could not fetch that URL." }, { status: 422 })
+        throw new ApiError(422, "INVALID_REQUEST", "Could not fetch that URL.")
       }
     }
     messageContent = content
@@ -151,12 +149,13 @@ Rules:
     })
 
     if (!response.parsed_output) {
-      return NextResponse.json({ error: "Failed to parse recipe" }, { status: 422 })
+      throw new ApiError(422, "INVALID_REQUEST", "Failed to parse recipe")
     }
 
     return NextResponse.json({ recipe: { ...response.parsed_output, imageUrl, source } })
   } catch (err) {
+    if (err instanceof ApiError) throw err
     console.error("[POST /api/meals/parse]", err)
-    return NextResponse.json({ error: "Failed to parse recipe" }, { status: 500 })
+    throw new ApiError(500, "INTERNAL", "Failed to parse recipe")
   }
-}
+})

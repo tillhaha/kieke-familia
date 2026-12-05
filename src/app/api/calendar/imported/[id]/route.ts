@@ -1,43 +1,34 @@
 // src/app/api/calendar/imported/[id]/route.ts
-import { getServerSession } from "next-auth/next"
-import { authOptions } from "@/lib/auth"
-import { prisma } from "@/lib/prisma"
 import { NextResponse } from "next/server"
+import { z } from "zod"
+import { prisma } from "@/lib/prisma"
+import { notFound, parseBody, withFamily } from "@/lib/api"
 
-export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const session = await getServerSession(authOptions)
-  if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-  const familyId = session.user.familyId
-  const { id } = await params
+type Params = { id: string }
 
-  const calendar = await prisma.importedCalendar.findUnique({ where: { id } })
-  if (!calendar || calendar.familyId !== familyId) {
-    return NextResponse.json({ error: "Not found" }, { status: 404 })
-  }
+async function findCalendar(id: string, familyId: string) {
+  const calendar = await prisma.importedCalendar.findFirst({ where: { id, familyId }, select: { id: true } })
+  if (!calendar) throw notFound()
+}
 
-  const body = await request.json()
+const Input = z.object({
+  name: z.string().trim().max(100).optional(),
+  color: z.string().max(30).optional(),
+})
+
+export const PATCH = withFamily<Params>(async (req, { familyId, params: { id } }) => {
+  await findCalendar(id, familyId)
+  const { name, color } = await parseBody(req, Input)
   const updated = await prisma.importedCalendar.update({
     where: { id },
-    data: {
-      ...(body.name ? { name: body.name.trim() } : {}),
-      ...(body.color ? { color: body.color } : {}),
-    },
+    data: { ...(name ? { name } : {}), ...(color ? { color } : {}) },
     select: { id: true, url: true, name: true, color: true, createdAt: true },
   })
   return NextResponse.json(updated)
-}
+})
 
-export async function DELETE(_request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const session = await getServerSession(authOptions)
-  if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-  const familyId = session.user.familyId
-  const { id } = await params
-
-  const calendar = await prisma.importedCalendar.findUnique({ where: { id } })
-  if (!calendar || calendar.familyId !== familyId) {
-    return NextResponse.json({ error: "Not found" }, { status: 404 })
-  }
-
+export const DELETE = withFamily<Params>(async (_req, { familyId, params: { id } }) => {
+  await findCalendar(id, familyId)
   await prisma.importedCalendar.delete({ where: { id } })
   return NextResponse.json({ ok: true })
-}
+})

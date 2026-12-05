@@ -1,8 +1,7 @@
 // src/app/api/weather/route.ts
 
 import { NextResponse } from "next/server"
-import { getServerSession } from "next-auth"
-import { authOptions } from "@/lib/auth"
+import { withUser } from "@/lib/api"
 import { prisma } from "@/lib/prisma"
 
 export type DayWeather = {
@@ -18,11 +17,7 @@ function avg(arr: number[]): number {
   return Math.round(arr.reduce((a, b) => a + b, 0) / arr.length)
 }
 
-export async function GET() {
-  const session = await getServerSession(authOptions)
-  if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-
-  const familyId = session.user.familyId
+export const GET = withUser(async (_req, { familyId }) => {
   if (!familyId) return NextResponse.json({ weather: null })
 
   try {
@@ -93,4 +88,4 @@ export async function GET() {
   } catch {
     return NextResponse.json({ weather: null })
   }
-}
+})

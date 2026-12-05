@@ -1,10 +1,9 @@
 // src/app/api/assistant/chat/route.ts
 // POST { messages, approvals? } — runs one assistant turn and streams NDJSON events
 // (see AssistantEvent in src/lib/assistant/chat.ts). The browser keeps the conversation.
-import { getServerSession } from "next-auth/next"
 import { NextResponse } from "next/server"
 import { z } from "zod"
-import { authOptions } from "@/lib/auth"
+import { withFamily } from "@/lib/api"
 import { type AssistantEvent, runAssistant } from "@/lib/assistant/chat"
 import { OpenRouterError, assistantConfig } from "@/lib/assistant/openrouter"
 import { ChatMessage } from "@/lib/assistant/messages"
@@ -14,11 +13,8 @@ const Body = z.object({
   approvals: z.array(z.object({ id: z.string().min(1), approved: z.boolean() })).max(20).optional(),
 })
 
-export async function POST(request: Request) {
-  const session = await getServerSession(authOptions)
-  const userId = session?.user?.id
-  const familyId = session?.user?.familyId
-  if (!userId || !familyId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+// Own validation answer ("Invalid request: field — message"): the panel shows it as is
+export const POST = withFamily(async (request, { userId, familyId }) => {
   if (!assistantConfig().apiKey) return NextResponse.json({ error: "Assistant is not configured", code: "NOT_CONFIGURED" }, { status: 503 })
 
   const parsed = Body.safeParse(await request.json().catch(() => null))
@@ -65,4 +61,4 @@ export async function POST(request: Request) {
   return new Response(stream, {
     headers: { "Content-Type": "application/x-ndjson; charset=utf-8", "Cache-Control": "no-store", "X-Accel-Buffering": "no" },
   })
-}
+})

@@ -1,76 +1,37 @@
 // src/app/api/family/members/route.ts
 import { NextResponse } from "next/server"
-import { getServerSession } from "next-auth"
-import { authOptions } from "@/lib/auth"
-import { prisma } from "@/lib/prisma"
+import { z } from "zod"
 import bcrypt from "bcryptjs"
+import { prisma } from "@/lib/prisma"
+import { ApiError, parseBody, withFamily } from "@/lib/api"
 
-export async function GET() {
-  const session = await getServerSession(authOptions)
-  if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-
-  const sessionUser = session.user as Record<string, unknown>
-  const familyId = sessionUser.familyId as string | undefined
-  if (!familyId) return NextResponse.json({ error: "No family" }, { status: 400 })
-
+export const GET = withFamily(async (_req, { familyId }) => {
   const members = await prisma.user.findMany({
     where: { familyId },
     select: { id: true, name: true, email: true, username: true, role: true, active: true },
     orderBy: { name: "asc" },
   })
-
   return NextResponse.json({ members })
-}
+})
 
-export async function POST(request: Request) {
-  const session = await getServerSession(authOptions)
-  if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+const Input = z.object({
+  name: z.string().trim().min(1, "Name is required").max(100),
+  username: z.string().trim().min(1, "Username is required").max(50),
+  password: z.string().min(8, "Password must be at least 8 characters").max(200),
+})
 
-  const sessionUser = session.user as Record<string, unknown>
-  const familyId = sessionUser.familyId as string | undefined
-  const role = sessionUser.role as string | undefined
-
-  if (!familyId) return NextResponse.json({ error: "No family" }, { status: 400 })
-  if (role !== "PARENT" && role !== "ADMIN") {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 })
-  }
-
-  let body: Record<string, unknown>
-  try {
-    body = await request.json()
-  } catch {
-    return NextResponse.json({ error: "Invalid JSON" }, { status: 400 })
-  }
-
-  const { name, username, password } = body as { name?: string; username?: string; password?: string }
-
-  if (!name || typeof name !== "string" || name.trim().length === 0) {
-    return NextResponse.json({ error: "Name is required" }, { status: 400 })
-  }
-  if (!username || typeof username !== "string" || username.trim().length === 0) {
-    return NextResponse.json({ error: "Username is required" }, { status: 400 })
-  }
-  if (!password || typeof password !== "string" || password.length < 8) {
-    return NextResponse.json({ error: "Password must be at least 8 characters" }, { status: 400 })
-  }
-
-  const existing = await prisma.user.findUnique({ where: { username: username.trim() } })
-  if (existing) {
-    return NextResponse.json({ error: "Username already taken" }, { status: 409 })
-  }
-
-  const passwordHash = await bcrypt.hash(password, 10)
-
-  const user = await prisma.user.create({
-    data: {
-      name: name.trim(),
-      username: username.trim(),
-      passwordHash,
-      familyId,
-      role: "MEMBER",
-    },
-    select: { id: true, name: true, username: true },
-  })
-
-  return NextResponse.json({ member: user }, { status: 201 })
-}
+/** Add a member with username + password login (parents/admins) */
+export const POST = withFamily(
+  async (req, { familyId }) => {
+    const { name, username, password: pw } = await parseBody(req, Input)
+    if (await prisma.user.findUnique({ where: { username }, select: { id: true } })) {
+      throw new ApiError(409, "CONFLICT", "Username already taken")
+    }
+    const member = await prisma.user.create({
+      data: { name, username, passwordHash: await bcrypt.hash(pw, 10), familyId, role: "MEMBER" },
+      select: { id: true, name: true, username: true },
+    })
+    return NextResponse.json({ member }, { status: 201 })
+  },
+  { roles: ["ADMIN", "PARENT"] },
+)

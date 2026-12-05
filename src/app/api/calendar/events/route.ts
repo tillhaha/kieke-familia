@@ -1,35 +1,27 @@
 // src/app/api/calendar/events/route.ts
-import { getServerSession } from "next-auth/next"
-import { authOptions } from "@/lib/auth"
+// Everything the calendar views show for a time range: the user's own Google calendars,
+// the family's iCal feeds, birthdays, travel, custody and work locations.
+import { NextResponse } from "next/server"
+import { z } from "zod"
 import { listEventsFromCalendars } from "@/lib/google/calendar"
 import { fetchAndParseIcal } from "@/lib/ical"
 import { prisma } from "@/lib/prisma"
 import { getFamilyFeatures } from "@/lib/familyFeatures"
-import { NextResponse } from "next/server"
+import { ApiError, parseQuery, withUser } from "@/lib/api"
 
-export async function GET(request: Request) {
-  const session = await getServerSession(authOptions)
-  if (!session || !session.user) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-  }
+const optionalDate = z
+  .string()
+  .optional()
+  .refine((s) => s === undefined || !isNaN(Date.parse(s)), "Invalid date parameters")
 
-  const { searchParams } = new URL(request.url)
-  const timeMin = searchParams.get("timeMin")
-    ? new Date(searchParams.get("timeMin")!)
-    : new Date()
-  const timeMax = searchParams.get("timeMax")
-    ? new Date(searchParams.get("timeMax")!)
-    : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
+const Query = z.object({ timeMin: optionalDate, timeMax: optionalDate })
 
-  if (isNaN(timeMin.getTime()) || isNaN(timeMax.getTime())) {
-    return NextResponse.json({ error: "Invalid date parameters" }, { status: 400 })
-  }
+export const GET = withUser(async (req, { userId, familyId }) => {
+  const q = parseQuery(req, Query)
+  const timeMin = q.timeMin ? new Date(q.timeMin) : new Date()
+  const timeMax = q.timeMax ? new Date(q.timeMax) : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
 
   try {
-    const userId = session.user.id
-    const familyId = session.user.familyId
-    if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-
     // Fetch selected calendar IDs + names for this user
     const calendarSyncs = await prisma.calendarSync.findMany({
       where: { userId },
@@ -104,8 +96,9 @@ export async function GET(request: Request) {
 
     return NextResponse.json({ googleEvents, calendarSyncCount, birthdays, travels, custodyEntries: serializedCustody, workLocations: serializedWorkLocations, importedEvents })
   } catch (error: unknown) {
+    // The pages show this message ("Could not load Google Calendar events: …")
     console.error("Calendar fetch error:", error)
     const msg = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ error: `Internal server error: ${msg}` }, { status: 500 })
+    throw new ApiError(500, "INTERNAL", `Internal server error: ${msg}`)
   }
-}
+})

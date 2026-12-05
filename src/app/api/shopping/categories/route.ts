@@ -21,6 +21,9 @@ const DEFAULT_CATEGORIES = [
 const DEFAULT_BLACKLIST = [
   "oil", "vinegar", "salt", "pepper", "onion", "onions",
   "mustard", "sugar", "flour", "water", "garlic",
+  // German — the generated shopping list is always in German
+  "öl", "essig", "salz", "pfeffer", "zwiebel", "zwiebeln",
+  "senf", "zucker", "mehl", "wasser", "knoblauch",
 ]
 
 export const GET = withFamily(async (_req, { familyId }) => {

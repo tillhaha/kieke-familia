@@ -33,6 +33,18 @@ const BLACKLIST_TERMS = [
   "sugar",
   "vinegar",
   "water",
+  // German — the generated shopping list is always in German
+  "essig",
+  "knoblauch",
+  "mehl",
+  "öl",
+  "pfeffer",
+  "salz",
+  "senf",
+  "wasser",
+  "zucker",
+  "zwiebel",
+  "zwiebeln",
 ]
 
 async function main() {

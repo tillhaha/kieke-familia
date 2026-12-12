@@ -44,9 +44,11 @@ export const GET = withUser(async (req, { userId, familyId }) => {
       ? await prisma.birthday.findMany({ where: { familyId } })
       : []
 
+    // Only destination + dates: purpose, client, notes and expenses of business trips stay private
+    const travelSelect = { id: true, destination: true, startDate: true, endDate: true, userId: true }
     const travels = familyId
-      ? await prisma.travel.findMany({ where: { user: { familyId } } })
-      : await prisma.travel.findMany({ where: { userId } })
+      ? await prisma.travel.findMany({ where: { user: { familyId } }, select: travelSelect })
+      : await prisma.travel.findMany({ where: { userId }, select: travelSelect })
 
     const custodyEnabled = familyId ? (await getFamilyFeatures(familyId)).custody : false
     const custodyEntries = familyId && custodyEnabled

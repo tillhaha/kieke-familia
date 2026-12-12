@@ -57,6 +57,8 @@ model User {
   workLocations WorkLocation[]
   activities    Activity[]
   travels       Travel[]
+  travelExpenses TravelExpense[]
+  travelReceipts TravelReceipt[]
   calendarSyncs CalendarSync[]
   taskAssignments    TaskAssignee[]
   apiTokens     ApiToken[]
@@ -162,6 +164,81 @@ model Travel {
   endDate     DateTime
   userId      String
   user        User     @relation(fields: [userId], references: [id])
+  // Business-trip details: private to the user. The family calendar only gets destination + dates.
+  purpose     String?
+  client      String?
+  notes       String?
+  billing     TripBilling @default(OPEN)
+  createdAt   DateTime @default(now())
+  expenses    TravelExpense[]
+  receipts    TravelReceipt[]
+}
+
+/// Where the trip's expense report stands
+enum TripBilling {
+  OPEN
+  SUBMITTED
+  REIMBURSED
+}
+
+model TravelExpense {
+  id          String          @id @default(cuid())
+  tripId      String
+  trip        Travel          @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date        DateTime        @db.Date
+  amountCents Int
+  currency    String          @default("EUR")
+  category    ExpenseCategory @default(OTHER)
+  merchant    String?
+  note        String?
+  paidWith    PaymentMethod   @default(PRIVATE)
+  createdAt   DateTime        @default(now())
+  receipts    TravelReceipt[]
+
+  @@index([tripId])
+}
+
+enum ExpenseCategory {
+  FLIGHT
+  TRAIN
+  CAR
+  LOCAL
+  HOTEL
+  MEALS
+  OTHER
+}
+
+/// PRIVATE = paid out of pocket (to be reimbursed), COMPANY = company card / invoice
+enum PaymentMethod {
+  PRIVATE
+  COMPANY
+}
+
+/// An uploaded or e-mailed receipt. The file lives in RECEIPTS_DIR (never under public/).
+model TravelReceipt {
+  id         String         @id @default(cuid())
+  userId     String
+  user       User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tripId     String?
+  trip       Travel?        @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  expenseId  String?
+  expense    TravelExpense? @relation(fields: [expenseId], references: [id], onDelete: SetNull)
+  fileName   String
+  mimeType   String
+  size       Int
+  storageKey String         @unique
+  source     ReceiptSource  @default(UPLOAD)
+  createdAt  DateTime       @default(now())
+
+  @@index([userId])
+  @@index([tripId])
+}
+
+enum ReceiptSource {
+  UPLOAD
+  EMAIL
 }
 
 model CalendarSync {

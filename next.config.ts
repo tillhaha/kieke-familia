@@ -13,6 +13,9 @@ const nextConfig: NextConfig = {
   /* config options here */
   reactCompiler: true,
   serverExternalPackages: ["node-ical"],
+  // The type check inside `next build` ran out of memory on the Coolify build server.
+  // Types are still checked: CI runs `npm run typecheck` (tsc) on every PR and push to main.
+  typescript: { ignoreBuildErrors: true },
   env: {
     NEXT_PUBLIC_RELEASE_TIME: getLastReleaseTime(),
   },

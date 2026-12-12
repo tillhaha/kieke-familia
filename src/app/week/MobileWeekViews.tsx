@@ -1,6 +1,6 @@
 // src/app/week/MobileWeekViews.tsx
-// Mobile week planner (≤768px; hidden on desktop): Day / 3-Day / Week pill switcher.
-// Day/3-Day use a row-first layout (outer loop rows, inner loop days) so all day cells of a
+// Mobile week planner (≤768px; hidden on desktop): 3 Days / Next 3 Days / Week pill switcher.
+// The 3-day views use a row-first layout (outer loop rows, inner loop days) so all day cells of a
 // row share the same height. Week is a mini-table; tapping a day opens the day sheet.
 "use client"
 
@@ -17,13 +17,11 @@ import {
   CellMarkdown, EventChip, FIELD_ICON, LocationIcons, LocationPills, MealLink, WeatherIcon, useCustodyChildren, type WeekViewProps,
 } from "./WeekParts"
 import {
-  ALL_ROWS, MEAL_FIELDS, cellKey, eventsOnDay, formatDayHeader, rowLabel, todayDateStr, type DayData, type Field,
+  ALL_ROWS, MEAL_FIELDS, cellKey, visibleDays, eventsOnDay, formatDayHeader, rowLabel, todayDateStr, type DayData, type Field, type MobileView,
 } from "./weekTypes"
 
-type MobileView = "day" | "3day" | "week"
-
 export function MobileWeekViews(props: WeekViewProps) {
-  const { week, display } = props
+  const { display } = props
   const { t } = useTranslation()
   const [mobileView, setMobileView] = useState<MobileView>("3day")
   const [dayDetail, setDayDetail] = useState<string | null>(null)
@@ -32,20 +30,20 @@ export function MobileWeekViews(props: WeekViewProps) {
     <div className={styles.mobileViews}>
       {/* View switcher pills */}
       <div className={styles.mobileViewSwitcher}>
-        {(["day", "3day", "week"] as const).map((v) => (
+        {(["3day", "next3", "week"] as const).map((v) => (
           <button
             key={v}
             className={`${styles.mobileViewBtn} ${mobileView === v ? styles.mobileViewBtnActive : ""}`}
             onClick={() => setMobileView(v)}
           >
-            {v === "day" ? t.weekBlock.dayView : v === "3day" ? t.weekBlock.threeDayView : t.weekBlock.weekView}
+            {v === "3day" ? t.weekBlock.threeDayView : v === "next3" ? t.weekBlock.nextThreeDaysView : t.weekBlock.weekView}
           </button>
         ))}
       </div>
 
       {mobileView === "week"
         ? <MiniWeekTable {...props} onOpenDay={setDayDetail} />
-        : <DayColumns {...props} days={visibleDays(week.days, mobileView)} />}
+        : <ThreeDays {...props} view={mobileView} />}
 
       {/* Pill detail modal (tap a pill item) */}
       {display.pillDetail && (
@@ -62,16 +60,23 @@ export function MobileWeekViews(props: WeekViewProps) {
   )
 }
 
-/** Day view: today (or the first day); 3-Day: today + 2; outside this week: from its first day */
-function visibleDays(days: DayData[], view: MobileView): DayData[] {
-  const idx = days.findIndex(d => d.date === todayDateStr())
-  const start = idx >= 0 ? idx : 0
-  if (view === "day") return days.slice(start, start + 1)
-  if (view === "3day") return days.slice(start, start + 3)
-  return days
+
+/** 3 Days / Next 3 Days — with a hint when the days ahead aren't planned yet */
+function ThreeDays(props: WeekViewProps & { view: MobileView }) {
+  const { week, followingDays, view } = props
+  const { t } = useTranslation()
+  const days = visibleDays(week.days, followingDays, view)
+  return (
+    <>
+      {days.length > 0 && <DayColumns {...props} days={days} />}
+      {days.length < 3 && view !== "week" && (
+        <p className={styles.mobileViewHint}>{t.weekBlock.nextWeekNotPlanned}</p>
+      )}
+    </>
+  )
 }
 
-/** Day / 3-Day columns — row-first layout for equal row heights */
+/** 3-day columns — row-first layout for equal row heights */
 function DayColumns(props: WeekViewProps & { days: DayData[] }) {
   const { days, weather, custodyEntries, calendarEvents, workLocations, familyMembers, readOnly, past, editor, display } = props
   const { t } = useTranslation()

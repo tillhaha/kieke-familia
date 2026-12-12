@@ -107,6 +107,22 @@ export function todayDateStr(): string {
   return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`
 }
 
+/** Views of the mobile week planner */
+export type MobileView = "3day" | "next3" | "week"
+
+/**
+ * 3 Days: today + 2 (outside this week: its first three days); Next 3 Days: the three after
+ * that. In the current week both may run on into the following week's days.
+ */
+export function visibleDays(days: DayData[], followingDays: DayData[], view: MobileView, today = todayDateStr()): DayData[] {
+  const idx = days.findIndex(d => d.date === today)
+  const start = idx >= 0 ? idx : 0
+  const all = idx >= 0 ? [...days, ...followingDays] : days
+  if (view === "3day") return all.slice(start, start + 3)
+  if (view === "next3") return all.slice(start + 3, start + 6)
+  return days
+}
+
 /** Events covering this day (end date is exclusive) */
 export function eventsOnDay(events: CalendarEvent[], date: string): CalendarEvent[] {
   return events.filter((e) => e.date <= date && e.endDate > date)

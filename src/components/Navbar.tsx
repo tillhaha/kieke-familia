@@ -5,7 +5,7 @@ import { useSession, signOut } from "next-auth/react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useState, useRef, useEffect } from "react"
-import { Bot, CalendarDays, Settings, LogOut, UtensilsCrossed, ChevronDown, ShoppingCart, CheckSquare, Brain, Thermometer, X, Sparkles } from "lucide-react"
+import { Bot, CalendarDays, Settings, LogOut, UtensilsCrossed, ChevronDown, ShoppingCart, CheckSquare, Brain, Thermometer, X, Sparkles, Plane } from "lucide-react"
 import { useTranslation } from "@/lib/i18n/LanguageContext"
 import { HeatingStatusIcon } from "./HeatingStatusIcon"
 import { AssistantPanel } from "./assistant/AssistantPanel"
@@ -29,6 +29,7 @@ export function Navbar() {
     { href: "/shopping", label: t.nav.shopping, icon: ShoppingCart },
     { href: "/tasks", label: t.nav.tasks, icon: CheckSquare },
     { href: "/thoughts", label: t.nav.thoughts, icon: Brain },
+    { href: "/travel", label: t.nav.travel, icon: Plane },
     { href: "/heating", label: t.nav.heating, icon: Thermometer },
   ]
   // Heating is an optional module (Settings → Family → Features)

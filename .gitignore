@@ -44,3 +44,4 @@ next-env.d.ts
 
 # git worktrees (isolated workspaces for agent-driven dev)
 /.worktrees/
+/data

@@ -57,6 +57,8 @@ export default function Home() {
   const [openTask, setOpenTask] = useState<FamilyTask | null>(null)
 
   const week = allWeeks[weekIndex] ?? null
+  // Weeks are newest first; the following week feeds the mobile "Next 3 days" view
+  const nextWeek = week && allWeeks[weekIndex - 1]?.startDate > week.endDate ? allWeeks[weekIndex - 1] : undefined
 
   useEffect(() => {
     if (status !== "authenticated") return
@@ -89,11 +91,12 @@ export default function Home() {
   const calendarFetchRef = useRef<string | null>(null)
   useEffect(() => {
     if (!week) return
-    const key = week.startDate
+    const end = nextWeek?.endDate ?? week.endDate
+    const key = `${week.startDate}:${end}`
     if (calendarFetchRef.current === key) return
     calendarFetchRef.current = key
     const timeMin = `${week.startDate}T00:00:00Z`
-    const timeMax = `${week.endDate}T23:59:59Z`
+    const timeMax = `${end}T23:59:59Z`
     fetch(`/api/calendar/events?timeMin=${timeMin}&timeMax=${timeMax}`)
       .then((r) => r.json())
       .then((d) => {
@@ -102,7 +105,7 @@ export default function Home() {
         setCalendarEvents(toWeekEvents(d))
       })
       .catch(() => {})
-  }, [week])
+  }, [week, nextWeek])
 
   const handleWorkLocationUpdate = useCallback((date: string, userId: string, location: WorkLocationValue | null) => {
     setWorkLocations((prev) => {
@@ -147,14 +150,14 @@ export default function Home() {
   const handleDayUpdate = useCallback(
     (date: string, field: string, value: string | null) => {
       setAllWeeks((prev) =>
-        prev.map((w, i) =>
-          i === weekIndex
+        prev.map((w) =>
+          w.startDate <= date && date <= w.endDate
             ? { ...w, days: w.days.map((d) => (d.date === date ? { ...d, [field]: value } : d)) }
             : w
         )
       )
     },
-    [weekIndex]
+    []
   )
 
   if (status === "loading") return null
@@ -230,6 +233,7 @@ export default function Home() {
         <WeekBlock
           key={week.startDate}
           week={week}
+          nextWeek={nextWeek}
           onDayUpdate={handleDayUpdate}
           weather={weather ?? undefined}
           custodyEntries={features?.custody ? custodyEntries : undefined}

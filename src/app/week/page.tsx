@@ -86,15 +86,11 @@ export default function WeekPage() {
     }
   }
 
-  const handleDayUpdate = (
-    weekStart: string,
-    date: string,
-    field: string,
-    value: string | null
-  ) => {
+  // By date, not by week: a day can also be edited from the previous week's "Next 3 days"
+  const handleDayUpdate = (date: string, field: string, value: string | null) => {
     setWeeks((prev) =>
       prev.map((w) =>
-        w.startDate === weekStart
+        w.startDate <= date && date <= w.endDate
           ? {
               ...w,
               days: w.days.map((d) =>
@@ -154,28 +150,32 @@ export default function WeekPage() {
         <EmptyState icon={<CalendarDays size={22} strokeWidth={1.75} />}>{t.week.noWeeksYet}</EmptyState>
       ) : (
         <div className={styles.weeksList}>
-          {weeks.map((week) => (
+          {weeks.map((week, i) => {
+            // Weeks are newest first, so the following week is the one before in the list
+            const nextWeek = weeks[i - 1]?.startDate > week.endDate ? weeks[i - 1] : undefined
+            const end = nextWeek?.endDate ?? week.endDate
+            return (
             <WeekBlock
               key={week.startDate}
               id={`week-${week.startDate}`}
               week={week}
-              onDayUpdate={(date, field, value) =>
-                handleDayUpdate(week.startDate, date, field, value)
-              }
+              nextWeek={nextWeek}
+              onDayUpdate={handleDayUpdate}
               onGenerateShopping={handleGenerateShopping}
               calendarEvents={calendarEvents.filter(
-                (e) => e.date <= week.endDate && e.endDate > week.startDate
+                (e) => e.date <= end && e.endDate > week.startDate
               )}
               custodyEntries={features?.custody ? custodyEntries.filter(
-                (c) => c.date >= week.startDate && c.date <= week.endDate
+                (c) => c.date >= week.startDate && c.date <= end
               ) : undefined}
               workLocations={workLocations.filter(
-                (w) => w.date >= week.startDate && w.date <= week.endDate
+                (w) => w.date >= week.startDate && w.date <= end
               )}
               familyMembers={familyMembers}
               onWorkLocationUpdate={handleWorkLocationUpdate}
             />
-          ))}
+            )
+          })}
         </div>
       )}
     </Page>

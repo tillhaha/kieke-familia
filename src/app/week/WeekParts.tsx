@@ -16,13 +16,15 @@ import styles from "./week.module.css"
 import type { CellEditor } from "./useCellEditor"
 import {
   linkifyText, locationKey,
-  type CalendarEvent, type CustodyEntry, type DayWeather, type FamilyMember, type Field, type WeekData,
+  type CalendarEvent, type CustodyEntry, type DayData, type DayWeather, type FamilyMember, type Field, type WeekData,
   type WorkLocationEntry, type WorkLocationValue,
 } from "./weekTypes"
 
 /** Everything the desktop table and the mobile views render from */
 export type WeekViewProps = {
   week: WeekData
+  /** Days of the following week (mobile "Next 3 days" of the current week may reach into it) */
+  followingDays: DayData[]
   weather?: Record<string, DayWeather>
   custodyEntries?: CustodyEntry[]
   calendarEvents?: CalendarEvent[]

@@ -15,7 +15,7 @@ import { WeekTable } from "./WeekTable"
 import { MobileWeekViews } from "./MobileWeekViews"
 import {
   formatWeekHeader, isPastWeek,
-  type CalendarEvent, type CustodyEntry, type DayWeather, type FamilyMember, type WeekData,
+  type CalendarEvent, type CustodyEntry, type DayData, type DayWeather, type FamilyMember, type WeekData,
   type WorkLocationEntry, type WorkLocationValue,
 } from "./weekTypes"
 
@@ -23,8 +23,12 @@ export type {
   CalendarEvent, CustodyEntry, DayData, DayWeather, FamilyMember, WeekData, WorkLocationEntry, WorkLocationValue,
 } from "./weekTypes"
 
+const NO_DAYS: DayData[] = []
+
 type Props = {
   week: WeekData
+  /** The following week, if planned — the mobile "Next 3 days" view may show its first days */
+  nextWeek?: WeekData
   onDayUpdate: (date: string, field: string, value: string | null) => void
   weather?: Record<string, DayWeather>
   custodyEntries?: CustodyEntry[]
@@ -38,10 +42,11 @@ type Props = {
   onGenerateShopping?: (weekStartDate: string) => Promise<void>
 }
 
-export function WeekBlock({ week, onDayUpdate, weather, custodyEntries, calendarEvents, workLocations, familyMembers, onWorkLocationUpdate, readOnly, id, editHref, onGenerateShopping }: Props) {
+export function WeekBlock({ week, nextWeek, onDayUpdate, weather, custodyEntries, calendarEvents, workLocations, familyMembers, onWorkLocationUpdate, readOnly, id, editHref, onGenerateShopping }: Props) {
   const past = isPastWeek(week.endDate)
   const { t } = useTranslation()
-  const editor = useCellEditor({ week, past, onDayUpdate, onWorkLocationUpdate })
+  const followingDays = nextWeek?.days ?? NO_DAYS
+  const editor = useCellEditor({ week, followingDays, past, onDayUpdate, onWorkLocationUpdate })
   const display = usePlannerDisplay()
   const [generating, setGenerating] = useState(false)
 
@@ -56,7 +61,7 @@ export function WeekBlock({ week, onDayUpdate, weather, custodyEntries, calendar
   }
 
   const view: WeekViewProps = {
-    week, weather, custodyEntries, calendarEvents, workLocations, familyMembers,
+    week, followingDays, weather, custodyEntries, calendarEvents, workLocations, familyMembers,
     readOnly: !!readOnly, past, editor, display,
   }
 

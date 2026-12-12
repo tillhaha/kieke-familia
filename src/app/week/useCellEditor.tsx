@@ -4,7 +4,7 @@
 // widgets shared by the desktop table, the mobile Day/3-Day view and the day sheet.
 "use client"
 
-import { useState, useCallback, useEffect, useRef } from "react"
+import { useState, useCallback, useEffect, useMemo, useRef } from "react"
 import { createPortal } from "react-dom"
 import { Link } from "lucide-react"
 import { useTranslation } from "@/lib/i18n/LanguageContext"
@@ -12,7 +12,7 @@ import { EMOJI_CATEGORIES } from "./emojiData"
 import styles from "./week.module.css"
 import {
   ALL_ROWS, MEAL_FIELDS, autoResize, cellKey, locationKey, nextLocationValue, rowPlaceholder,
-  type Field, type MealResult, type WeekData, type WorkLocationValue,
+  type DayData, type Field, type MealResult, type WeekData, type WorkLocationValue,
 } from "./weekTypes"
 
 type RecipeSearch = {
@@ -39,37 +39,60 @@ type EmojiPickerState = {
 
 type Options = {
   week: WeekData
+  /** Days of the following week, editable in the mobile "Next 3 days" view of the current week */
+  followingDays?: DayData[]
   past: boolean
   onDayUpdate: (date: string, field: string, value: string | null) => void
   onWorkLocationUpdate?: (date: string, userId: string, location: WorkLocationValue | null) => void
 }
 
-export function useCellEditor({ week, past, onDayUpdate, onWorkLocationUpdate }: Options) {
-  const [drafts, setDrafts] = useState<Record<string, string>>(() => {
-    const init: Record<string, string> = {}
-    for (const day of week.days) {
-      for (const { field } of ALL_ROWS) {
-        init[cellKey(day.date, field)] = day[field] ?? ""
-      }
-    }
-    return init
-  })
+/** Saved text of every cell, keyed like the drafts */
+function savedTexts(days: DayData[]): Record<string, string> {
+  const map: Record<string, string> = {}
+  for (const day of days) {
+    for (const { field } of ALL_ROWS) map[cellKey(day.date, field)] = day[field] ?? ""
+  }
+  return map
+}
+
+/** Linked recipe of every meal cell */
+function savedMealIds(days: DayData[]): Record<string, string | null> {
+  const map: Record<string, string | null> = {}
+  for (const day of days) {
+    map[`${day.date}:lunch`] = day.lunchMealId ?? null
+    map[`${day.date}:dinner`] = day.dinnerMealId ?? null
+  }
+  return map
+}
+
+export function useCellEditor({ week, followingDays, past, onDayUpdate, onWorkLocationUpdate }: Options) {
+  const days = useMemo(() => (followingDays?.length ? [...week.days, ...followingDays] : week.days), [week.days, followingDays])
+  const [drafts, setDrafts] = useState<Record<string, string>>(() => savedTexts(days))
   // Ref so handleBlur always reads the latest drafts, even if memoized by React Compiler
   const draftsRef = useRef(drafts)
   draftsRef.current = drafts
 
-  const [mealIds, setMealIds] = useState<Record<string, string | null>>(() => {
-    const init: Record<string, string | null> = {}
-    for (const day of week.days) {
-      init[`${day.date}:lunch`] = day.lunchMealId ?? null
-      init[`${day.date}:dinner`] = day.dinnerMealId ?? null
-    }
-    return init
-  })
+  const [mealIds, setMealIds] = useState<Record<string, string | null>>(() => savedMealIds(days))
 
   const [cellErrors, setCellErrors] = useState<Set<string>>(new Set())
   const [saving, setSaving] = useState<Set<string>>(new Set())
   const [focusedKey, setFocusedKey] = useState<string | null>(null)
+
+  // A day can be shown by two week blocks (its own and the previous week's "Next 3 days"):
+  // take over changes saved elsewhere, except in the cell being edited right now.
+  const savedRef = useRef({ texts: savedTexts(days), meals: savedMealIds(days) })
+  const focusedRef = useRef(focusedKey)
+  focusedRef.current = focusedKey
+  useEffect(() => {
+    const texts = savedTexts(days)
+    const meals = savedMealIds(days)
+    const prev = savedRef.current
+    savedRef.current = { texts, meals }
+    const changedTexts = Object.keys(texts).filter((k) => prev.texts[k] !== texts[k] && k !== focusedRef.current)
+    const changedMeals = Object.keys(meals).filter((k) => prev.meals[k] !== meals[k])
+    if (changedTexts.length) setDrafts((d) => ({ ...d, ...Object.fromEntries(changedTexts.map((k) => [k, texts[k]])) }))
+    if (changedMeals.length) setMealIds((m) => ({ ...m, ...Object.fromEntries(changedMeals.map((k) => [k, meals[k]])) }))
+  }, [days])
   const [recipeSearch, setRecipeSearch] = useState<RecipeSearch | null>(null)
   const [linkPrompt, setLinkPrompt] = useState<LinkPrompt | null>(null)
   const [linkUrl, setLinkUrl] = useState("")
@@ -99,10 +122,10 @@ export function useCellEditor({ week, past, onDayUpdate, onWorkLocationUpdate }:
 
   const getSaved = useCallback(
     (date: string, field: Field): string => {
-      const day = week.days.find((d) => d.date === date)
+      const day = days.find((d) => d.date === date)
       return day?.[field] ?? ""
     },
-    [week]
+    [days]
   )
 
   const handleBlur = async (date: string, field: Field) => {

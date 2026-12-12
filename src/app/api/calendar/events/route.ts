@@ -44,7 +44,7 @@ export const GET = withUser(async (req, { userId, familyId }) => {
       ? await prisma.birthday.findMany({ where: { familyId } })
       : []
 
-    // Only destination + dates: purpose, client, notes and expenses of business trips stay private
+    // Only destination + dates: purpose and expenses of business trips stay private
     const travelSelect = { id: true, destination: true, startDate: true, endDate: true, userId: true }
     const travels = familyId
       ? await prisma.travel.findMany({ where: { user: { familyId } }, select: travelSelect })

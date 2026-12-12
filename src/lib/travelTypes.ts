@@ -41,8 +41,6 @@ export type TripSummary = {
   startDate: string // YYYY-MM-DD
   endDate: string
   purpose: string | null
-  client: string | null
-  notes: string | null
   billing: TripBilling
   expenseCount: number
   receiptCount: number

@@ -19,8 +19,6 @@ const tripFields = {
   startDate: isoDate,
   endDate: isoDate,
   purpose: optionalText(500),
-  client: optionalText(200),
-  notes: optionalText(5000),
   billing: z.enum(TRIP_BILLING).optional(),
 }
 const datesInOrder = (t: { startDate?: string; endDate?: string }) =>
@@ -112,7 +110,7 @@ export const toExpense = (e: ExpenseRow): TripExpense => ({
 
 type TripRow = Prisma.TravelGetPayload<{
   select: {
-    id: true; destination: true; startDate: true; endDate: true; purpose: true; client: true; notes: true; billing: true
+    id: true; destination: true; startDate: true; endDate: true; purpose: true; billing: true
   }
 }>
 
@@ -127,8 +125,6 @@ export function toSummary(
     startDate: toIso(t.startDate),
     endDate: toIso(t.endDate),
     purpose: t.purpose,
-    client: t.client,
-    notes: t.notes,
     billing: t.billing,
     expenseCount: expenses.length,
     receiptCount,

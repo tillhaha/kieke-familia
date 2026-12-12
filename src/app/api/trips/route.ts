@@ -27,8 +27,6 @@ export const POST = withUser(async (req, { userId }) => {
       startDate: dateFromIso(body.startDate),
       endDate: dateFromIso(body.endDate),
       purpose: body.purpose,
-      client: body.client,
-      notes: body.notes,
       billing: body.billing,
     },
     select: { id: true },

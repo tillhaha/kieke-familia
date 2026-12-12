@@ -166,8 +166,6 @@ model Travel {
   user        User     @relation(fields: [userId], references: [id])
   // Business-trip details: private to the user. The family calendar only gets destination + dates.
   purpose     String?
-  client      String?
-  notes       String?
   billing     TripBilling @default(OPEN)
   createdAt   DateTime @default(now())
   expenses    TravelExpense[]

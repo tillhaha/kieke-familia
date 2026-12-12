@@ -3,13 +3,14 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import { Paperclip, Trash2 } from "lucide-react"
+import { Paperclip, ScanText, Trash2 } from "lucide-react"
 import { useTranslation } from "@/lib/i18n/LanguageContext"
 import { Button } from "@/components/ui/Button"
 import {
   COMMON_CURRENCIES, EXPENSE_CATEGORIES, PAYMENT_METHODS, amountInputText, parseAmount,
   type ExpenseCategory, type PaymentMethod, type TripExpense,
 } from "@/lib/travelTypes"
+import type { ReceiptExtraction } from "@/lib/receiptFields"
 import styles from "./travel.module.css"
 
 export type ExpenseFormData = {
@@ -31,9 +32,22 @@ type Props = {
   onDelete?: () => Promise<void>
   onDeleteReceipt?: (receiptId: string) => Promise<void>
   onClose: () => void
+  /** Read this receipt right away and fill the form: a new file (attached on save) or an already uploaded receipt */
+  scanSource?: { file: File } | { receiptId: string; fileName: string }
 }
 
-export function ExpenseModal({ expense, defaultDate, defaultCurrency, onSave, onDelete, onDeleteReceipt, onClose }: Props) {
+const READABLE = ["application/pdf", "image/jpeg", "image/png", "image/webp"]
+
+async function extract(file: Blob, name: string): Promise<ReceiptExtraction> {
+  const form = new FormData()
+  form.append("file", file, name)
+  const r = await fetch("/api/receipts/extract", { method: "POST", body: form })
+  const data = await r.json().catch(() => ({}))
+  if (!r.ok) throw new Error(typeof data?.error === "string" ? data.error : `HTTP ${r.status}`)
+  return data.extracted
+}
+
+export function ExpenseModal({ expense, defaultDate, defaultCurrency, onSave, onDelete, onDeleteReceipt, onClose, scanSource }: Props) {
   const { t, lang } = useTranslation()
   const tr = t.travel
   const [date, setDate] = useState(expense?.date ?? defaultDate)
@@ -43,13 +57,50 @@ export function ExpenseModal({ expense, defaultDate, defaultCurrency, onSave, on
   const [paidWith, setPaidWith] = useState<PaymentMethod>(expense?.paidWith ?? "PRIVATE")
   const [merchant, setMerchant] = useState(expense?.merchant ?? "")
   const [note, setNote] = useState(expense?.note ?? "")
-  const [files, setFiles] = useState<File[]>([])
+  const [files, setFiles] = useState<File[]>(scanSource && "file" in scanSource ? [scanSource.file] : [])
+  const [scan, setScan] = useState<{ state: "idle" | "busy" | "done" | "failed"; message?: string }>({ state: "idle" })
+  // Fields the user changed by hand are never overwritten by a scan
+  const touched = useRef(new Set<string>(expense ? ["amount", "currency", "date", "category", "merchant"] : []))
+  const touch = (field: string) => touched.current.add(field)
   const [busy, setBusy] = useState<"save" | "delete" | null>(null)
   const [error, setError] = useState("")
   const fileInput = useRef<HTMLInputElement>(null)
   const currencies = COMMON_CURRENCIES.includes(currency as (typeof COMMON_CURRENCIES)[number])
     ? COMMON_CURRENCIES
     : [currency, ...COMMON_CURRENCIES]
+
+  async function runScan(file: Blob, name: string) {
+    setScan({ state: "busy" })
+    try {
+      const x = await extract(file, name)
+      const free = (f: string) => !touched.current.has(f)
+      if (x.amountCents && free("amount")) setAmount(amountInputText(x.amountCents, lang))
+      if (x.currency && free("currency")) setCurrency(x.currency)
+      if (x.date && free("date")) setDate(x.date)
+      if (x.category && free("category")) setCategory(x.category)
+      if (x.merchant && free("merchant")) setMerchant(x.merchant)
+      const found = x.amountCents || x.merchant
+      setScan(found ? { state: "done" } : { state: "failed", message: tr.scanNothing })
+    } catch (e) {
+      setScan({ state: "failed", message: e instanceof Error ? e.message : tr.scanFailed })
+    }
+  }
+
+  // Scan the receipt the modal was opened with (once)
+  const scanned = useRef(false)
+  useEffect(() => {
+    if (!scanSource || scanned.current) return
+    scanned.current = true
+    if ("file" in scanSource) {
+      void runScan(scanSource.file, scanSource.file.name)
+    } else {
+      fetch(`/api/receipts/${scanSource.receiptId}/file`)
+        .then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.blob() })
+        .then((blob) => runScan(blob, scanSource.fileName))
+        .catch((e) => setScan({ state: "failed", message: e instanceof Error ? e.message : tr.scanFailed }))
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose() }
@@ -85,16 +136,22 @@ export function ExpenseModal({ expense, defaultDate, defaultCurrency, onSave, on
     <div className={styles.modalOverlay} onClick={(e) => { if (e.target === e.currentTarget) onClose() }}>
       <div className={styles.modal} role="dialog" aria-modal="true" aria-labelledby="expense-modal-title">
         <h2 id="expense-modal-title" className={styles.modalTitle}>{expense ? tr.editExpense : tr.newExpense}</h2>
+        {scan.state !== "idle" && (
+          <p className={`${styles.scanStatus} ${scan.state === "failed" ? styles.scanFailed : ""}`} role="status">
+            <ScanText size={14} />
+            {scan.state === "busy" ? tr.scanning : scan.state === "done" ? tr.scanDone : scan.message}
+          </p>
+        )}
 
         <div className={styles.fieldRow}>
           <div className={styles.field}>
             <label className={styles.label} htmlFor="exp-amount">{tr.amount}</label>
             <input id="exp-amount" className={`${styles.input} ${styles.amountInput}`} inputMode="decimal" value={amount}
-              onChange={(e) => setAmount(e.target.value)} placeholder="0,00" autoFocus />
+              onChange={(e) => { touch("amount"); setAmount(e.target.value) }} placeholder="0,00" autoFocus />
           </div>
           <div className={styles.field}>
             <label className={styles.label} htmlFor="exp-currency">{tr.currency}</label>
-            <select id="exp-currency" className={styles.modalSelect} value={currency} onChange={(e) => setCurrency(e.target.value)}>
+            <select id="exp-currency" className={styles.modalSelect} value={currency} onChange={(e) => { touch("currency"); setCurrency(e.target.value) }}>
               {currencies.map((c) => <option key={c} value={c}>{c}</option>)}
             </select>
           </div>
@@ -102,11 +159,11 @@ export function ExpenseModal({ expense, defaultDate, defaultCurrency, onSave, on
         <div className={styles.fieldRow}>
           <div className={styles.field}>
             <label className={styles.label} htmlFor="exp-date">{tr.date}</label>
-            <input id="exp-date" type="date" className={styles.input} value={date} onChange={(e) => setDate(e.target.value)} />
+            <input id="exp-date" type="date" className={styles.input} value={date} onChange={(e) => { touch("date"); setDate(e.target.value) }} />
           </div>
           <div className={styles.field}>
             <label className={styles.label} htmlFor="exp-category">{tr.category}</label>
-            <select id="exp-category" className={styles.modalSelect} value={category} onChange={(e) => setCategory(e.target.value as ExpenseCategory)}>
+            <select id="exp-category" className={styles.modalSelect} value={category} onChange={(e) => { touch("category"); setCategory(e.target.value as ExpenseCategory) }}>
               {EXPENSE_CATEGORIES.map((c) => <option key={c} value={c}>{tr[`cat${c}`]}</option>)}
             </select>
           </div>
@@ -123,7 +180,7 @@ export function ExpenseModal({ expense, defaultDate, defaultCurrency, onSave, on
         </div>
         <div className={styles.field}>
           <label className={styles.label} htmlFor="exp-merchant">{tr.merchant}</label>
-          <input id="exp-merchant" className={styles.input} value={merchant} onChange={(e) => setMerchant(e.target.value)} placeholder={tr.merchantPlaceholder} />
+          <input id="exp-merchant" className={styles.input} value={merchant} onChange={(e) => { touch("merchant"); setMerchant(e.target.value) }} placeholder={tr.merchantPlaceholder} />
         </div>
         <div className={styles.field}>
           <label className={styles.label} htmlFor="exp-note">{tr.note}</label>
@@ -164,6 +221,8 @@ export function ExpenseModal({ expense, defaultDate, defaultCurrency, onSave, on
               const picked = Array.from(e.target.files ?? [])
               e.target.value = ""
               setFiles((fs) => [...fs, ...picked])
+              const readable = picked.find((f) => READABLE.includes(f.type))
+              if (readable && !touched.current.has("amount") && !amount.trim() && scan.state !== "busy") void runScan(readable, readable.name)
             }} />
           <Button size="sm" variant="secondary" icon={<Paperclip size={14} />} onClick={() => fileInput.current?.click()}>
             {tr.attachReceipt}
@@ -180,7 +239,7 @@ export function ExpenseModal({ expense, defaultDate, defaultCurrency, onSave, on
             </Button>
           )}
           <Button variant="secondary" onClick={onClose}>{tr.cancel}</Button>
-          <Button variant="primary" onClick={save} disabled={busy !== null}>{busy === "save" ? tr.saving : tr.save}</Button>
+          <Button variant="primary" onClick={save} disabled={busy !== null || scan.state === "busy"}>{busy === "save" ? tr.saving : tr.save}</Button>
         </div>
       </div>
     </div>

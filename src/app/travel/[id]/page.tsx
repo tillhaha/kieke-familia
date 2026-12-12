@@ -6,7 +6,7 @@ import { use, useCallback, useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
-import { ArrowLeft, FileText, Paperclip, Pencil, Plus, Trash2, Upload } from "lucide-react"
+import { ArrowLeft, FileText, Paperclip, Pencil, Plus, ScanText, Trash2, Upload } from "lucide-react"
 import { useTranslation } from "@/lib/i18n/LanguageContext"
 import { Page } from "@/components/ui/Page"
 import { PageHeader } from "@/components/ui/PageHeader"
@@ -30,7 +30,10 @@ export default function TripPage({ params }: { params: Promise<{ id: string }> }
   const [editingTrip, setEditingTrip] = useState(false)
   const [expenseModal, setExpenseModal] = useState<TripExpense | "new" | null>(null)
   const [uploading, setUploading] = useState(false)
+  // Receipt the new-expense modal reads first (from "Scan receipt" or a loose receipt)
+  const [scanSource, setScanSource] = useState<{ file: File } | { receiptId: string; fileName: string } | undefined>()
   const fileInput = useRef<HTMLInputElement>(null)
+  const scanInput = useRef<HTMLInputElement>(null)
 
   const load = useCallback(async () => {
     try {
@@ -86,6 +89,10 @@ export default function TripPage({ params }: { params: Promise<{ id: string }> }
     } else {
       const data = await api<{ expense: TripExpense }>(`/api/trips/${id}/expenses`, { method: "POST", body: form })
       expenseId = data.expense.id
+      // An already uploaded receipt the expense was created from belongs to it now
+      if (scanSource && "receiptId" in scanSource) {
+        await api(`/api/receipts/${scanSource.receiptId}`, { method: "PATCH", body: { expenseId } }).catch(() => {})
+      }
     }
     const failed: string[] = []
     for (const file of files) {
@@ -95,15 +102,25 @@ export default function TripPage({ params }: { params: Promise<{ id: string }> }
         failed.push(`${file.name}: ${e instanceof Error ? e.message : tr.uploadFailed}`)
       }
     }
-    setExpenseModal(null)
+    closeExpenseModal()
     await load()
     if (failed.length) setError(`${tr.uploadFailed} — ${failed.join("; ")}`)
+  }
+
+  function closeExpenseModal() {
+    setExpenseModal(null)
+    setScanSource(undefined)
+  }
+
+  function openScan(source: { file: File } | { receiptId: string; fileName: string }) {
+    setScanSource(source)
+    setExpenseModal("new")
   }
 
   async function deleteExpense() {
     if (!openExpense) return
     await api(`/api/trip-expenses/${openExpense.id}`, { method: "DELETE" })
-    setExpenseModal(null)
+    closeExpenseModal()
     await load()
   }
 
@@ -196,7 +213,13 @@ export default function TripPage({ params }: { params: Promise<{ id: string }> }
       <section className={styles.section}>
         <div className={styles.blockHeader}>
           <h2 className={styles.blockTitle}>{tr.expenses}</h2>
-          <Button size="sm" variant="secondary" icon={<Plus size={14} />} onClick={() => setExpenseModal("new")}>{tr.addExpense}</Button>
+          <div className={styles.blockActions}>
+            <input ref={scanInput} type="file" className={styles.hiddenInput}
+              accept="application/pdf,image/jpeg,image/png,image/webp,image/heic,image/heif"
+              onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ""; if (file) openScan({ file }) }} />
+            <Button size="sm" variant="secondary" icon={<ScanText size={14} />} onClick={() => scanInput.current?.click()}>{tr.scanReceipt}</Button>
+            <Button size="sm" variant="secondary" icon={<Plus size={14} />} onClick={() => setExpenseModal("new")}>{tr.addExpense}</Button>
+          </div>
         </div>
         {trip.expenses.length === 0 ? (
           <EmptyState>{tr.noExpenses}</EmptyState>
@@ -251,6 +274,11 @@ export default function TripPage({ params }: { params: Promise<{ id: string }> }
               <div key={r.id} className={styles.receiptRow}>
                 <FileText size={16} />
                 <a href={`/api/receipts/${r.id}/file`} target="_blank" rel="noreferrer" className={styles.receiptName}>{r.fileName}</a>
+                {["application/pdf", "image/jpeg", "image/png", "image/webp"].includes(r.mimeType) && (
+                  <Button size="sm" variant="ghost" icon={<ScanText size={14} />} onClick={() => openScan({ receiptId: r.id, fileName: r.fileName })}>
+                    {tr.createFromReceipt}
+                  </Button>
+                )}
                 {trip.expenses.length > 0 && (
                   <select className={styles.select} value="" aria-label={tr.assignTo}
                     onChange={(e) => { if (e.target.value) void assignReceipt(r.id, e.target.value) }}>
@@ -283,7 +311,8 @@ export default function TripPage({ params }: { params: Promise<{ id: string }> }
           onSave={saveExpense}
           onDelete={openExpense ? deleteExpense : undefined}
           onDeleteReceipt={deleteReceipt}
-          onClose={() => setExpenseModal(null)}
+          onClose={closeExpenseModal}
+          scanSource={openExpense ? undefined : scanSource}
         />
       )}
     </Page>

@@ -176,6 +176,12 @@
   gap: var(--space-3);
 }
 
+.blockActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
 .blockTitle {
   font-size: var(--text-lg);
   font-weight: 600;
@@ -318,6 +324,22 @@
   max-height: calc(100dvh - 2 * var(--space-4));
   overflow-y: auto;
   box-shadow: 0 8px 30px rgba(0, 0, 0, 0.15);
+}
+
+.scanStatus {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius);
+  background: var(--accent-soft);
+  color: var(--foreground);
+  font-size: var(--text-sm);
+}
+
+.scanFailed {
+  background: var(--danger-soft);
 }
 
 .modalTitle {

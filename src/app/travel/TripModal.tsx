@@ -1,5 +1,5 @@
 // src/app/travel/TripModal.tsx
-// Create / edit a business trip (destination, dates, purpose, client, notes).
+// Create / edit a business trip (destination, dates, purpose).
 "use client"
 
 import { useEffect, useState } from "react"
@@ -13,8 +13,6 @@ export type TripFormData = {
   startDate: string
   endDate: string
   purpose: string
-  client: string
-  notes: string
 }
 
 type Props = {
@@ -32,8 +30,6 @@ export function TripModal({ trip, onSave, onDelete, onClose }: Props) {
     startDate: trip?.startDate ?? "",
     endDate: trip?.endDate ?? "",
     purpose: trip?.purpose ?? "",
-    client: trip?.client ?? "",
-    notes: trip?.notes ?? "",
   })
   const [busy, setBusy] = useState<"save" | "delete" | null>(null)
   const [error, setError] = useState("")
@@ -94,14 +90,6 @@ export function TripModal({ trip, onSave, onDelete, onClose }: Props) {
         <div className={styles.field}>
           <label className={styles.label} htmlFor="trip-purpose">{tr.purpose}</label>
           <input id="trip-purpose" className={styles.input} value={form.purpose} onChange={set("purpose")} placeholder={tr.purposePlaceholder} />
-        </div>
-        <div className={styles.field}>
-          <label className={styles.label} htmlFor="trip-client">{tr.client}</label>
-          <input id="trip-client" className={styles.input} value={form.client} onChange={set("client")} />
-        </div>
-        <div className={styles.field}>
-          <label className={styles.label} htmlFor="trip-notes">{tr.notes}</label>
-          <textarea id="trip-notes" className={styles.textarea} value={form.notes} onChange={set("notes")} />
         </div>
 
         {error && <p className={styles.error}>{error}</p>}

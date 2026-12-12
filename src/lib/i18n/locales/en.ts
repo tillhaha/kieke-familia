@@ -636,8 +636,6 @@ export const en = {
     end: "To",
     purpose: "Purpose",
     purposePlaceholder: "e.g. Workshop with the client",
-    client: "Client / project",
-    notes: "Notes",
     billing: "Expense report",
     billingOPEN: "Open",
     billingSUBMITTED: "Submitted",

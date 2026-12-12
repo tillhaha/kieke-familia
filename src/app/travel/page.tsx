@@ -69,7 +69,7 @@ export default function TravelPage() {
                 <span className={styles.tripName}>{trip.destination}</span>
                 <span className={styles.tripMeta}>
                   {formatRange(trip.startDate, trip.endDate, lang)}
-                  {trip.client ? ` · ${trip.client}` : trip.purpose ? ` · ${trip.purpose}` : ""}
+                  {trip.purpose ? ` · ${trip.purpose}` : ""}
                 </span>
                 <span className={styles.tripMeta}>
                   {tr.expenseCount.replace("{n}", String(trip.expenseCount))} · {tr.receiptCount.replace("{n}", String(trip.receiptCount))}

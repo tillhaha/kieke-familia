@@ -36,7 +36,7 @@ async function getCalendar(auth: McpAuth, args: unknown): Promise<ToolResult> {
     prisma.birthday.findMany({ where: { familyId: auth.familyId } }),
     prisma.travel.findMany({
       where: { user: { familyId: auth.familyId }, startDate: { lte: timeMax }, endDate: { gte: timeMin } },
-      // Business-trip details (purpose, client, notes) stay private to their owner
+      // Business-trip details (purpose, expenses) stay private to their owner
       select: { destination: true, startDate: true, endDate: true, userId: true },
     }),
     custodyEnabled ? prisma.custodySchedule.findMany({ where: { familyId: auth.familyId, date: { gte: dbDate(r.from), lte: dbDate(r.to) } } }) : [],

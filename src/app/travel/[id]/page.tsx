@@ -184,10 +184,8 @@ export default function TripPage({ params }: { params: Promise<{ id: string }> }
       <dl className={styles.metaList}>
         <dt>{tr.dates}</dt>
         <dd>{formatRange(trip.startDate, trip.endDate, lang)}</dd>
-        {trip.client && <><dt>{tr.client}</dt><dd>{trip.client}</dd></>}
         {trip.purpose && <><dt>{tr.purpose}</dt><dd>{trip.purpose}</dd></>}
       </dl>
-      {trip.notes && <p className={styles.notes}>{trip.notes}</p>}
 
       <div className={styles.pills}>
         <span className={styles.pillsLabel}>{tr.billing}</span>

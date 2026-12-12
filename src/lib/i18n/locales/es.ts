@@ -637,8 +637,6 @@ export const es: Translations = {
     end: "Hasta",
     purpose: "Motivo",
     purposePlaceholder: "p. ej. Taller con el cliente",
-    client: "Cliente / proyecto",
-    notes: "Notas",
     billing: "Liquidación",
     billingOPEN: "Abierta",
     billingSUBMITTED: "Enviada",

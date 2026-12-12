@@ -120,11 +120,6 @@
   overflow-wrap: anywhere;
 }
 
-.notes {
-  white-space: pre-wrap;
-  font-size: var(--text-md);
-}
-
 .pills {
   display: flex;
   flex-wrap: wrap;
@@ -360,6 +355,7 @@
 
 .fieldRow > .field {
   flex: 1;
+  min-width: 0;
 }
 
 .label {
@@ -388,6 +384,19 @@
 .textarea {
   resize: vertical;
   min-height: 72px;
+}
+
+/* Date inputs (iOS Safari especially) have an intrinsic width that ignores width: 100% */
+.input[type="date"] {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.input[type="date"]::-webkit-date-and-time-value {
+  text-align: left;
 }
 
 .input:focus,

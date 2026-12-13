@@ -1,6 +1,8 @@
 // src/lib/travelTypes.ts
 // Business travel: shared types and pure helpers (client + server, no Prisma import).
 
+import type { ReceiptExtraction } from "@/lib/receiptFields"
+
 export const EXPENSE_CATEGORIES = ["FLIGHT", "TRAIN", "CAR", "LOCAL", "HOTEL", "MEALS", "OTHER"] as const
 export type ExpenseCategory = (typeof EXPENSE_CATEGORIES)[number]
 
@@ -18,7 +20,9 @@ export type TripReceipt = {
   fileName: string
   mimeType: string
   size: number
-  source: "UPLOAD" | "EMAIL"
+  source: "UPLOAD" | "EMAIL" | "SHARE"
+  /** What the scan read when the receipt arrived (shared receipts), as a suggestion */
+  extracted: ReceiptExtraction | null
   expenseId: string | null
   createdAt: string
 }

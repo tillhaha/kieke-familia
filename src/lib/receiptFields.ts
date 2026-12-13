@@ -34,3 +34,25 @@ export function normalizeReceipt(raw: ReceiptRaw): ReceiptExtraction {
     category: EXPENSE_CATEGORIES.includes(category) ? category : null,
   }
 }
+
+/** Today as YYYY-MM-DD in the app's home time zone */
+export function todayInBerlin(now = new Date()): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Berlin", year: "numeric", month: "2-digit", day: "2-digit" }).format(now)
+}
+
+/** Short confirmation for the iPhone Shortcut's notification */
+export function inboxMessage(
+  result: { destination: string | null; extracted: ReceiptExtraction | null },
+  lang: "de" | "en",
+): string {
+  const x = result.extracted
+  const money = x?.amountCents
+    ? new Intl.NumberFormat(lang === "de" ? "de-DE" : "en-GB", { style: "currency", currency: x.currency ?? "EUR" }).format(x.amountCents / 100)
+    : null
+  const what = [money, x?.merchant].filter(Boolean).join(" · ")
+  const where = result.destination
+    ? lang === "de" ? `zur Reise ${result.destination}` : `to trip ${result.destination}`
+    : lang === "de" ? "im Eingang (keine passende Reise)" : "in the inbox (no matching trip)"
+  const head = lang === "de" ? `Beleg gespeichert ${where}` : `Receipt saved ${where}`
+  return what ? `${head}: ${what}` : `${head}.`
+}

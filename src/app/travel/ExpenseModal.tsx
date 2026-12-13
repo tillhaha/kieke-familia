@@ -33,8 +33,13 @@ type Props = {
   onDeleteReceipt?: (receiptId: string) => Promise<void>
   onClose: () => void
   /** Read this receipt right away and fill the form: a new file (attached on save) or an already uploaded receipt */
-  scanSource?: { file: File } | { receiptId: string; fileName: string }
+  scanSource?: ScanSource
 }
+
+export type ScanSource =
+  | { file: File }
+  /** An uploaded receipt; `extracted` = already read on arrival, so no new scan is needed */
+  | { receiptId: string; fileName: string; extracted?: ReceiptExtraction | null }
 
 const READABLE = ["application/pdf", "image/jpeg", "image/png", "image/webp"]
 
@@ -69,18 +74,21 @@ export function ExpenseModal({ expense, defaultDate, defaultCurrency, onSave, on
     ? COMMON_CURRENCIES
     : [currency, ...COMMON_CURRENCIES]
 
+  function applyExtraction(x: ReceiptExtraction) {
+    const free = (f: string) => !touched.current.has(f)
+    if (x.amountCents && free("amount")) setAmount(amountInputText(x.amountCents, lang))
+    if (x.currency && free("currency")) setCurrency(x.currency)
+    if (x.date && free("date")) setDate(x.date)
+    if (x.category && free("category")) setCategory(x.category)
+    if (x.merchant && free("merchant")) setMerchant(x.merchant)
+    const found = x.amountCents || x.merchant
+    setScan(found ? { state: "done" } : { state: "failed", message: tr.scanNothing })
+  }
+
   async function runScan(file: Blob, name: string) {
     setScan({ state: "busy" })
     try {
-      const x = await extract(file, name)
-      const free = (f: string) => !touched.current.has(f)
-      if (x.amountCents && free("amount")) setAmount(amountInputText(x.amountCents, lang))
-      if (x.currency && free("currency")) setCurrency(x.currency)
-      if (x.date && free("date")) setDate(x.date)
-      if (x.category && free("category")) setCategory(x.category)
-      if (x.merchant && free("merchant")) setMerchant(x.merchant)
-      const found = x.amountCents || x.merchant
-      setScan(found ? { state: "done" } : { state: "failed", message: tr.scanNothing })
+      applyExtraction(await extract(file, name))
     } catch (e) {
       setScan({ state: "failed", message: e instanceof Error ? e.message : tr.scanFailed })
     }
@@ -93,6 +101,8 @@ export function ExpenseModal({ expense, defaultDate, defaultCurrency, onSave, on
     scanned.current = true
     if ("file" in scanSource) {
       void runScan(scanSource.file, scanSource.file.name)
+    } else if (scanSource.extracted) {
+      applyExtraction(scanSource.extracted)
     } else {
       fetch(`/api/receipts/${scanSource.receiptId}/file`)
         .then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.blob() })

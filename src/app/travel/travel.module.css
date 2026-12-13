@@ -264,6 +264,18 @@
   border-top: 1px solid var(--border);
 }
 
+.receiptInfo {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.receiptSuggestion {
+  font-size: var(--text-xs);
+  color: var(--secondary);
+}
+
 .receiptName {
   flex: 1;
   min-width: 0;
@@ -384,6 +396,62 @@
 .textarea {
   resize: vertical;
   min-height: 72px;
+}
+
+.guide {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.guideSummary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  cursor: pointer;
+  font-size: var(--text-md);
+  font-weight: 500;
+}
+
+.guideBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: 0 var(--space-4) var(--space-4);
+  font-size: var(--text-md);
+}
+
+.guideBody p {
+  margin: 0;
+}
+
+.guideSteps {
+  margin: 0;
+  padding-left: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.guideAddress {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.guideCode {
+  flex: 1;
+  min-width: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--background);
+  border: 1px solid var(--border);
+  font-family: var(--font-geist-mono), monospace;
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+  user-select: all;
 }
 
 /* Date inputs (iOS Safari especially) have an intrinsic width that ignores width: 100% */

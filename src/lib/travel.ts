@@ -9,6 +9,7 @@ import {
   EXPENSE_CATEGORIES, PAYMENT_METHODS, TRIP_BILLING, currencyTotals,
   type TripDetail, type TripExpense, type TripReceipt, type TripSummary,
 } from "@/lib/travelTypes"
+import type { ReceiptExtraction } from "@/lib/receiptFields"
 
 const toIso = (d: Date) => d.toISOString().slice(0, 10)
 
@@ -85,11 +86,15 @@ export async function ownReceipt(id: string, userId: string) {
 // ── Serialisation ────────────────────────────────────────
 
 export const receiptSelect = {
-  id: true, fileName: true, mimeType: true, size: true, source: true, expenseId: true, createdAt: true,
+  id: true, fileName: true, mimeType: true, size: true, source: true, expenseId: true, extracted: true, createdAt: true,
 } satisfies Prisma.TravelReceiptSelect
 
 type ReceiptRow = Prisma.TravelReceiptGetPayload<{ select: typeof receiptSelect }>
-export const toReceipt = (r: ReceiptRow): TripReceipt => ({ ...r, createdAt: r.createdAt.toISOString() })
+export const toReceipt = (r: ReceiptRow): TripReceipt => ({
+  ...r,
+  extracted: (r.extracted as ReceiptExtraction | null) ?? null,
+  createdAt: r.createdAt.toISOString(),
+})
 
 export const expenseInclude = {
   receipts: { select: receiptSelect, orderBy: { createdAt: "asc" } },

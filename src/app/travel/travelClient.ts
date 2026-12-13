@@ -1,6 +1,7 @@
 // src/app/travel/travelClient.ts
 // Browser helpers for the travel pages: JSON calls with readable errors, receipt upload, date labels.
-import type { ExpenseCategory } from "@/lib/travelTypes"
+import { formatMoney, type ExpenseCategory } from "@/lib/travelTypes"
+import type { ReceiptExtraction } from "@/lib/receiptFields"
 import { BedDouble, Car, Plane, Receipt, TrainFront, Bus, Utensils, type LucideIcon } from "lucide-react"
 
 export async function api<T>(url: string, init?: { method?: string; body?: unknown }): Promise<T> {
@@ -54,4 +55,14 @@ export const CATEGORY_ICONS: Record<ExpenseCategory, LucideIcon> = {
   HOTEL: BedDouble,
   MEALS: Utensils,
   OTHER: Receipt,
+}
+
+/** "23,50 € · Taxi Zentrale · 13 Dec" — what the scan read from a receipt on arrival */
+export function suggestionText(x: ReceiptExtraction | null, lang: string): string {
+  if (!x) return ""
+  return [
+    x.amountCents ? formatMoney(x.amountCents, x.currency ?? "EUR", lang) : null,
+    x.merchant,
+    x.date ? formatDay(x.date, lang) : null,
+  ].filter(Boolean).join(" · ")
 }

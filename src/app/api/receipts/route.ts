@@ -1,5 +1,5 @@
 // src/app/api/receipts/route.ts
-// POST multipart { file, tripId?, expenseId? } — uploads a receipt (PDF or photo).
+// GET — receipts not filed under any trip yet (the inbox). POST multipart { file, tripId?, expenseId? } — uploads a receipt (PDF or photo).
 import { NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { badRequest, withUser } from "@/lib/api"
@@ -34,4 +34,14 @@ export const POST = withUser(async (req, { userId }) => {
     select: receiptSelect,
   })
   return NextResponse.json({ receipt: toReceipt(receipt) }, { status: 201 })
+})
+
+/** The inbox: receipts without a trip (e.g. shared from the iPhone before the trip existed) */
+export const GET = withUser(async (_req, { userId }) => {
+  const rows = await prisma.travelReceipt.findMany({
+    where: { userId, tripId: null },
+    select: receiptSelect,
+    orderBy: { createdAt: "desc" },
+  })
+  return NextResponse.json({ receipts: rows.map(toReceipt) })
 })

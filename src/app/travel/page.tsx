@@ -6,15 +6,16 @@ import { useEffect, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
-import { Plane, Plus } from "lucide-react"
+import { FileText, Plane, Plus, Trash2 } from "lucide-react"
 import { useTranslation } from "@/lib/i18n/LanguageContext"
 import { Page } from "@/components/ui/Page"
 import { PageHeader } from "@/components/ui/PageHeader"
 import { Button } from "@/components/ui/Button"
 import { EmptyState } from "@/components/ui/EmptyState"
-import { formatMoney, tripTiming, type TripDetail, type TripSummary } from "@/lib/travelTypes"
+import { formatMoney, tripTiming, type TripDetail, type TripReceipt, type TripSummary } from "@/lib/travelTypes"
 import { TripModal, type TripFormData } from "./TripModal"
-import { api, formatRange, todayIso } from "./travelClient"
+import { api, formatRange, suggestionText, todayIso } from "./travelClient"
+import { ShareGuide } from "./ShareGuide"
 import styles from "./travel.module.css"
 
 export default function TravelPage() {
@@ -25,15 +26,36 @@ export default function TravelPage() {
   const [trips, setTrips] = useState<TripSummary[] | null>(null)
   const [error, setError] = useState("")
   const [creating, setCreating] = useState(false)
+  const [inbox, setInbox] = useState<TripReceipt[]>([])
+  const [reloadKey, setReloadKey] = useState(0)
 
   useEffect(() => {
     if (status !== "authenticated") return
     let active = true
-    api<{ trips: TripSummary[] }>("/api/trips")
-      .then((data) => { if (active) setTrips(data.trips) })
+    Promise.all([api<{ trips: TripSummary[] }>("/api/trips"), api<{ receipts: TripReceipt[] }>("/api/receipts")])
+      .then(([t, r]) => { if (active) { setTrips(t.trips); setInbox(r.receipts) } })
       .catch((e) => { if (active) setError(e instanceof Error ? e.message : tr.failedLoad) })
     return () => { active = false }
-  }, [status, tr.failedLoad])
+  }, [status, tr.failedLoad, reloadKey])
+
+  async function assignReceipt(receiptId: string, tripId: string) {
+    try {
+      await api(`/api/receipts/${receiptId}`, { method: "PATCH", body: { tripId } })
+    } catch (e) {
+      setError(e instanceof Error ? e.message : tr.failedSave)
+    }
+    setReloadKey((k) => k + 1)
+  }
+
+  async function deleteReceipt(receiptId: string) {
+    if (!confirm(tr.deleteReceiptConfirm)) return
+    try {
+      await api(`/api/receipts/${receiptId}`, { method: "DELETE" })
+    } catch (e) {
+      setError(e instanceof Error ? e.message : tr.failedSave)
+    }
+    setReloadKey((k) => k + 1)
+  }
 
   async function create(form: TripFormData) {
     const data = await api<{ trip: TripDetail }>("/api/trips", { method: "POST", body: form })
@@ -55,6 +77,35 @@ export default function TravelPage() {
       />
 
       {error && <p className={styles.pageError}>{error}</p>}
+
+      {inbox.length > 0 && (
+        <section className={styles.section}>
+          <h2 className={styles.sectionTitle}>{tr.inboxTitle}</h2>
+          <div className={styles.list}>
+            {inbox.map((r) => (
+              <div key={r.id} className={styles.receiptRow}>
+                <FileText size={16} />
+                <div className={styles.receiptInfo}>
+                  <a href={`/api/receipts/${r.id}/file`} target="_blank" rel="noreferrer" className={styles.receiptName}>{r.fileName}</a>
+                  {suggestionText(r.extracted, lang) && <span className={styles.receiptSuggestion}>{suggestionText(r.extracted, lang)}</span>}
+                </div>
+                {trips && trips.length > 0 && (
+                  <select className={styles.select} value="" aria-label={tr.assignToTrip}
+                    onChange={(e) => { if (e.target.value) void assignReceipt(r.id, e.target.value) }}>
+                    <option value="">{tr.assignToTrip}</option>
+                    {trips.map((trip) => (
+                      <option key={trip.id} value={trip.id}>{trip.destination} · {formatRange(trip.startDate, trip.endDate, lang)}</option>
+                    ))}
+                  </select>
+                )}
+                <Button iconOnly size="sm" variant="ghost" aria-label={tr.deleteReceipt} onClick={() => void deleteReceipt(r.id)}>
+                  <Trash2 size={14} />
+                </Button>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       {trips && trips.length === 0 && (
         <EmptyState icon={<Plane size={28} />}>{tr.noTrips}</EmptyState>
@@ -87,6 +138,8 @@ export default function TravelPage() {
           ))}
         </section>
       ))}
+
+      {trips && <ShareGuide />}
 
       {creating && <TripModal onSave={create} onClose={() => setCreating(false)} />}
     </Page>

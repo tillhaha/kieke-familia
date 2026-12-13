@@ -15,8 +15,8 @@ import { FilterPill } from "@/components/ui/FilterPill"
 import { EmptyState } from "@/components/ui/EmptyState"
 import { TRIP_BILLING, formatMoney, type TripDetail, type TripExpense, type TripBilling } from "@/lib/travelTypes"
 import { TripModal, type TripFormData } from "../TripModal"
-import { ExpenseModal, type ExpenseFormData } from "../ExpenseModal"
-import { CATEGORY_ICONS, api, formatDay, formatRange, todayIso, uploadReceipt } from "../travelClient"
+import { ExpenseModal, type ExpenseFormData, type ScanSource } from "../ExpenseModal"
+import { CATEGORY_ICONS, api, formatDay, formatRange, suggestionText, todayIso, uploadReceipt } from "../travelClient"
 import styles from "../travel.module.css"
 
 export default function TripPage({ params }: { params: Promise<{ id: string }> }) {
@@ -31,7 +31,7 @@ export default function TripPage({ params }: { params: Promise<{ id: string }> }
   const [expenseModal, setExpenseModal] = useState<TripExpense | "new" | null>(null)
   const [uploading, setUploading] = useState(false)
   // Receipt the new-expense modal reads first (from "Scan receipt" or a loose receipt)
-  const [scanSource, setScanSource] = useState<{ file: File } | { receiptId: string; fileName: string } | undefined>()
+  const [scanSource, setScanSource] = useState<ScanSource | undefined>()
   const fileInput = useRef<HTMLInputElement>(null)
   const scanInput = useRef<HTMLInputElement>(null)
 
@@ -112,7 +112,7 @@ export default function TripPage({ params }: { params: Promise<{ id: string }> }
     setScanSource(undefined)
   }
 
-  function openScan(source: { file: File } | { receiptId: string; fileName: string }) {
+  function openScan(source: ScanSource) {
     setScanSource(source)
     setExpenseModal("new")
   }
@@ -271,9 +271,12 @@ export default function TripPage({ params }: { params: Promise<{ id: string }> }
             {looseReceipts.map((r) => (
               <div key={r.id} className={styles.receiptRow}>
                 <FileText size={16} />
-                <a href={`/api/receipts/${r.id}/file`} target="_blank" rel="noreferrer" className={styles.receiptName}>{r.fileName}</a>
+                <div className={styles.receiptInfo}>
+                  <a href={`/api/receipts/${r.id}/file`} target="_blank" rel="noreferrer" className={styles.receiptName}>{r.fileName}</a>
+                  {suggestionText(r.extracted, lang) && <span className={styles.receiptSuggestion}>{suggestionText(r.extracted, lang)}</span>}
+                </div>
                 {["application/pdf", "image/jpeg", "image/png", "image/webp"].includes(r.mimeType) && (
-                  <Button size="sm" variant="ghost" icon={<ScanText size={14} />} onClick={() => openScan({ receiptId: r.id, fileName: r.fileName })}>
+                  <Button size="sm" variant="ghost" icon={<ScanText size={14} />} onClick={() => openScan({ receiptId: r.id, fileName: r.fileName, extracted: r.extracted })}>
                     {tr.createFromReceipt}
                   </Button>
                 )}

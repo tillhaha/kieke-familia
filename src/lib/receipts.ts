@@ -37,3 +37,23 @@ export const readReceipt = (key: string) => readFile(fullPath(key))
 export async function deleteReceiptFiles(keys: string[]) {
   await Promise.all(keys.map((k) => unlink(fullPath(k)).catch(() => {})))
 }
+
+/**
+ * The real file type from its first bytes. The iPhone share sheet often sends
+ * "application/octet-stream", and a declared type alone shouldn't be trusted anyway.
+ */
+export function sniffReceiptType(data: Uint8Array): string | null {
+  const ascii = (from: number, to: number) => String.fromCharCode(...data.subarray(from, to))
+  if (ascii(0, 5) === "%PDF-") return "application/pdf"
+  if (data[0] === 0xff && data[1] === 0xd8 && data[2] === 0xff) return "image/jpeg"
+  if (data[0] === 0x89 && ascii(1, 4) === "PNG") return "image/png"
+  if (ascii(0, 4) === "RIFF" && ascii(8, 12) === "WEBP") return "image/webp"
+  if (ascii(4, 8) === "ftyp") {
+    const brand = ascii(8, 12)
+    if (["heic", "heix", "heim", "heis", "hevc", "hevx"].includes(brand)) return "image/heic"
+    if (["mif1", "msf1", "heif"].includes(brand)) return "image/heif"
+  }
+  return null
+}
+
+export const receiptExtension = (mime: string) => EXTENSIONS[mime] ?? "bin"

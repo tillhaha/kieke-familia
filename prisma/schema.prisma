@@ -228,6 +228,8 @@ model TravelReceipt {
   size       Int
   storageKey String         @unique
   source     ReceiptSource  @default(UPLOAD)
+  /// What the receipt scan read on arrival (ReceiptExtraction), shown as a suggestion
+  extracted  Json?
   createdAt  DateTime       @default(now())
 
   @@index([userId])
@@ -237,6 +239,8 @@ model TravelReceipt {
 enum ReceiptSource {
   UPLOAD
   EMAIL
+  /// Sent from the iPhone share sheet (Shortcut → /api/receipts/inbox)
+  SHARE
 }
 
 model CalendarSync {

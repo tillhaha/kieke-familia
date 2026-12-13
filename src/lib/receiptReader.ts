@@ -29,7 +29,7 @@ Return:
 - total: the final amount actually paid, as a number with a dot as decimal separator — the gross total including VAT, and including a tip if the receipt shows one as paid. Not a subtotal, not the VAT amount, not "given"/change. null if there is no clear total.
 - currency: ISO 4217 code of that total (€ → EUR, £ → GBP, $ → USD unless the country says otherwise, Fr./CHF → CHF). null if unknown.
 - date: the date of the purchase / service (for a hotel invoice the check-out or invoice date) as YYYY-MM-DD. Receipts are usually German (DD.MM.YYYY). null if missing.
-- category: one of ${EXPENSE_CATEGORIES.join(", ")} — FLIGHT flights, TRAIN rail, CAR rental car/fuel/parking/tolls, LOCAL taxi/ride-hailing/public transport, HOTEL accommodation, MEALS restaurants/food/drinks, OTHER anything else.
+- category: one of ${EXPENSE_CATEGORIES.join(", ")} — FLIGHT flights, TRAIN rail, LOCAL taxi/ride-hailing/public transport/carsharing (e.g. Share Now, Miles, Zipcar), CAR covers only rental cars, fuel, parking and tolls, HOTEL accommodation, MEALS restaurants/food/drinks, OTHER anything else.
 Only use what is on the document; never guess numbers.`
 
 export async function readReceiptFile(data: Buffer, mime: string): Promise<ReceiptExtraction> {

@@ -694,7 +694,7 @@ export const de: Translations = {
     catFLIGHT: "Flug",
     catTRAIN: "Bahn",
     catCAR: "Auto / Sprit / Parken",
-    catLOCAL: "Taxi / ÖPNV",
+    catLOCAL: "Taxi / ÖPNV / Carsharing",
     catHOTEL: "Hotel",
     catMEALS: "Verpflegung",
     catOTHER: "Sonstiges",

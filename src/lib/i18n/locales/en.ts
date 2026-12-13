@@ -693,7 +693,7 @@ export const en = {
     catFLIGHT: "Flight",
     catTRAIN: "Train",
     catCAR: "Car / fuel / parking",
-    catLOCAL: "Taxi / public transport",
+    catLOCAL: "Taxi / public transport / carsharing",
     catHOTEL: "Hotel",
     catMEALS: "Meals",
     catOTHER: "Other",

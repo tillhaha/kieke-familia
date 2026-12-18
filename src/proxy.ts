@@ -3,9 +3,14 @@ import { NextResponse } from "next/server"
 import type { NextRequest } from "next/server"
 import { getToken } from "next-auth/jwt"
 
+// Legal pages must be reachable by everyone (signed out, or signed in without a family).
+const PUBLIC_PAGES = new Set(["/imprint", "/privacy"])
+
 export async function proxy(request: NextRequest) {
-  const token = await getToken({ req: request, secret: process.env.NEXTAUTH_SECRET })
   const { pathname } = request.nextUrl
+  if (PUBLIC_PAGES.has(pathname)) return NextResponse.next()
+
+  const token = await getToken({ req: request, secret: process.env.NEXTAUTH_SECRET })
 
   // Unauthenticated: redirect to sign-in (home page) for protected routes
   if (!token) {
@@ -30,5 +35,6 @@ export const config = {
   // App icons and the web manifest must be reachable without a session —
   // iOS/browsers fetch them anonymously when adding the app to the home screen.
   // theme-init.js runs on every page, including the sign-in page.
-  matcher: ["/((?!api|_next/static|_next/image|favicon\\.ico|icon\\.svg|apple-icon|manifest\\.webmanifest|kieke-icon-|theme-init\\.js).*)"],
+  // guides/ holds public static pages (public/guides/*.html) readable without an account.
+  matcher: ["/((?!api|_next/static|_next/image|favicon\\.ico|icon\\.svg|apple-icon|manifest\\.webmanifest|kieke-icon-|theme-init\\.js|guides/).*)"],
 }

@@ -65,6 +65,7 @@ model User {
   personalTodos PersonalTodo[]
   personalProfile PersonalProfile?
   personalCategories PersonalCategory[]
+  guides        Guide[]
 }
 
 // Personal bearer token for the MCP endpoint (/api/mcp). Only the SHA-256
@@ -502,4 +503,19 @@ model HeatingAutomation {
   lastRunAt       DateTime?
   lastRunLog      Json? // AutomationResult[] of the last run (scheduled or manual)
   updatedAt       DateTime  @updatedAt
+}
+
+// Public guide pages at /guides/<slug> (markdown, edited in the app by GUIDE_EDITORS).
+// Not family-scoped: published guides are readable by anyone without signing in.
+model Guide {
+  id        String   @id @default(cuid())
+  slug      String   @unique
+  title     String
+  summary   String?
+  markdown  String   @db.Text
+  published Boolean  @default(false)
+  authorId  String?
+  author    User?    @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }

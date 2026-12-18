@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guides – Kieke</title>
+<meta name="description" content="Übersicht aller Guides auf kieke.app.">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<style>
+  :root {
+    --background: #f8faf8; --foreground: #1a2e22; --primary: #2d6a4f; --secondary: #4f7a5f;
+    --border: #d8e8dc; --surface: #ffffff; --surface-hover: #eef6f1; --radius-lg: 12px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --background: #121212; --foreground: #ededed; --primary: #6fcf97; --secondary: #a3b3a8;
+      --border: #2e2e2e; --surface: #1c1c1c; --surface-hover: #242424;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--background); color: var(--foreground);
+    font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  main { max-width: 760px; margin: 0 auto; padding: 2.5rem 1.25rem 4rem; }
+  .eyebrow { color: var(--primary); font-weight: 600; font-size: .8125rem; letter-spacing: .06em; text-transform: uppercase; margin: 0 0 .5rem; }
+  h1 { font-size: 2rem; line-height: 1.2; margin: 0 0 .5rem; }
+  .lead { color: var(--secondary); margin: 0 0 2rem; }
+  ul.guides { list-style: none; padding: 0; margin: 0; display: grid; gap: .75rem; }
+  .card {
+    display: block; text-decoration: none; color: inherit;
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg);
+    padding: 1.1rem 1.25rem;
+  }
+  .card:hover { background: var(--surface-hover); border-color: var(--primary); }
+  .card:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+  .card h2 { font-size: 1.125rem; margin: 0 0 .25rem; color: var(--primary); }
+  .card p { margin: 0; font-size: .9375rem; }
+  .meta { color: var(--secondary); font-size: .8125rem; margin-top: .5rem !important; }
+  footer { margin-top: 3rem; color: var(--secondary); font-size: .8125rem; }
+  footer a { color: var(--primary); }
+  @media (max-width: 480px) { h1 { font-size: 1.625rem; } main { padding-top: 1.5rem; } }
+</style>
+</head>
+<body>
+<main>
+  <p class="eyebrow">Kieke</p>
+  <h1>Guides</h1>
+  <p class="lead">Anleitungen und Zusammenfassungen zum Nachlesen.</p>
+
+  <!-- Neue Guides hier oben einfügen (neueste zuerst). -->
+  <ul class="guides">
+    <li>
+      <a class="card" href="/guides/ai-agent-os.html">
+        <h2>AI Agent OS – Zusammenfassung &amp; Step-by-Step Guide</h2>
+        <p>Remy Gaskells Framework in 8 Schritten: Harness, Kontextdateien, Memory, MCP-Tools, Security, Skills und Automatisierung.</p>
+        <p class="meta">Dezember 2026</p>
+      </a>
+    </li>
+  </ul>
+
+  <footer>
+    <p><a href="/imprint">Impressum</a> · <a href="/privacy">Datenschutz</a></p>
+  </footer>
+</main>
+</body>
+</html>

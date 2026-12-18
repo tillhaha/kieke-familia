@@ -3,8 +3,9 @@ import { NextResponse } from "next/server"
 import type { NextRequest } from "next/server"
 import { getToken } from "next-auth/jwt"
 
-// Legal pages must be reachable by everyone (signed out, or signed in without a family).
-const PUBLIC_PAGES = new Set(["/imprint", "/privacy"])
+// Reachable by everyone (signed out, or signed in without a family): legal pages and the
+// guides overview (/guides is rewritten to public/guides/index.html in next.config.ts).
+const PUBLIC_PAGES = new Set(["/imprint", "/privacy", "/guides"])
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl

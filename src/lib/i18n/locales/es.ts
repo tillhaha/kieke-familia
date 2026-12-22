@@ -58,8 +58,7 @@ export const es: Translations = {
     dinnerPlaceholder: "Cena…",
     notiz: "Nota",
     notizPlaceholder: "Nota…",
-    threeDayView: "3 Días",
-    nextThreeDaysView: "Próximos 3 días",
+    daysView: "Días",
     nextWeekNotPlanned: "Planifica la próxima semana para ver aquí los días siguientes.",
     weekView: "Semana",
     addToShoppingList: "Añadir a la lista de compras",
@@ -69,7 +68,6 @@ export const es: Translations = {
     withOther: "Con {name}",
     withOtherParent: "Con el otro progenitor",
     searchMeals: "Buscar recetas…",
-    viewRecipe: "Ver receta",
   },
   calendar: {
     title: "Calendario",

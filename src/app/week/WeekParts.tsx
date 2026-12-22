@@ -23,7 +23,7 @@ import {
 /** Everything the desktop table and the mobile views render from */
 export type WeekViewProps = {
   week: WeekData
-  /** Days of the following week (mobile "Next 3 days" of the current week may reach into it) */
+  /** Days of the following week (the mobile Days view of the current week runs on into it) */
   followingDays: DayData[]
   weather?: Record<string, DayWeather>
   custodyEntries?: CustodyEntry[]

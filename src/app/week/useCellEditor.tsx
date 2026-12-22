@@ -1,7 +1,7 @@
 // src/app/week/useCellEditor.tsx
 // Editing state of the week planner cells (drafts, saving, errors, "/" recipe search,
 // Cmd/Ctrl+K link prompt, ":" emoji picker, work-location toggles) and the editor
-// widgets shared by the desktop table, the mobile Day/3-Day view and the day sheet.
+// widgets shared by the desktop table and the mobile Days view.
 "use client"
 
 import { useState, useCallback, useEffect, useMemo, useRef } from "react"
@@ -39,7 +39,7 @@ type EmojiPickerState = {
 
 type Options = {
   week: WeekData
-  /** Days of the following week, editable in the mobile "Next 3 days" view of the current week */
+  /** Days of the following week, editable in the mobile Days view of the current week */
   followingDays?: DayData[]
   past: boolean
   onDayUpdate: (date: string, field: string, value: string | null) => void
@@ -78,7 +78,7 @@ export function useCellEditor({ week, followingDays, past, onDayUpdate, onWorkLo
   const [saving, setSaving] = useState<Set<string>>(new Set())
   const [focusedKey, setFocusedKey] = useState<string | null>(null)
 
-  // A day can be shown by two week blocks (its own and the previous week's "Next 3 days"):
+  // A day can be shown by two week blocks (its own and the previous week's Days view):
   // take over changes saved elsewhere, except in the cell being edited right now.
   const savedRef = useRef({ texts: savedTexts(days), meals: savedMealIds(days) })
   const focusedRef = useRef(focusedKey)
@@ -166,7 +166,7 @@ export function useCellEditor({ week, followingDays, past, onDayUpdate, onWorkLo
   }
 
   const handleLocationToggle = async (date: string, userId: string, current: WorkLocationValue | null) => {
-    // readOnly is enforced via the pills' `disabled` prop; the mobile day sheet
+    // readOnly is enforced via the pills' `disabled` prop; the mobile Days view
     // deliberately allows edits even in a readOnly WeekBlock (homepage).
     if (past) return
     const next = nextLocationValue(current)
@@ -385,27 +385,22 @@ export function CellTextarea({
   date,
   field,
   disabled,
-  sheet = false,
 }: {
   editor: CellEditor
   date: string
   field: Field
   disabled: boolean
-  /** Day sheet: always mounted (a direct tap focuses it natively, so iOS opens the keyboard), one row */
-  sheet?: boolean
 }) {
   const { t } = useTranslation()
   const key = cellKey(date, field)
   return (
     <>
       <textarea
-        autoFocus={!sheet}
-        rows={sheet ? 1 : undefined}
+        autoFocus
         className={styles.cellInput}
         value={editor.drafts[key] ?? ""}
         placeholder={rowPlaceholder(t, field)}
         disabled={disabled}
-        onFocus={sheet ? () => editor.setFocusedKey(key) : undefined}
         onChange={(e) => editor.changeText(key, field, e.target)}
         onKeyDown={(e) => editor.handleTextareaKeyDown(e, key)}
         onPaste={(e) => editor.handleTextareaPaste(e, key)}

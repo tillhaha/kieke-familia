@@ -107,20 +107,21 @@ export function todayDateStr(): string {
   return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`
 }
 
-/** Views of the mobile week planner */
-export type MobileView = "3day" | "next3" | "week"
-
 /**
- * 3 Days: today + 2 (outside this week: its first three days); Next 3 Days: the three after
- * that. In the current week both may run on into the following week's days.
+ * Days the mobile Days view swipes through: the week; the current week runs on into the
+ * following one (if planned).
  */
-export function visibleDays(days: DayData[], followingDays: DayData[], view: MobileView, today = todayDateStr()): DayData[] {
-  const idx = days.findIndex(d => d.date === today)
-  const start = idx >= 0 ? idx : 0
-  const all = idx >= 0 ? [...days, ...followingDays] : days
-  if (view === "3day") return all.slice(start, start + 3)
-  if (view === "next3") return all.slice(start + 3, start + 6)
-  return days
+export function swipeDays(days: DayData[], followingDays: DayData[], today = todayDateStr()): DayData[] {
+  return days.some((d) => d.date === today) ? [...days, ...followingDays] : days
+}
+
+/** Which columns of a horizontal scroller are (almost) fully visible; `step` = column + gap */
+export function columnsInView(scrollLeft: number, width: number, step: number, count: number): { first: number; last: number } {
+  if (step <= 0) return { first: 0, last: 0 }
+  const clamp = (n: number) => Math.min(count - 1, Math.max(0, n))
+  const first = clamp(Math.ceil(scrollLeft / step - 0.3))
+  const last = clamp(Math.floor((scrollLeft + width) / step + 0.3) - 1)
+  return { first, last: Math.max(first, last) }
 }
 
 /** Events covering this day (end date is exclusive) */

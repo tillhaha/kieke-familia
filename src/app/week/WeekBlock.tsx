@@ -27,7 +27,7 @@ const NO_DAYS: DayData[] = []
 
 type Props = {
   week: WeekData
-  /** The following week, if planned — the mobile "Next 3 days" view may show its first days */
+  /** The following week, if planned — the mobile Days view of the current week runs on into it */
   nextWeek?: WeekData
   onDayUpdate: (date: string, field: string, value: string | null) => void
   weather?: Record<string, DayWeather>
@@ -60,8 +60,11 @@ export function WeekBlock({ week, nextWeek, onDayUpdate, weather, custodyEntries
     }
   }
 
+  // No empty weather row for weeks outside the forecast
+  const hasWeather = !!weather && week.days.some((d) => weather[d.date])
+
   const view: WeekViewProps = {
-    week, followingDays, weather, custodyEntries, calendarEvents, workLocations, familyMembers,
+    week, followingDays, weather: hasWeather ? weather : undefined, custodyEntries, calendarEvents, workLocations, familyMembers,
     readOnly: !!readOnly, past, editor, display,
   }
 

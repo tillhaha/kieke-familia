@@ -57,7 +57,7 @@ export default function Home() {
   const [openTask, setOpenTask] = useState<FamilyTask | null>(null)
 
   const week = allWeeks[weekIndex] ?? null
-  // Weeks are newest first; the following week feeds the mobile "Next 3 days" view
+  // Weeks are newest first; the following week continues the mobile Days view
   const nextWeek = week && allWeeks[weekIndex - 1]?.startDate > week.endDate ? allWeeks[weekIndex - 1] : undefined
 
   useEffect(() => {

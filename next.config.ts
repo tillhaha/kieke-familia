@@ -16,6 +16,10 @@ const nextConfig: NextConfig = {
   // The type check inside `next build` ran out of memory on the Coolify build server.
   // Types are still checked: CI runs `npm run typecheck` (tsc) on every PR and push to main.
   typescript: { ignoreBuildErrors: true },
+  // The first guide was a static page before guides moved into the database
+  async redirects() {
+    return [{ source: "/guides/ai-agent-os.html", destination: "/guides/ai-agent-os", permanent: true }];
+  },
   env: {
     NEXT_PUBLIC_RELEASE_TIME: getLastReleaseTime(),
   },

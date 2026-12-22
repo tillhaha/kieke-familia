@@ -57,8 +57,7 @@ export const en = {
     dinnerPlaceholder: "Dinner… (type / to search)",
     notiz: "Note",
     notizPlaceholder: "Note…",
-    threeDayView: "3 Days",
-    nextThreeDaysView: "Next 3 Days",
+    daysView: "Days",
     nextWeekNotPlanned: "Plan next week to see the following days here.",
     weekView: "Week",
     addToShoppingList: "Add to shopping list",
@@ -68,7 +67,6 @@ export const en = {
     withOther: "With {name}",
     withOtherParent: "With the other parent",
     searchMeals: "Search meals…",
-    viewRecipe: "View recipe",
   },
   calendar: {
     title: "Calendar",

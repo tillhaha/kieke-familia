@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation"
 import { useState, useEffect } from "react"
 import Link from "next/link"
 import { Plus, CalendarDays, Calendar } from "lucide-react"
-import { WeekBlock, WeekData, CalendarEvent, CustodyEntry, WorkLocationEntry, WorkLocationValue, FamilyMember } from "./WeekBlock"
+import { WeekBlock, WeekData, DayWeather, CalendarEvent, CustodyEntry, WorkLocationEntry, WorkLocationValue, FamilyMember } from "./WeekBlock"
 import { toWeekEvents } from "./calendarEvents"
 import { useFamilyFeatures } from "@/components/FamilyFeatures"
 import { useTranslation } from "@/lib/i18n/LanguageContext"
@@ -26,6 +26,7 @@ export default function WeekPage() {
   const [custodyEntries, setCustodyEntries] = useState<CustodyEntry[]>([])
   const [workLocations, setWorkLocations] = useState<WorkLocationEntry[]>([])
   const [familyMembers, setFamilyMembers] = useState<FamilyMember[]>([])
+  const [weather, setWeather] = useState<Record<string, DayWeather> | null>(null)
   const [loading, setLoading] = useState(true)
   const [planning, setPlanning] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -35,6 +36,10 @@ export default function WeekPage() {
     fetch("/api/family/members")
       .then((r) => r.ok ? r.json() : { members: [] })
       .then((d) => setFamilyMembers(d.members ?? []))
+      .catch(() => {})
+    fetch("/api/weather")
+      .then((r) => r.ok ? r.json() : null)
+      .then((d) => setWeather(d?.weather ?? null))
       .catch(() => {})
     fetch("/api/weeks")
       .then((r) => {
@@ -86,7 +91,7 @@ export default function WeekPage() {
     }
   }
 
-  // By date, not by week: a day can also be edited from the previous week's "Next 3 days"
+  // By date, not by week: a day can also be edited from the previous week's mobile Days view
   const handleDayUpdate = (date: string, field: string, value: string | null) => {
     setWeeks((prev) =>
       prev.map((w) =>
@@ -161,6 +166,7 @@ export default function WeekPage() {
               week={week}
               nextWeek={nextWeek}
               onDayUpdate={handleDayUpdate}
+              weather={weather ?? undefined}
               onGenerateShopping={handleGenerateShopping}
               calendarEvents={calendarEvents.filter(
                 (e) => e.date <= end && e.endDate > week.startDate

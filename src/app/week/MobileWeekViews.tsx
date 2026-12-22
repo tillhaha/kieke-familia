@@ -1,11 +1,14 @@
 // src/app/week/MobileWeekViews.tsx
-// Mobile week planner (≤768px; hidden on desktop): 3 Days / Next 3 Days / Week pill switcher.
-// The 3-day views use a row-first layout (outer loop rows, inner loop days) so all day cells of a
-// row share the same height. Week is a mini-table; tapping a day opens the day sheet.
+// Mobile week planner (≤768px; hidden on desktop): Days / Week pill switcher.
+// Days = all days side by side, swiped horizontally (snaps to a day, starts today) with a sticky
+// day bar to jump. It is a grid with one grid row per field, so all cells of a row share a height.
+// Week = mini-table overview; tapping a day jumps to it in the Days view.
+// Days is the mobile edit surface, so it stays editable even where the WeekBlock is readOnly
+// (homepage) — only past weeks are locked.
 "use client"
 
-import { Fragment, useState } from "react"
-import { Baby, ChevronLeft, ChevronRight, Cloud, MapPin, Zap } from "lucide-react"
+import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
+import { Baby, Cloud, MapPin, Zap } from "lucide-react"
 import { useTranslation } from "@/lib/i18n/LanguageContext"
 import { useFamilyFeatures } from "@/components/FamilyFeatures"
 import { custodyPlaceLabel } from "@/lib/custodyLabels"
@@ -17,33 +20,40 @@ import {
   CellMarkdown, EventChip, FIELD_ICON, LocationIcons, LocationPills, MealLink, WeatherIcon, useCustodyChildren, type WeekViewProps,
 } from "./WeekParts"
 import {
-  ALL_ROWS, MEAL_FIELDS, cellKey, visibleDays, eventsOnDay, formatDayHeader, rowLabel, todayDateStr, type DayData, type Field, type MobileView,
+  ALL_ROWS, MEAL_FIELDS, cellKey, columnsInView, eventsOnDay, formatDayHeader, rowLabel, swipeDays, todayDateStr, type DayData, type Field,
 } from "./weekTypes"
 
 export function MobileWeekViews(props: WeekViewProps) {
   const { display } = props
   const { t } = useTranslation()
-  const [mobileView, setMobileView] = useState<MobileView>("3day")
-  const [dayDetail, setDayDetail] = useState<string | null>(null)
+  const [view, setView] = useState<"days" | "week">("days")
+  /** Day tapped in the week view; null = start at today */
+  const [startDate, setStartDate] = useState<string | null>(null)
+
+  const show = (next: "days" | "week", date: string | null = null) => {
+    setStartDate(date)
+    setView(next)
+  }
 
   return (
     <div className={styles.mobileViews}>
       {/* View switcher pills */}
       <div className={styles.mobileViewSwitcher}>
-        {(["3day", "next3", "week"] as const).map((v) => (
+        {(["days", "week"] as const).map((v) => (
           <button
             key={v}
-            className={`${styles.mobileViewBtn} ${mobileView === v ? styles.mobileViewBtnActive : ""}`}
-            onClick={() => setMobileView(v)}
+            className={`${styles.mobileViewBtn} ${view === v ? styles.mobileViewBtnActive : ""}`}
+            aria-pressed={view === v}
+            onClick={() => { if (v !== view) show(v) }}
           >
-            {v === "3day" ? t.weekBlock.threeDayView : v === "next3" ? t.weekBlock.nextThreeDaysView : t.weekBlock.weekView}
+            {v === "days" ? t.weekBlock.daysView : t.weekBlock.weekView}
           </button>
         ))}
       </div>
 
-      {mobileView === "week"
-        ? <MiniWeekTable {...props} onOpenDay={setDayDetail} />
-        : <ThreeDays {...props} view={mobileView} />}
+      {view === "week"
+        ? <MiniWeekTable {...props} onOpenDay={(date) => show("days", date)} />
+        : <SwipeDays {...props} startDate={startDate} />}
 
       {/* Pill detail modal (tap a pill item) */}
       {display.pillDetail && (
@@ -54,44 +64,131 @@ export function MobileWeekViews(props: WeekViewProps) {
           </div>
         </div>
       )}
-
-      {dayDetail && <DaySheet {...props} date={dayDetail} onNavigate={setDayDetail} />}
     </div>
   )
 }
 
+/** Distance from one day column to the next, in px (0 while hidden, i.e. on desktop) */
+function columnStep(scroller: HTMLElement): number {
+  const [a, b] = scroller.querySelectorAll<HTMLElement>("[data-day]")
+  return a && b ? b.offsetLeft - a.offsetLeft : 0
+}
 
-/** 3 Days / Next 3 Days — with a hint when the days ahead aren't planned yet */
-function ThreeDays(props: WeekViewProps & { view: MobileView }) {
-  const { week, followingDays, view } = props
-  const { t } = useTranslation()
-  const days = visibleDays(week.days, followingDays, view)
+/** Swipeable day columns with the sticky day bar above */
+function SwipeDays(props: WeekViewProps & { startDate: string | null }) {
+  const { week, followingDays, startDate } = props
+  const today = todayDateStr()
+  const days = swipeDays(week.days, followingDays, today)
+  const startIndex = Math.max(0, days.findIndex((d) => d.date === (startDate ?? today)))
+  const scrollerRef = useRef<HTMLDivElement>(null)
+  const barRef = useRef<HTMLDivElement>(null)
+  const [inView, setInView] = useState({ first: startIndex, last: startIndex })
+  const isCurrentWeek = week.days.some((d) => d.date === today)
+
+  useLayoutEffect(() => {
+    const scroller = scrollerRef.current
+    if (scroller) scroller.scrollLeft = startIndex * columnStep(scroller)
+  }, [startIndex])
+
+  // Keep the days in view roughly centred in the bar (it scrolls when it holds two weeks)
+  useLayoutEffect(() => {
+    const bar = barRef.current
+    if (bar) bar.scrollLeft = (inView.first - 2) * (bar.scrollWidth / days.length)
+  }, [inView.first, days.length])
+
+  const dayCount = days.length
+  const updateInView = useCallback(() => {
+    const scroller = scrollerRef.current
+    if (!scroller) return
+    const next = columnsInView(scroller.scrollLeft, scroller.clientWidth, columnStep(scroller), dayCount)
+    setInView((prev) => (prev.first === next.first && prev.last === next.last ? prev : next))
+  }, [dayCount])
+
+  // First measurement and rotation/resize (a different number of columns fits)
+  useEffect(() => {
+    const scroller = scrollerRef.current
+    if (!scroller) return
+    const observer = new ResizeObserver(updateInView)
+    observer.observe(scroller)
+    return () => observer.disconnect()
+  }, [updateInView])
+
+  const jumpTo = (index: number) => {
+    const scroller = scrollerRef.current
+    if (!scroller) return
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    scroller.scrollTo({ left: index * columnStep(scroller), behavior: calm ? "auto" : "smooth" })
+  }
+
   return (
     <>
-      {days.length > 0 && <DayColumns {...props} days={days} />}
-      {days.length < 3 && view !== "week" && (
-        <p className={styles.mobileViewHint}>{t.weekBlock.nextWeekNotPlanned}</p>
-      )}
+      {/* Day bar — sticky below the navbar while scrolling */}
+      <div ref={barRef} className={styles.dayBar}>
+        {days.map((day, i) => {
+          const { weekday, day: dayNum } = formatDayHeader(day.date)
+          const visible = i >= inView.first && i <= inView.last
+          return (
+            <button
+              key={day.date}
+              className={`${styles.dayBarBtn} ${visible ? styles.dayBarBtnVisible : ""} ${day.date === today ? styles.dayBarBtnToday : ""} ${i === week.days.length ? styles.dayBarBtnNextWeek : ""}`}
+              aria-label={`${weekday} ${dayNum}`}
+              aria-current={day.date === today ? "date" : undefined}
+              onClick={() => jumpTo(i)}
+            >
+              <span className={styles.dayBarWeekday}>{weekday}</span>
+              <span className={styles.dayBarNum}>{dayNum}</span>
+            </button>
+          )
+        })}
+      </div>
+      <DayColumns
+        {...props}
+        days={days}
+        scrollerRef={scrollerRef}
+        onScroll={updateInView}
+        planHint={isCurrentWeek && followingDays.length === 0}
+      />
     </>
   )
 }
 
-/** 3-day columns — row-first layout for equal row heights */
-function DayColumns(props: WeekViewProps & { days: DayData[] }) {
-  const { days, weather, custodyEntries, calendarEvents, workLocations, familyMembers, readOnly, past, editor, display } = props
+/** The columns — row-first markup, each row's cells fill one grid row (equal heights) */
+function DayColumns(props: WeekViewProps & {
+  days: DayData[]
+  scrollerRef: React.RefObject<HTMLDivElement | null>
+  onScroll: () => void
+  /** Last column says to plan next week */
+  planHint: boolean
+}) {
+  const { days, weather, custodyEntries, calendarEvents, workLocations, familyMembers, past, editor, display, scrollerRef, onScroll, planHint } = props
   const { t } = useTranslation()
+  const { features } = useFamilyFeatures()
   const today = todayDateStr()
   const children = useCustodyChildren(custodyEntries)
 
+  const showLocations = !!familyMembers?.length
+  const custodyRows = custodyEntries?.length ? children : []
+  const rowCount = 1 + (showLocations ? 1 : 0) + (calendarEvents ? 1 : 0) + custodyRows.length + ALL_ROWS.length
+
   return (
-    <div className={styles.mobileDaysRow}>
-      {/* Header row — sticky below the navbar while scrolling */}
-      <div className={`${styles.mobileRowGroup} ${styles.mobileDaysHeaderRow}`}>
+    <div
+      ref={scrollerRef}
+      className={styles.dayScroller}
+      onScroll={onScroll}
+      style={{ "--day-count": days.length } as React.CSSProperties}
+    >
+      {planHint && (
+        <p className={styles.dayPlanHint} style={{ gridColumn: days.length + 1, gridRow: `1 / span ${rowCount}` }}>
+          {t.weekBlock.nextWeekNotPlanned}
+        </p>
+      )}
+
+      <div className={styles.mobileRowGroup}>
         {days.map((day) => {
           const { weekday, day: dayNum } = formatDayHeader(day.date)
           const w = weather?.[day.date]
           return (
-            <div key={day.date} className={`${styles.mobileDayColHeader} ${day.date === today ? styles.mobileDayColHeaderToday : ""}`}>
+            <div key={day.date} data-day={day.date} className={`${styles.mobileDayColHeader} ${day.date === today ? styles.mobileDayColHeaderToday : ""}`}>
               <span className={styles.mobileDayColWeekday}>{weekday}</span>
               <span className={styles.mobileDayColDate}>{dayNum}</span>
               {w && (
@@ -110,17 +207,17 @@ function DayColumns(props: WeekViewProps & { days: DayData[] }) {
       </div>
 
       {/* Location row */}
-      {familyMembers && familyMembers.length > 0 && (
+      {showLocations && (
         <div className={styles.mobileRowGroup}>
           {days.map((day) => (
             <div key={day.date} className={styles.mobileDayField}>
               <span className={styles.mobileDayFieldLabel}>{t.weekBlock.location}</span>
               <LocationPills
                 date={day.date}
-                members={familyMembers}
+                members={familyMembers ?? []}
                 workLocations={workLocations}
                 editor={editor}
-                locked={readOnly || past}
+                locked={past}
                 size={14}
               />
             </div>
@@ -138,7 +235,14 @@ function DayColumns(props: WeekViewProps & { days: DayData[] }) {
                 <span className={styles.mobileDayFieldLabel}>{t.weekBlock.events}</span>
                 <div className={styles.mobileDayFieldContent}>
                   {dayEvents.length > 0
-                    ? dayEvents.map((e) => <EventChip key={e.id} event={e} display={display} />)
+                    ? dayEvents.map((e) => (
+                        <EventChip key={e.id} event={e} display={display}>
+                          <span className={styles.calEventName}>
+                            {!e.allDay && <span className={styles.mobileEventTime}>{eventTimeText(e, t.weekBlock.allDay)}</span>}
+                            {e.summary}
+                          </span>
+                        </EventChip>
+                      ))
                     : <span className={styles.mobileDayFieldEmpty}>–</span>}
                 </div>
               </div>
@@ -148,18 +252,19 @@ function DayColumns(props: WeekViewProps & { days: DayData[] }) {
       )}
 
       {/* Custody rows, one per child */}
-      {custodyEntries && custodyEntries.length > 0 && children.map((child) => (
+      {custodyRows.map((child) => (
         <div key={child} className={styles.mobileRowGroup}>
           {days.map((day) => {
-            const custodyEntry = custodyEntries.find(c => c.date === day.date && c.personName === child)
+            const custodyEntry = custodyEntries?.find(c => c.date === day.date && c.personName === child)
             return (
               <div key={day.date} className={styles.mobileDayField}>
                 <span className={styles.mobileDayFieldLabel}>{child}</span>
-                <div className={styles.mobileDayFieldIconWrap}>
-                  {custodyEntry?.location === "WITH_US" && (
-                    <Baby size={14} strokeWidth={2} className={styles.custodyIconHome} />
-                  )}
-                </div>
+                {custodyEntry ? (
+                  <div className={styles.mobileCustody}>
+                    <Baby size={14} strokeWidth={2} className={custodyEntry.location === "WITH_US" ? styles.custodyIconHome : styles.custodyIconOther} />
+                    <span>{custodyPlaceLabel(t, custodyEntry.location, features?.custodyOtherHome)}</span>
+                  </div>
+                ) : <span className={styles.mobileDayFieldEmpty}>–</span>}
               </div>
             )
           })}
@@ -181,11 +286,11 @@ function DayColumns(props: WeekViewProps & { days: DayData[] }) {
   )
 }
 
-/** Editable field body of the Day/3-Day view (and the day sheet while searching a recipe) */
-function MobileFieldEditor({ editor, display, readOnly, past, day, field }: WeekViewProps & { day: DayData; field: Field }) {
+/** Text of a field; tap to edit */
+function MobileFieldEditor({ editor, display, past, day, field }: WeekViewProps & { day: DayData; field: Field }) {
   const key = cellKey(day.date, field)
   const value = editor.drafts[key] ?? ""
-  const isDisabled = readOnly || past || editor.saving.has(key)
+  const isDisabled = past || editor.saving.has(key)
   const linkedMealId = MEAL_FIELDS.has(field) ? editor.mealIds[key] : null
 
   if (editor.recipeSearch?.key === key) return <RecipeSearchBox editor={editor} date={day.date} field={field} />
@@ -207,7 +312,7 @@ function MobileFieldEditor({ editor, display, readOnly, past, day, field }: Week
   )
 }
 
-/** Week view — mini-table with all rows; tapping a cell opens that day's sheet */
+/** Week view — mini-table with all rows; tapping a cell jumps to that day in the Days view */
 function MiniWeekTable({ week, weather, custodyEntries, calendarEvents, workLocations, familyMembers, editor, display, onOpenDay }: WeekViewProps & { onOpenDay: (date: string) => void }) {
   const today = todayDateStr()
   const children = useCustodyChildren(custodyEntries)
@@ -318,120 +423,6 @@ function MiniWeekTable({ week, weather, custodyEntries, calendarEvents, workLoca
           })}
         </Fragment>
       ))}
-    </div>
-  )
-}
-
-/**
- * Bottom sheet for one day (week view tap), with ‹ › to the neighbouring days. It is the
- * mobile edit surface, so it stays editable even where the WeekBlock is readOnly
- * (homepage) — only past weeks are locked.
- */
-function DaySheet(props: WeekViewProps & { date: string; onNavigate: (date: string | null) => void }) {
-  const { week, weather, custodyEntries, calendarEvents, workLocations, familyMembers, past, editor, display, date, onNavigate } = props
-  const { t } = useTranslation()
-  const { features } = useFamilyFeatures()
-  const children = useCustodyChildren(custodyEntries)
-  const dayIndex = week.days.findIndex(d => d.date === date)
-  if (dayIndex === -1) return null
-  const day = week.days[dayIndex]
-  const prevDay = week.days[dayIndex - 1]
-  const nextDay = week.days[dayIndex + 1]
-  const { weekday, day: dayNum } = formatDayHeader(day.date)
-  const w = weather?.[day.date]
-  const dayCustody = children.flatMap((child) => custodyEntries?.filter((c) => c.date === day.date && c.personName === child) ?? [])
-  const startingEvents = calendarEvents?.filter((e) => e.date === day.date) ?? []
-  const close = () => onNavigate(null)
-
-  return (
-    <div className={styles.mobileModalBackdrop} onClick={close}>
-      <div className={styles.mobileModal} onClick={e => e.stopPropagation()}>
-        <div className={styles.mobileModalHeader}>
-          <button
-            className={styles.mobileModalNavBtn}
-            onClick={() => prevDay && onNavigate(prevDay.date)}
-            disabled={!prevDay}
-            aria-label="Previous day"
-          >
-            <ChevronLeft size={18} />
-          </button>
-          <div className={styles.mobileModalTitle}>
-            <span className={styles.mobileModalWeekday}>{weekday}</span>
-            <span className={styles.mobileModalDate}>{dayNum}</span>
-          </div>
-          <button
-            className={styles.mobileModalNavBtn}
-            onClick={() => nextDay && onNavigate(nextDay.date)}
-            disabled={!nextDay}
-            aria-label="Next day"
-          >
-            <ChevronRight size={18} />
-          </button>
-        </div>
-        {w && (
-          <div className={styles.mobileModalWeather}>
-            <span>{w.low}–{w.high}°</span>
-            <WeatherIcon rain={w.afternoonRain} />
-          </div>
-        )}
-        {familyMembers && familyMembers.length > 0 && (
-          <div className={styles.mobileModalField}>
-            <span className={styles.mobileModalFieldLabel}>{t.weekBlock.location}</span>
-            <LocationPills
-              date={day.date}
-              members={familyMembers}
-              workLocations={workLocations}
-              editor={editor}
-              locked={past}
-              size={14}
-            />
-          </div>
-        )}
-        {ALL_ROWS.map(({ field }) => {
-          const key = cellKey(day.date, field)
-          const value = editor.drafts[key] ?? ""
-          const linkedMealId = MEAL_FIELDS.has(field) ? editor.mealIds[key] : null
-          if (past && !value) return null
-          return (
-            <div key={field} className={`${styles.mobileModalField} ${editor.cellErrors.has(key) ? styles.cellError : ""}`}>
-              <span className={styles.mobileModalFieldLabel}>{rowLabel(t, field)}</span>
-              <div className={styles.mobileModalFieldEditor}>
-                {past ? (
-                  <div className={styles.mobileDayFieldContent}>
-                    <CellMarkdown text={value} display={display} linksOnly />
-                  </div>
-                ) : editor.recipeSearch?.key === key ? (
-                  <MobileFieldEditor {...props} day={day} field={field} />
-                ) : (
-                  <CellTextarea editor={editor} date={day.date} field={field} disabled={editor.saving.has(key)} sheet />
-                )}
-              </div>
-              {linkedMealId && <MealLink mealId={linkedMealId}> {t.weekBlock.viewRecipe}</MealLink>}
-            </div>
-          )
-        })}
-        {dayCustody.map((custodyEntry) => (
-          <div key={custodyEntry.id} className={styles.mobileModalField}>
-            <span className={styles.mobileModalFieldLabel}>{custodyEntry.personName}</span>
-            <div style={{ display: "flex", alignItems: "center", gap: "0.375rem" }}>
-              <Baby size={14} strokeWidth={2} className={custodyEntry.location === "WITH_US" ? styles.custodyIconHome : styles.custodyIconOther} />
-              <span className={styles.mobileModalFieldValue}>{custodyPlaceLabel(t, custodyEntry.location, features?.custodyOtherHome)}</span>
-            </div>
-          </div>
-        ))}
-        {startingEvents.length > 0 && (
-          <div className={styles.mobileModalField}>
-            <span className={styles.mobileModalFieldLabel}>{t.weekBlock.events}</span>
-            {startingEvents.map((e) => (
-              <EventChip key={e.id} event={e}>
-                <span className={styles.calEventTime}>{eventTimeText(e, t.weekBlock.allDay)}</span>
-                <span className={styles.mobileModalFieldValue}>{e.summary}</span>
-              </EventChip>
-            ))}
-          </div>
-        )}
-        <Button variant="secondary" fullWidth className={styles.mobileModalClose} onClick={close}>{t.weekBlock.close}</Button>
-      </div>
     </div>
   )
 }

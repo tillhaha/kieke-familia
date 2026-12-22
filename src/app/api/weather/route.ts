@@ -40,17 +40,17 @@ export const GET = withUser(async (_req, { familyId }) => {
 
     const { latitude, longitude, timezone } = geoData.results[0]
 
-    // Fetch 7-day hourly forecast
+    // Hourly forecast for 14 days, so the week planner covers next week too
     const forecastRes = await fetch(
-      `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&hourly=temperature_2m,precipitation_probability&timezone=${encodeURIComponent(timezone)}&past_days=6&forecast_days=7`,
+      `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&hourly=temperature_2m,precipitation_probability&timezone=${encodeURIComponent(timezone)}&past_days=6&forecast_days=14`,
       { next: { revalidate: 1800 } }
     )
     if (!forecastRes.ok) return NextResponse.json({ weather: null })
 
     const forecastData = await forecastRes.json()
     const times: string[] = forecastData.hourly.time
-    const temps: number[] = forecastData.hourly.temperature_2m
-    const precip: number[] = forecastData.hourly.precipitation_probability
+    const temps: (number | null)[] = forecastData.hourly.temperature_2m
+    const precip: (number | null)[] = forecastData.hourly.precipitation_probability
 
     // Group by date
     type DayBucket = {
@@ -62,15 +62,18 @@ export const GET = withUser(async (_req, { familyId }) => {
     const byDate: Record<string, DayBucket> = {}
 
     for (let i = 0; i < times.length; i++) {
+      const temp = temps[i]
+      if (temp === null) continue // far end of the forecast can have gaps
+      const rain = precip[i] ?? 0
       const date = times[i].slice(0, 10)
       const hour = parseInt(times[i].slice(11, 13), 10)
       if (!byDate[date]) {
         byDate[date] = { temps: [], morningRain: [], afternoonRain: [], eveningRain: [] }
       }
-      byDate[date].temps.push(temps[i])
-      if (hour >= 6 && hour < 12) byDate[date].morningRain.push(precip[i])
-      else if (hour >= 12 && hour < 18) byDate[date].afternoonRain.push(precip[i])
-      else if (hour >= 18 && hour < 24) byDate[date].eveningRain.push(precip[i])
+      byDate[date].temps.push(temp)
+      if (hour >= 6 && hour < 12) byDate[date].morningRain.push(rain)
+      else if (hour >= 12 && hour < 18) byDate[date].afternoonRain.push(rain)
+      else if (hour >= 18 && hour < 24) byDate[date].eveningRain.push(rain)
     }
 
     const weather: Record<string, DayWeather> = {}

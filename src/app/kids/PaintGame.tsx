@@ -126,6 +126,18 @@ function areaAt(sheet: Sheet, [x, y]: Point): Area | undefined {
   return sheet.areas.findLast((a) => g.isPointInPath(new Path2D(a.d), x / UNIT, y / UNIT))
 }
 
+/** Limits drawing to what is visible of an area: its shape without the areas in front of it */
+function clipTo(g: CanvasRenderingContext2D, sheet: Sheet, area: Area) {
+  g.scale(UNIT, UNIT)
+  g.clip(new Path2D(area.d))
+  for (const front of sheet.areas.slice(sheet.areas.indexOf(area) + 1)) {
+    const around = new Path2D(front.d)
+    around.rect(-100, -100, 1000, 900)
+    g.clip(around, "evenodd")
+  }
+  g.scale(1 / UNIT, 1 / UNIT)
+}
+
 const allRight = (sheet: Sheet, fills: Fills) => sheet.areas.every((a) => !a.number || fills[a.key] === COLOURS[a.number[0]][1])
 
 type Picture = { id: string; updatedAt: string }
@@ -143,7 +155,7 @@ export function PaintGame({ startLevel, stars, autoLevel, timeUp, onDone, onHome
   const fillRef = useRef<HTMLCanvasElement>(null)
   const inkRef = useRef<HTMLCanvasElement>(null)
   const lineRef = useRef<HTMLCanvasElement>(null)
-  const stroke = useRef<{ pointer: number; last: Point } | null>(null)
+  const stroke = useRef<{ pointer: number; first: Point; last: Point } | null>(null)
   const run = useRun()
   const sheet = SHEETS[level]
 
@@ -231,11 +243,14 @@ export function PaintGame({ startLevel, stars, autoLevel, timeUp, onDone, onHome
     return [((e.clientX - r.left) * W) / r.width, ((e.clientY - r.top) * H) / r.height]
   }
 
-  const paint = (from: Point, to: Point) => {
+  /** `start` = where the stroke began: the brush stays inside that area (stamps don't) */
+  const paint = (from: Point, to: Point, start?: Point) => {
     const g = inkRef.current!.getContext("2d")!
     for (const flip of mirror ? [false, true] : [false]) {
       g.save()
       g.scale(RES, RES)
+      const area = start && areaAt(sheet, flip ? [W - start[0], start[1]] : start)
+      if (area) clipTo(g, sheet, area)
       if (flip) {
         g.translate(W, 0)
         g.scale(-1, 1)
@@ -280,13 +295,13 @@ export function PaintGame({ startLevel, stars, autoLevel, timeUp, onDone, onHome
       return
     }
     e.currentTarget.setPointerCapture(e.pointerId)
-    stroke.current = { pointer: e.pointerId, last: p }
-    paint(p, p)
+    stroke.current = { pointer: e.pointerId, first: p, last: p }
+    paint(p, p, p)
   }
   const move = (e: ReactPointerEvent<HTMLCanvasElement>) => {
     if (stroke.current?.pointer !== e.pointerId) return
     const p = pointOf(e)
-    paint(stroke.current.last, p)
+    paint(stroke.current.last, p, stroke.current.first)
     stroke.current.last = p
   }
   const up = (e: ReactPointerEvent<HTMLCanvasElement>) => {

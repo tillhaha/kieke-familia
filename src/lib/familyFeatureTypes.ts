@@ -11,6 +11,8 @@ export type FamilyFeatures = {
   custodyChildren: string[]
   /** Name of the other household, e.g. the other parent (null = generic "other parent" label) */
   custodyOtherHome: string | null
+  /** Kids area with games (/kids) is set up (Settings → Kids area) */
+  kids: boolean
 }
 
 export const MAX_CUSTODY_CHILDREN = 10

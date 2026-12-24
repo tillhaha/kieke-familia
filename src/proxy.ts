@@ -3,9 +3,22 @@ import { NextResponse } from "next/server"
 import type { NextRequest } from "next/server"
 import { getToken } from "next-auth/jwt"
 import { isPublicPage } from "@/lib/guideRules"
+import { KIDS_COOKIE, isKidsPath } from "@/lib/kidsMode"
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl
+  // Kids area: the device stays on /kids until a parent enters the PIN (/api/kids/pin)
+  if (request.cookies.has(KIDS_COOKIE)) {
+    const signedIn = await getToken({ req: request, secret: process.env.NEXTAUTH_SECRET })
+    if (signedIn) {
+      return isKidsPath(pathname) ? NextResponse.next() : NextResponse.redirect(new URL("/kids", request.url))
+    }
+    // Signed out: nothing left to protect, and the sign-in page must stay reachable
+    const res = NextResponse.redirect(new URL("/", request.url))
+    res.cookies.delete(KIDS_COOKIE)
+    return res
+  }
+
   // Legal pages and published guides are for everyone (signed out, or signed in without a family)
   if (isPublicPage(pathname)) return NextResponse.next()
 

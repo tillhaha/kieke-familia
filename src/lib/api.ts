@@ -15,6 +15,7 @@ import { getServerSession } from "next-auth/next"
 import type { Role } from "@prisma/client"
 import { z } from "zod"
 import { authOptions } from "@/lib/auth"
+import { inKidsMode } from "@/lib/kidsMode"
 
 export type ErrorCode =
   | "UNAUTHORIZED" // not signed in
@@ -69,7 +70,9 @@ async function run(req: Request, fn: () => Promise<Response> | Response): Promis
   }
 }
 
-async function sessionCtx<P>(routeCtx: RouteCtx<P> | undefined): Promise<UserCtx<P>> {
+async function sessionCtx<P>(req: Request, routeCtx: RouteCtx<P> | undefined, kids = false): Promise<UserCtx<P>> {
+  // A device in the kids area may only use the routes made for it, whoever is signed in
+  if (!kids && inKidsMode(req.headers.get("cookie"))) throw forbidden("Not available in the kids area")
   const session = await getServerSession(authOptions)
   const user = session?.user
   if (!user?.id) throw new ApiError(401, "UNAUTHORIZED", "Unauthorized")
@@ -83,14 +86,20 @@ async function sessionCtx<P>(routeCtx: RouteCtx<P> | undefined): Promise<UserCtx
 
 /** Any signed-in user, with or without a family (onboarding, profile, private data) */
 export function withUser<P = Record<string, never>>(handler: Handler<UserCtx<P>>) {
-  return (req: Request, routeCtx: RouteCtx<P>) => run(req, async () => handler(req, await sessionCtx(routeCtx)))
+  return (req: Request, routeCtx: RouteCtx<P>) => run(req, async () => handler(req, await sessionCtx(req, routeCtx)))
 }
 
-/** A signed-in member of a family; `roles` limits it further (e.g. ["ADMIN", "PARENT"]) */
-export function withFamily<P = Record<string, never>>(handler: Handler<FamilyCtx<P>>, opts: { roles?: Role[] } = {}) {
+/**
+ * A signed-in member of a family; `roles` limits it further (e.g. ["ADMIN", "PARENT"]).
+ * `kids: true` also allows it while the device is in the kids area — only for /api/kids routes.
+ */
+export function withFamily<P = Record<string, never>>(
+  handler: Handler<FamilyCtx<P>>,
+  opts: { roles?: Role[]; kids?: boolean } = {},
+) {
   return (req: Request, routeCtx: RouteCtx<P>) =>
     run(req, async () => {
-      const ctx = await sessionCtx(routeCtx)
+      const ctx = await sessionCtx(req, routeCtx, opts.kids)
       if (!ctx.familyId) throw new ApiError(403, "NO_FAMILY", "No family")
       const role = ctx.role ?? "MEMBER"
       if (opts.roles && !opts.roles.includes(role)) throw forbidden()

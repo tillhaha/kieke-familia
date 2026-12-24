@@ -114,6 +114,40 @@ model Family {
   importedCalendars  ImportedCalendar[]
   homematic          HomematicConnection?
   heatingAutomation  HeatingAutomation?
+  kidsArea           KidsArea?
+  kidsPictures       KidsPicture[]
+}
+
+/// Children's games area (/kids), one per family. Row exists = area is set up.
+model KidsArea {
+  familyId       String    @id
+  family         Family    @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  childName      String
+  animal         String    @default("bunny")
+  /// bcrypt hash of the 4-digit parent PIN that leaves the kids area
+  pinHash        String
+  pinFails       Int       @default(0)
+  pinLockedUntil DateTime?
+  minutesPerDay  Int       @default(20) // 0 = no limit
+  autoLevel      Boolean   @default(true)
+  games          Json      @default("{}") // { [game]: { on, level, stars: number[] } }, see kidsTypes.ts
+  /// Play time of one local day; other days count as 0
+  playDate       String?
+  playSeconds    Int       @default(0)
+  bonusMinutes   Int       @default(0)
+  updatedAt      DateTime  @updatedAt
+}
+
+/// Pictures painted in the kids area; files live in data/kids (see kidsPictures.ts)
+model KidsPicture {
+  id         String   @id @default(cuid())
+  familyId   String
+  family     Family   @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  storageKey String   @unique
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([familyId, createdAt])
 }
 
 model VerificationToken {

@@ -199,3 +199,14 @@ body:has([data-fab]) footer {
     min-width: 22px;
   }
 }
+
+/* Kids area: full screen, no links out of it */
+body:has([data-kids]) footer {
+  display: none;
+}
+
+html:has([data-kids]),
+body:has([data-kids]) {
+  overflow: hidden;
+  scrollbar-gutter: auto;
+}

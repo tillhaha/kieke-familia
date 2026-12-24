@@ -1,0 +1,255 @@
+/* src/app/kids/kids.module.css — sizes are stage pixels (1180×820, scaled as a whole), see ui.tsx */
+
+.window {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  overflow: hidden;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.stage {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 1180px;
+  height: 820px;
+  overflow: hidden;
+  color: #2b1a3d;
+  font-family: var(--font-kids), sans-serif;
+}
+
+.stage button {
+  font-family: inherit;
+  color: #2b1a3d;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+.stage button:focus-visible {
+  outline: 5px solid #2b1a3d;
+  outline-offset: 4px;
+}
+
+.stage h1,
+.stage h2,
+.stage p {
+  margin: 0;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.stage .round {
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.stage .level {
+  position: relative;
+  height: 76px;
+  border-radius: 28px;
+  font-weight: 700;
+}
+
+.levelStar {
+  position: absolute;
+  right: -8px;
+  top: -10px;
+}
+
+/* ── Home ── */
+
+.stage .place {
+  position: absolute;
+  width: 300px;
+  height: 280px;
+  background: transparent;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.placeLabel {
+  position: relative;
+  margin-top: -10px;
+  padding: 8px 26px 10px;
+  border-radius: 22px;
+  color: #fff;
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.2;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* ── Dialogs over the stage (PIN, pictures) ── */
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  background: rgba(43, 26, 61, 0.78);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dialog {
+  width: 440px;
+  box-sizing: border-box;
+  padding: 32px;
+  border-radius: 36px;
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.dialogHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.stage .key {
+  height: 76px;
+  border-radius: 20px;
+  background: #eee6f5;
+  font-size: 32px;
+  font-weight: 700;
+}
+
+.stage .dialogButton {
+  min-height: 72px;
+  border-radius: 24px;
+  background: #1f7a5c;
+  color: #fff;
+  font-size: 24px;
+  font-weight: 700;
+}
+
+/* Shown for a moment only: it lies over the game's top row */
+.toast {
+  animation: toast 8s forwards;
+}
+
+@keyframes toast {
+  0%,
+  90% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* ── Paint ── */
+
+.stage .tool {
+  width: 112px;
+  height: 104px;
+  border-radius: 28px;
+  font-size: 19px;
+  font-weight: 700;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.stage .colour {
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  box-sizing: border-box;
+  font-size: 34px;
+  font-weight: 700;
+}
+
+.sheet {
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 10px 0 #a981cb;
+  overflow: hidden;
+}
+
+.gallery {
+  width: 1060px;
+  height: 640px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 20px;
+  align-content: start;
+  padding: 8px;
+  box-sizing: border-box;
+}
+
+.stage .thumb {
+  background: #fff;
+  border-radius: 16px;
+  overflow: hidden;
+  aspect-ratio: 5 / 4;
+}
+
+.thumb img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: contain;
+}
+
+/* ── Moving figures ── */
+
+.hop {
+  transition: transform 0.36s ease-out;
+}
+
+.walk {
+  transition: transform 0.42s ease-in-out;
+}
+
+.dance {
+  display: block;
+  margin-top: 70px;
+  transition: transform 0.12s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hop,
+  .walk,
+  .dance {
+    transition: none;
+  }
+}
+
+/* ── Not set up yet / can't load ── */
+
+.message {
+  max-width: 420px;
+  margin: var(--space-8) auto;
+  padding: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  align-items: flex-start;
+}

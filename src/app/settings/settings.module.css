@@ -760,3 +760,51 @@
   flex: 1;
   min-width: 0;
 }
+
+/* ── Kids area ───────────────────────────────────────────── */
+
+.kidsGame {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  padding: var(--space-2) 0;
+}
+
+.kidsGame .featureRow {
+  align-items: center;
+  margin-bottom: 0;
+  flex: 1;
+  min-width: 200px;
+}
+
+.kidsGame .featureRow .checkbox {
+  margin-top: 0;
+}
+
+.kidsPictures {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: var(--space-3);
+}
+
+.kidsPicture {
+  position: relative;
+}
+
+.kidsPicture img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 5 / 4;
+  object-fit: cover;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: #fff;
+}
+
+.kidsPicture button {
+  position: absolute;
+  top: var(--space-1);
+  right: var(--space-1);
+  background: var(--background);
+}

@@ -6,7 +6,7 @@ import type { FamilyFeatures } from "./familyFeatureTypes"
 export type { FamilyFeatures }
 
 export const NO_FEATURES: FamilyFeatures = {
-  heating: false, custody: false, calendarTitle: null, custodyChildren: [], custodyOtherHome: null,
+  heating: false, custody: false, calendarTitle: null, custodyChildren: [], custodyOtherHome: null, kids: false,
 }
 
 export async function getFamilyFeatures(familyId: string): Promise<FamilyFeatures> {
@@ -15,6 +15,8 @@ export async function getFamilyFeatures(familyId: string): Promise<FamilyFeature
     select: { heatingEnabled: true, custodyEnabled: true, calendarTitle: true, custodyChildren: true, custodyOtherHome: true },
   })
   if (!f) return NO_FEATURES
+  // Never let a missing table (deploy before `prisma db push`) take the whole app down
+  const kids = await prisma.kidsArea.count({ where: { familyId } }).then((n) => n > 0).catch(() => false)
   let children = f.custodyChildren
   if (f.custodyEnabled && children.length === 0) {
     // Families from before the children list: use the names already in the schedule
@@ -29,5 +31,6 @@ export async function getFamilyFeatures(familyId: string): Promise<FamilyFeature
     calendarTitle: f.calendarTitle,
     custodyChildren: children,
     custodyOtherHome: f.custodyOtherHome,
+    kids,
   }
 }

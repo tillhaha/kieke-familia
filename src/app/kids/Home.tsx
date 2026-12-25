@@ -75,7 +75,6 @@ export function Home({ kids, onOpen, onLock }: { kids: KidsState; onOpen: (game:
       <LockButton onClick={onLock} />
       <SpeakButton onClick={() => say("hello")} style={at(1064, 28)} />
       <h1 style={{ ...at(300, 146, 580), textAlign: "center", fontSize: 44, lineHeight: 1.2 }}>Hallo {kids.childName}!</h1>
-      <div style={at(515, 340)}><Animal kind={kids.animal} width={150} /></div>
       {KIDS_GAMES.filter((g) => kids.games[g].on).map((g) => {
         const p = PLACES[g]
         const stars = kids.games[g].stars.length

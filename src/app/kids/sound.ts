@@ -82,6 +82,17 @@ export function fanfare() {
   ;[523, 659, 784, 1047].forEach((f, i) => setTimeout(() => note(f, 0.4), i * 130))
 }
 
+let bus: WaveShaperNode | null = null
+/** Where the band plays into: rounds off peaks, so five loud instruments together don't crackle */
+function bandOut(audio: AudioContext) {
+  if (!bus) {
+    bus = audio.createWaveShaper()
+    bus.curve = Float32Array.from({ length: 1025 }, (_, i) => Math.tanh((i / 512 - 1) * 1.5) / Math.tanh(1.5))
+    bus.connect(audio.destination)
+  }
+  return bus
+}
+
 /** A short burst of filtered noise */
 function noise(filterType: BiquadFilterType, frequency: number, seconds: number, volume: number) {
   const audio = unlock()
@@ -97,7 +108,7 @@ function noise(filterType: BiquadFilterType, frequency: number, seconds: number,
   filter.frequency.value = frequency
   gain.gain.setValueAtTime(volume, t)
   gain.gain.exponentialRampToValueAtTime(0.001, t + seconds)
-  src.connect(filter).connect(gain).connect(audio.destination)
+  src.connect(filter).connect(gain).connect(bandOut(audio))
   src.start(t)
 }
 
@@ -114,31 +125,31 @@ function ring(freq: number, seconds: number, volume: number, endFreq = freq) {
   if (endFreq !== freq) osc.frequency.exponentialRampToValueAtTime(endFreq, t + seconds * 0.5)
   gain.gain.setValueAtTime(volume, t)
   gain.gain.exponentialRampToValueAtTime(0.001, t + seconds)
-  osc.connect(gain).connect(audio.destination)
+  osc.connect(gain).connect(bandOut(audio))
   osc.start(t)
   osc.stop(t + seconds)
 }
 
 /** Drum: a skin has no clear pitch, so several unrelated tones die away fast under the slap */
 export function drum() {
-  ring(270, 0.2, 0.32, 175)
-  ring(430, 0.11, 0.2, 290)
-  ring(580, 0.07, 0.14, 410)
-  noise("lowpass", 1200, 0.13, 0.5)
-  noise("bandpass", 2600, 0.025, 0.4)
+  ring(270, 0.32, 0.4, 175)
+  ring(430, 0.17, 0.25, 290)
+  ring(580, 0.1, 0.17, 410)
+  noise("lowpass", 1200, 0.18, 0.6)
+  noise("bandpass", 2600, 0.03, 0.5)
 }
 
 /** Rattle: the beads fly forward, then fall back */
 export function rattle() {
-  noise("highpass", 5000, 0.05, 0.14)
-  setTimeout(() => noise("highpass", 6500, 0.09, 0.2), 45)
+  noise("highpass", 3800, 0.07, 0.19)
+  setTimeout(() => noise("highpass", 4600, 0.13, 0.28), 45)
 }
 
 /** Glockenspiel: the overtones of a metal bar */
 export function bell(freq: number) {
-  ring(freq, 0.9, 0.15)
-  ring(freq * 2.76, 0.35, 0.06)
-  ring(freq * 5.4, 0.12, 0.035)
+  ring(freq, 0.9, 0.08)
+  ring(freq * 2.76, 0.35, 0.032)
+  ring(freq * 5.4, 0.12, 0.019)
 }
 
 /** Plucked bass string: bright at first, then dull */
@@ -154,9 +165,9 @@ export function bass(freq: number) {
   filter.Q.value = 3
   filter.frequency.setValueAtTime(1500, t)
   filter.frequency.exponentialRampToValueAtTime(260, t + 0.22)
-  gain.gain.setValueAtTime(0.26, t)
+  gain.gain.setValueAtTime(0.14, t)
   gain.gain.exponentialRampToValueAtTime(0.001, t + 0.42)
-  osc.connect(filter).connect(gain).connect(audio.destination)
+  osc.connect(filter).connect(gain).connect(bandOut(audio))
   osc.start(t)
   osc.stop(t + 0.42)
 }
@@ -173,10 +184,10 @@ export function sing(freq: number, seconds = 0.4) {
       const gain = audio.createGain()
       src.buffer = buffer
       src.playbackRate.value = freq / VOICE_HZ
-      gain.gain.setValueAtTime(0.5, t)
-      gain.gain.setValueAtTime(0.5, t + seconds * 0.7)
+      gain.gain.setValueAtTime(0.27, t)
+      gain.gain.setValueAtTime(0.27, t + seconds * 0.7)
       gain.gain.linearRampToValueAtTime(0, t + seconds)
-      src.connect(gain).connect(audio.destination)
+      src.connect(gain).connect(bandOut(audio))
       src.start(t)
       src.stop(t + seconds)
     })

@@ -54,7 +54,7 @@ const rollDie = () => 1 + Math.floor(Math.random() * 6)
 /** One counted step ("eins" … "zwölf") */
 const HOP_MS = 850
 /** Said before the number of the field that was tapped correctly */
-const RIGHT = "super"
+const RIGHT = "numbers-right"
 /** After this many wrong taps the right field is marked */
 const HELP_AFTER = 2
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { inKidsMode, isKidsPath } from "@/lib/kidsMode"
-import { finishLevel, playTime, readGames } from "@/lib/kidsTypes"
+import { finishLevel, playTime, readGames, resetGames } from "@/lib/kidsTypes"
 import { FOX_SLOTS, newFoxBoard, runFox, solveFox, type FoxBoard } from "@/lib/kidsFox"
 import { withFamily } from "@/lib/api"
 
@@ -83,5 +83,13 @@ describe("fox boards", () => {
         expect(!!b.apple).toBe(level >= 3)
       }
     }
+  })
+})
+
+describe("resetGames", () => {
+  it("clears levels and stars but keeps which games are on", () => {
+    const games = resetGames(readGames({ numbers: { on: false, level: 3, stars: [0, 2] }, fox: { on: true, level: 1, stars: [0] } }))
+    expect(games.numbers).toEqual({ on: false, level: 0, stars: [] })
+    expect(games.fox).toEqual({ on: true, level: 0, stars: [] })
   })
 })

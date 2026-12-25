@@ -6,16 +6,16 @@
 import { useEffect, useRef, useState } from "react"
 import type { KidsAnimal } from "@/lib/kidsTypes"
 import { Animal } from "./Animals"
-import { fanfare, hush, kick, note, rattle, say } from "./sound"
+import { VOICE, bass, bell, drum, fanfare, hush, preload, rattle, say, sing } from "./sound"
 import styles from "./kids.module.css"
 import { HomeButton, INK, Icon, Levels, RoundButton, Scene, SpeakButton, Stage, at, useRun, type GameProps } from "./ui"
 
-const BAND: { kind: KidsAnimal; name: string; color: string; wears?: "crown" | "bow"; pitch: number }[] = [
-  { kind: "chick", name: "Trommel", color: "#ffc93c", pitch: 262 },
-  { kind: "fawn", name: "Rassel", color: "#f58e3c", pitch: 330 },
-  { kind: "bunny", name: "Glocken", color: "#f58fb4", wears: "crown", pitch: 392 },
-  { kind: "seal", name: "Bass", color: "#6cc6ea", pitch: 523 },
-  { kind: "kitten", name: "Gesang", color: "#b98ae0", wears: "bow", pitch: 659 },
+const BAND: { kind: KidsAnimal; name: string; color: string; wears?: "crown" | "bow"; play: () => void }[] = [
+  { kind: "chick", name: "Trommel", color: "#ffc93c", play: drum },
+  { kind: "fawn", name: "Rassel", color: "#f58e3c", play: rattle },
+  { kind: "bunny", name: "Glocken", color: "#f58fb4", wears: "crown", play: () => bell(784) },
+  { kind: "seal", name: "Bass", color: "#6cc6ea", play: () => bass(131) },
+  { kind: "kitten", name: "Gesang", color: "#b98ae0", wears: "bow", play: () => sing(494, 0.5) },
 ]
 const NAMES = ["Frei", "2 Töne", "3 Töne", "4 Töne"]
 const TITLE = "Tierkinder-Band"
@@ -24,11 +24,11 @@ const SONG = [392, 0, 0, 494, 0, 0, 587, 0, 440, 0, 0, 523, 0, 494, 440, 0]
 const BEAT_MS = 150
 
 function playBeat(on: boolean[], b: number) {
-  if (on[0] && (b % 4 === 0 || b === 10)) kick()
+  if (on[0] && (b % 4 === 0 || b === 10)) drum()
   if (on[1] && b % 2 === 0) rattle()
-  if (on[2] && BELLS[b]) note(BELLS[b], 0.35, "sine", 0.14)
-  if (on[3] && b % 2 === 0) note(b < 8 ? 98 : 110, 0.22, "triangle", 0.35)
-  if (on[4] && SONG[b]) note(SONG[b], 0.28, "square", 0.06)
+  if (on[2] && BELLS[b]) bell(BELLS[b])
+  if (on[3] && b % 2 === 0) bass(b < 8 ? 98 : 110)
+  if (on[4] && SONG[b]) sing(SONG[b])
 }
 
 function newTune(length: number): number[] {
@@ -55,6 +55,8 @@ export function BandGame({ startLevel, stars, autoLevel, timeUp, onDone, onHome 
   const run = useRun()
   const playing = on.some(Boolean)
 
+  useEffect(() => preload([VOICE]), [])
+
   // Free play: a 16-step loop as long as at least one animal is on
   const beatRef = useRef(0)
   useEffect(() => {
@@ -77,7 +79,7 @@ export function BandGame({ startLevel, stars, autoLevel, timeUp, onDone, onHome 
     if (intro) say(intro)
     await wait(intro === "band" ? 3200 : intro ? 1500 : 500)
     for (const i of next) {
-      note(BAND[i].pitch, 0.5)
+      BAND[i].play()
       setLit(i)
       await wait(500)
       setLit(-1)
@@ -107,7 +109,7 @@ export function BandGame({ startLevel, stars, autoLevel, timeUp, onDone, onHome 
     if (turn !== "play") return
     hush()
     const wait = run.start()
-    note(BAND[i].pitch, 0.45)
+    BAND[i].play()
     setLit(i)
     if (i !== tune[hits]) {
       setTurn("listen")
@@ -142,9 +144,13 @@ export function BandGame({ startLevel, stars, autoLevel, timeUp, onDone, onHome 
       void answer(i)
       return
     }
-    if (!on[i]) note(500 + i * 80, 0.12)
-    if (!playing) beatRef.current = 0
     const next = on.map((v, k) => (k === i ? !v : v))
+    // Every tap is heard at once: the first animal starts the loop, the others join in
+    if (!playing) {
+      playBeat(next, 0)
+      setBeat(0)
+      beatRef.current = 1
+    } else if (next[i]) BAND[i].play()
     setOn(next)
     // Free play has no goal — the star is for getting the whole band together
     if (next.every(Boolean)) onDone(0)

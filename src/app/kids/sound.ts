@@ -101,23 +101,84 @@ function noise(filterType: BiquadFilterType, frequency: number, seconds: number,
   src.start(t)
 }
 
-/** Tuned like a hand drum: tablet speakers can't play a real, deep bass drum */
-export function kick() {
+// The band. Tablet speakers hardly play anything below ~150 Hz, so drum and bass get their
+// character from what lies above.
+
+/** A tone that starts at once and dies away, for the parts of an instrument */
+function ring(freq: number, seconds: number, volume: number, endFreq = freq) {
   const audio = unlock()
   const t = audio.currentTime
   const osc = audio.createOscillator()
   const gain = audio.createGain()
-  osc.type = "triangle"
-  osc.frequency.setValueAtTime(420, t)
-  osc.frequency.exponentialRampToValueAtTime(170, t + 0.09)
-  gain.gain.setValueAtTime(0.7, t)
-  gain.gain.exponentialRampToValueAtTime(0.001, t + 0.24)
+  osc.frequency.setValueAtTime(freq, t)
+  if (endFreq !== freq) osc.frequency.exponentialRampToValueAtTime(endFreq, t + seconds * 0.5)
+  gain.gain.setValueAtTime(volume, t)
+  gain.gain.exponentialRampToValueAtTime(0.001, t + seconds)
   osc.connect(gain).connect(audio.destination)
   osc.start(t)
-  osc.stop(t + 0.24)
-  noise("bandpass", 1400, 0.04, 0.5) // the hit itself
+  osc.stop(t + seconds)
 }
 
+/** Drum: a skin has no clear pitch, so several unrelated tones die away fast under the slap */
+export function drum() {
+  ring(270, 0.2, 0.32, 175)
+  ring(430, 0.11, 0.2, 290)
+  ring(580, 0.07, 0.14, 410)
+  noise("lowpass", 1200, 0.13, 0.5)
+  noise("bandpass", 2600, 0.025, 0.4)
+}
+
+/** Rattle: the beads fly forward, then fall back */
 export function rattle() {
-  noise("highpass", 5000, 0.08, 0.16)
+  noise("highpass", 5000, 0.05, 0.14)
+  setTimeout(() => noise("highpass", 6500, 0.09, 0.2), 45)
+}
+
+/** Glockenspiel: the overtones of a metal bar */
+export function bell(freq: number) {
+  ring(freq, 0.9, 0.15)
+  ring(freq * 2.76, 0.35, 0.06)
+  ring(freq * 5.4, 0.12, 0.035)
+}
+
+/** Plucked bass string: bright at first, then dull */
+export function bass(freq: number) {
+  const audio = unlock()
+  const t = audio.currentTime
+  const osc = audio.createOscillator()
+  const filter = audio.createBiquadFilter()
+  const gain = audio.createGain()
+  osc.type = "sawtooth"
+  osc.frequency.value = freq
+  filter.type = "lowpass"
+  filter.Q.value = 3
+  filter.frequency.setValueAtTime(1500, t)
+  filter.frequency.exponentialRampToValueAtTime(260, t + 0.22)
+  gain.gain.setValueAtTime(0.26, t)
+  gain.gain.exponentialRampToValueAtTime(0.001, t + 0.42)
+  osc.connect(filter).connect(gain).connect(audio.destination)
+  osc.start(t)
+  osc.stop(t + 0.42)
+}
+
+/** A real voice singing "la" (recorded on G4), moved to the wanted pitch */
+export const VOICE = "la"
+const VOICE_HZ = 386
+export function sing(freq: number, seconds = 0.4) {
+  void load(VOICE)
+    .then((buffer) => {
+      const audio = unlock()
+      const t = audio.currentTime
+      const src = audio.createBufferSource()
+      const gain = audio.createGain()
+      src.buffer = buffer
+      src.playbackRate.value = freq / VOICE_HZ
+      gain.gain.setValueAtTime(0.5, t)
+      gain.gain.setValueAtTime(0.5, t + seconds * 0.7)
+      gain.gain.linearRampToValueAtTime(0, t + seconds)
+      src.connect(gain).connect(audio.destination)
+      src.start(t)
+      src.stop(t + seconds)
+    })
+    .catch(() => {})
 }

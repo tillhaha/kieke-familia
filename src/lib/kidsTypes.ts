@@ -54,6 +54,11 @@ export function finishLevel(games: GamesState, game: KidsGame, level: number, au
   return { ...games, [game]: { ...g, stars, level: next } }
 }
 
+/** Back to the start: first level, no stars; which games are switched on stays */
+export function resetGames(games: GamesState): GamesState {
+  return Object.fromEntries(KIDS_GAMES.map((game) => [game, { ...games[game], level: 0, stars: [] }])) as unknown as GamesState
+}
+
 export function playTime(
   area: { minutesPerDay: number; playDate: string | null; playSeconds: number; bonusMinutes: number },
   today: string,

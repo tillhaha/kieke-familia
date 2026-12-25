@@ -23,6 +23,7 @@ export const en = {
     animal: "Favourite animal",
     animals: { bunny: "Bunny", fox: "Fox", seal: "Seal", kitten: "Kitten", fawn: "Fawn", chick: "Chick" },
     minutes: "Play time per day",
+    minutesHint: "Two minutes before the end and at the end a voice says so. Games are not stopped.",
     minutesValue: "{n} minutes",
     unlimited: "No limit",
     pin: "Parent PIN",

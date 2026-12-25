@@ -24,6 +24,7 @@ export const de: Translations = {
     animal: "Lieblingstier",
     animals: { bunny: "Häschen", fox: "Fuchs", seal: "Robbe", kitten: "Kätzchen", fawn: "Rehkitz", chick: "Küken" },
     minutes: "Spielzeit pro Tag",
+    minutesHint: "Zwei Minuten vorher und am Ende sagt eine Stimme Bescheid. Spiele werden nicht abgebrochen.",
     minutesValue: "{n} Minuten",
     unlimited: "Ohne Grenze",
     pin: "Eltern-PIN",

@@ -61,7 +61,7 @@ const HELP_AFTER = 2
 /** Waiting for the child to tap the field the throw leads to */
 type Quest = { field: number; steps: number; misses: number }
 
-export function NumbersGame({ startLevel, stars, autoLevel, timeUp, onDone, onHome }: GameProps) {
+export function NumbersGame({ startLevel, stars, autoLevel, onDone, onHome }: GameProps) {
   const [level, setLevel] = useState(startLevel)
   const [pos, setPos] = useState(1)
   const [dice, setDice] = useState<[number, number]>([5, 2])
@@ -91,8 +91,7 @@ export function NumbersGame({ startLevel, stars, autoLevel, timeUp, onDone, onHo
   const roll = () => {
     if (busy || quest) return
     if (won) {
-      if (timeUp) onHome()
-      else start(autoLevel && !last ? level + 1 : level)
+      start(autoLevel && !last ? level + 1 : level)
       return
     }
     const thrown: [number, number] = [rollDie(), rollDie()]
@@ -174,7 +173,7 @@ export function NumbersGame({ startLevel, stars, autoLevel, timeUp, onDone, onHo
       {two && <Die value={dice[1]} left={1050} />}
       <button type="button" onClick={roll} disabled={busy || !!quest}
         style={{ ...at(944, 592, 204, 92), borderRadius: 46, background: "#ffc93c", fontSize: 30, fontWeight: 700, opacity: busy || quest ? 0.6 : 1 }}>
-        {!won ? "Würfeln" : timeUp ? "Fertig" : autoLevel && !last ? "Weiter" : "Noch mal"}
+        {!won ? "Würfeln" : autoLevel && !last ? "Weiter" : "Noch mal"}
       </button>
       <button type="button" onClick={() => start(level)}
         style={{ ...at(944, 708, 204, 64), borderRadius: 32, background: "#1c5f86", color: "#fff", fontSize: 22, fontWeight: 700 }}>

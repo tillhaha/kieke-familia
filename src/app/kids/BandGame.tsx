@@ -42,7 +42,7 @@ function newTune(length: number): number[] {
 
 const NOBODY = BAND.map(() => false)
 
-export function BandGame({ startLevel, stars, autoLevel, timeUp, onDone, onHome }: GameProps) {
+export function BandGame({ startLevel, stars, autoLevel, onDone, onHome }: GameProps) {
   const [level, setLevel] = useState(startLevel)
   const [on, setOn] = useState(NOBODY)
   const [beat, setBeat] = useState(0)
@@ -134,8 +134,7 @@ export function BandGame({ startLevel, stars, autoLevel, timeUp, onDone, onHome 
     fanfare()
     say("super")
     await wait(1900)
-    if (timeUp && finished) onHome()
-    else if (finished && autoLevel && level < NAMES.length - 1) start(level + 1)
+    if (finished && autoLevel && level < NAMES.length - 1) start(level + 1)
     else void present(newTune(level + 1))
   }
 

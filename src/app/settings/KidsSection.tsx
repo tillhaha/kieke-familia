@@ -125,6 +125,7 @@ export function KidsSection() {
             </div>
             <div className={styles.fieldGroup}>
               <label className={styles.fieldLabel} htmlFor="kids-minutes">{tk.minutes}</label>
+              <span className={styles.fieldHint}>{tk.minutesHint}</span>
               <select id="kids-minutes" className={styles.fieldInput} value={form.minutesPerDay} disabled={!canEdit}
                 onChange={(e) => change({ minutesPerDay: Number(e.target.value) })}>
                 {KIDS_MINUTES.map((n) => <option key={n} value={n}>{n ? tk.minutesValue.replace("{n}", String(n)) : tk.unlimited}</option>)}

@@ -12,8 +12,9 @@ import { FoxGame } from "./FoxGame"
 import { Home } from "./Home"
 import { NumbersGame } from "./NumbersGame"
 import { PaintGame } from "./PaintGame"
+import { StoryGame } from "./StoryGame"
 import { PinDialog, sendPin } from "./PinDialog"
-import { hush, preload, say, unlock } from "./sound"
+import { announce, hush, preload, say, unlock } from "./sound"
 import styles from "./kids.module.css"
 import { INK, Stage, at, type GameProps } from "./ui"
 
@@ -22,11 +23,12 @@ const GAMES: Record<KidsGame, { component: React.ComponentType<GameProps>; intro
   paint: { component: PaintGame, intro: (l) => (l === 2 ? "paint-numbers" : "paint") },
   fox: { component: FoxGame, intro: (l) => (l >= 3 ? "fox-apple" : "fox") },
   band: { component: BandGame, intro: () => "band" },
+  story: { component: StoryGame, intro: () => "story-dress" },
 }
 /** How often play time is reported */
 const BEAT_S = 15
-/** After the time is over a round may be finished, but not for ever */
-const GRACE_MS = 3 * 60_000
+/** Katja says so this long before the time is over */
+const SOON_S = 120
 
 const setFlag = (on: boolean) => {
   try {
@@ -57,13 +59,14 @@ export default function KidsPage() {
 
   const ready = !!kids
   useEffect(() => {
-    if (ready) preload(["hello", "numbers", "paint", "fox", "band", "time-soon", "time-over"])
+    if (ready) preload(["hello", "numbers", "paint", "fox", "band", "story-dress", "time-soon", "time-over"])
   }, [ready])
 
   // ── Play time ──
   const secondsLeft = kids?.secondsLeft
   const timeUp = secondsLeft === 0
-  const counting = ready && !(timeUp && !game)
+  const soon = !timeUp && secondsLeft != null && secondsLeft <= SOON_S
+  const counting = ready && !timeUp
   const unsent = useRef(0)
   useEffect(() => {
     if (!counting) return
@@ -90,16 +93,18 @@ export default function KidsPage() {
   const goHome = useCallback(() => {
     hush()
     setGame(null)
-  }, [])
+    if (timeUp) announce("time-over")
+  }, [timeUp])
 
+  // The clock only talks, it never stops a game: 2 minutes before, at the end, and again
+  // each time the child comes back to the start screen after that
   const playing = game !== null
   useEffect(() => {
-    if (!timeUp) return
-    say(playing ? "time-soon" : "time-over")
-    if (!playing) return
-    const timer = setTimeout(goHome, GRACE_MS)
-    return () => clearTimeout(timer)
-  }, [timeUp, playing, goHome])
+    if (soon) announce("time-soon")
+  }, [soon])
+  useEffect(() => {
+    if (timeUp) announce("time-over")
+  }, [timeUp])
 
   // A device that stayed open overnight gets the new day's time when it wakes up
   useEffect(() => {
@@ -136,7 +141,7 @@ export default function KidsPage() {
   return (
     <div onPointerDownCapture={unlock} onContextMenu={(e) => e.preventDefault()}>
       {game && Game ? (
-        <Game startLevel={kids.games[game].level} stars={kids.games[game].stars} autoLevel={kids.autoLevel} timeUp={timeUp} onHome={goHome}
+        <Game startLevel={kids.games[game].level} stars={kids.games[game].stars} autoLevel={kids.autoLevel} onHome={goHome}
           onDone={(level) => {
             setKids((k) => k && { ...k, games: finishLevel(k.games, game, level, k.autoLevel) })
             fetch("/api/kids/progress", {
@@ -155,7 +160,7 @@ export default function KidsPage() {
             <p role="status" className={styles.toast} style={{
               ...at(340, 8, 500), padding: "10px 24px", borderRadius: 24, background: "#fff", color: INK,
               fontSize: 24, fontWeight: 700, textAlign: "center", boxShadow: "0 6px 0 rgba(43,26,61,.25)",
-            }}>Spiel noch fertig, dann ist Schluss.</p>
+            }}>Die Spielzeit ist um.</p>
           </Stage>
         </div>
       )}

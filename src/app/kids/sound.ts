@@ -6,6 +6,11 @@
 let ctx: AudioContext | null = null
 let current: AudioBufferSourceNode | null = null
 let wanted = 0
+let speaking = false
+/** Announcement that is due / whether one is playing / what a game wanted to say meanwhile */
+let notice: string | null = null
+let noticing = false
+let after: string[] = []
 const clips = new Map<string, Promise<AudioBuffer>>()
 
 export function unlock() {
@@ -38,6 +43,8 @@ export function preload(names: string[]) {
 
 export function hush() {
   wanted++
+  speaking = false
+  after = []
   try {
     current?.stop()
   } catch {}
@@ -47,11 +54,45 @@ export function hush() {
 /** Speaks clips one after the other; a newer call replaces them */
 export function say(...names: string[]) {
   hush()
-  speak(names, wanted)
+  if (notice && !noticing) playNotice()
+  if (noticing) after = names
+  else speak(names, wanted)
+}
+
+/** For the clock: waits for the sentence being spoken, and games can't talk over it */
+export function announce(name: string) {
+  notice = name
+  if (!speaking && !noticing) playNotice()
+}
+
+function playNotice() {
+  const name = notice
+  if (!name) return
+  notice = null
+  noticing = true
+  const done = () => {
+    noticing = false
+    if (notice) playNotice()
+    else if (after.length) say(...after)
+  }
+  load(name)
+    .then((buffer) => {
+      const audio = unlock()
+      const src = audio.createBufferSource()
+      src.buffer = buffer
+      src.connect(audio.destination)
+      src.onended = done
+      src.start()
+    })
+    .catch(done)
 }
 
 function speak([name, ...rest]: string[], mine: number) {
-  if (!name) return
+  speaking = !!name
+  if (!name) {
+    if (notice) playNotice()
+    return
+  }
   void load(name)
     .then((buffer) => {
       if (mine !== wanted || !ctx) return
@@ -61,7 +102,7 @@ function speak([name, ...rest]: string[], mine: number) {
       current.onended = () => mine === wanted && speak(rest, mine)
       current.start()
     })
-    .catch(() => {})
+    .catch(() => mine === wanted && speak(rest, mine))
 }
 
 export function note(freq: number, seconds = 0.25, type: OscillatorType = "triangle", volume = 0.18) {

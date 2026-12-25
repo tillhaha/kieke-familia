@@ -16,8 +16,6 @@ export type GameProps = {
   stars: number[]
   /** Finished levels lead to the next one (otherwise "again") */
   autoLevel: boolean
-  /** Today's play time is over: finish this round, then go home */
-  timeUp: boolean
   onDone: (level: number) => void
   onHome: () => void
 }

@@ -142,7 +142,7 @@ const allRight = (sheet: Sheet, fills: Fills) => sheet.areas.every((a) => !a.num
 
 type Picture = { id: string; updatedAt: string }
 
-export function PaintGame({ startLevel, stars, autoLevel, timeUp, onDone, onHome }: GameProps) {
+export function PaintGame({ startLevel, stars, autoLevel, onDone, onHome }: GameProps) {
   const [level, setLevel] = useState(startLevel)
   const [colour, setColour] = useState(6)
   const [tool, setTool] = useState<Tool>(startLevel === BY_NUMBERS ? "fill" : "brush")
@@ -233,8 +233,7 @@ export function PaintGame({ startLevel, stars, autoLevel, timeUp, onDone, onHome
     onDone(level)
     save()
     await wait(2200)
-    if (timeUp) onHome()
-    else newSheet(autoLevel ? Math.min(level + 1, SHEETS.length - 1) : level)
+    newSheet(autoLevel ? Math.min(level + 1, SHEETS.length - 1) : level)
   }
 
   // ── Painting ──

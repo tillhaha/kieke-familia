@@ -34,7 +34,7 @@ function ArrowIcon({ turn, size }: { turn: number; size: number }) {
 const ask = (b: FoxBoard) => (b.apple ? "Hol erst den Apfel!" : "Wie kommt der Fuchs nach Hause?")
 const flowers: [number, number, string][] = [[60, 800, "#ffc93c"], [650, 795, "#ffc93c"], [30, 760, "#f58fb4"], [672, 752, "#f58fb4"]]
 
-export function FoxGame({ startLevel, stars, autoLevel, timeUp, onDone, onHome }: GameProps) {
+export function FoxGame({ startLevel, stars, autoLevel, onDone, onHome }: GameProps) {
   const [level, setLevel] = useState(startLevel)
   const [board, setBoard] = useState(() => newFoxBoard(startLevel))
   const [program, setProgram] = useState<Arrow[]>([])
@@ -71,8 +71,7 @@ export function FoxGame({ startLevel, stars, autoLevel, timeUp, onDone, onHome }
 
   const go = async () => {
     if (state === "won") {
-      if (timeUp) onHome()
-      else start(autoLevel ? Math.min(level + 1, LEVELS.length - 1) : level)
+      start(autoLevel ? Math.min(level + 1, LEVELS.length - 1) : level)
       return
     }
     if (state === "walk" || !program.length) return
@@ -178,7 +177,7 @@ export function FoxGame({ startLevel, stars, autoLevel, timeUp, onDone, onHome }
         display: "flex", alignItems: "center", justifyContent: "center", gap: 14, opacity: state === "walk" ? 0.6 : 1,
       }}>
         <Icon size={36}><path d="M7 4l13 8-13 8z" fill="currentColor" /></Icon>
-        {state !== "won" ? "Los" : timeUp ? "Fertig" : "Weiter"}
+        {state !== "won" ? "Los" : "Weiter"}
       </button>
     </Stage>
   )

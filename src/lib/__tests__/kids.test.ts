@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { inKidsMode, isKidsPath } from "@/lib/kidsMode"
-import { finishLevel, playTime, readGames, resetGames } from "@/lib/kidsTypes"
+import { KIDS_GAMES, finishLevel, playTime, readGames, resetGames } from "@/lib/kidsTypes"
 import { FOX_SLOTS, newFoxBoard, runFox, solveFox, type FoxBoard } from "@/lib/kidsFox"
 import { withFamily } from "@/lib/api"
 
@@ -29,7 +29,7 @@ describe("games state", () => {
     const g = readGames({ numbers: { on: false, level: 99, stars: [3, 1, 1, 42, "x"] }, other: {} })
     expect(g.numbers).toEqual({ on: false, level: 0, stars: [1, 3] })
     expect(g.fox).toEqual({ on: true, level: 0, stars: [] })
-    expect(Object.keys(g)).toHaveLength(4)
+    expect(Object.keys(g)).toEqual([...KIDS_GAMES])
     expect(readGames(null).band.on).toBe(true)
   })
 

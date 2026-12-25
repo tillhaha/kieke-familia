@@ -228,6 +228,50 @@
   transition: transform 0.42s ease-in-out;
 }
 
+.glide {
+  transition: left 0.45s ease-in-out, top 0.45s ease-in-out;
+}
+
+.pop {
+  animation: pop 0.45s ease-out;
+}
+
+@keyframes pop {
+  from {
+    transform: scale(0.3);
+  }
+  70% {
+    transform: scale(1.08);
+  }
+}
+
+.party {
+  animation: party 0.84s ease-in-out infinite;
+}
+
+@keyframes party {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-4deg);
+  }
+  50% {
+    transform: translateY(-22px) rotate(4deg);
+  }
+}
+
+.swing {
+  animation: swing 0.7s ease-in-out infinite alternate;
+}
+
+@keyframes swing {
+  from {
+    transform: rotate(-24deg);
+  }
+  to {
+    transform: rotate(24deg);
+  }
+}
+
 .dance {
   display: block;
   margin-top: 70px;
@@ -237,8 +281,15 @@
 @media (prefers-reduced-motion: reduce) {
   .hop,
   .walk,
+  .glide,
   .dance {
     transition: none;
+  }
+
+  .pop,
+  .party,
+  .swing {
+    animation: none;
   }
 }
 

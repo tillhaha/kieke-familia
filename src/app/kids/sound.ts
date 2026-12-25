@@ -44,16 +44,21 @@ export function hush() {
   current = null
 }
 
-/** Speaks a clip; a newer one replaces it */
-export function say(name: string) {
+/** Speaks clips one after the other; a newer call replaces them */
+export function say(...names: string[]) {
   hush()
-  const mine = wanted
+  speak(names, wanted)
+}
+
+function speak([name, ...rest]: string[], mine: number) {
+  if (!name) return
   void load(name)
     .then((buffer) => {
       if (mine !== wanted || !ctx) return
       current = ctx.createBufferSource()
       current.buffer = buffer
       current.connect(ctx.destination)
+      current.onended = () => mine === wanted && speak(rest, mine)
       current.start()
     })
     .catch(() => {})
@@ -77,34 +82,42 @@ export function fanfare() {
   ;[523, 659, 784, 1047].forEach((f, i) => setTimeout(() => note(f, 0.4), i * 130))
 }
 
-export function kick() {
+/** A short burst of filtered noise */
+function noise(filterType: BiquadFilterType, frequency: number, seconds: number, volume: number) {
   const audio = unlock()
   const t = audio.currentTime
-  const osc = audio.createOscillator()
-  const gain = audio.createGain()
-  osc.frequency.setValueAtTime(150, t)
-  osc.frequency.exponentialRampToValueAtTime(45, t + 0.15)
-  gain.gain.setValueAtTime(0.5, t)
-  gain.gain.exponentialRampToValueAtTime(0.001, t + 0.2)
-  osc.connect(gain).connect(audio.destination)
-  osc.start(t)
-  osc.stop(t + 0.2)
-}
-
-export function rattle() {
-  const audio = unlock()
-  const t = audio.currentTime
-  const buffer = audio.createBuffer(1, Math.round(audio.sampleRate * 0.08), audio.sampleRate)
+  const buffer = audio.createBuffer(1, Math.round(audio.sampleRate * seconds), audio.sampleRate)
   const data = buffer.getChannelData(0)
   for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1
   const src = audio.createBufferSource()
   const filter = audio.createBiquadFilter()
   const gain = audio.createGain()
   src.buffer = buffer
-  filter.type = "highpass"
-  filter.frequency.value = 5000
-  gain.gain.setValueAtTime(0.16, t)
-  gain.gain.exponentialRampToValueAtTime(0.001, t + 0.08)
+  filter.type = filterType
+  filter.frequency.value = frequency
+  gain.gain.setValueAtTime(volume, t)
+  gain.gain.exponentialRampToValueAtTime(0.001, t + seconds)
   src.connect(filter).connect(gain).connect(audio.destination)
   src.start(t)
+}
+
+/** Tuned like a hand drum: tablet speakers can't play a real, deep bass drum */
+export function kick() {
+  const audio = unlock()
+  const t = audio.currentTime
+  const osc = audio.createOscillator()
+  const gain = audio.createGain()
+  osc.type = "triangle"
+  osc.frequency.setValueAtTime(420, t)
+  osc.frequency.exponentialRampToValueAtTime(170, t + 0.09)
+  gain.gain.setValueAtTime(0.7, t)
+  gain.gain.exponentialRampToValueAtTime(0.001, t + 0.24)
+  osc.connect(gain).connect(audio.destination)
+  osc.start(t)
+  osc.stop(t + 0.24)
+  noise("bandpass", 1400, 0.04, 0.5) // the hit itself
+}
+
+export function rattle() {
+  noise("highpass", 5000, 0.08, 0.16)
 }

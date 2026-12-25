@@ -1,5 +1,6 @@
 // src/app/kids/NumbersGame.tsx
-// Dice path up to 10/20/30/40/50: roll, the baby seal hops on and every number is said aloud.
+// Dice path up to 10/20/30/40/50: roll, work out and tap the field you land on, then the baby
+// seal hops there while the steps are counted aloud.
 // From 30 on there are two dice (adding), rows of ten each have their own colour.
 "use client"
 
@@ -50,8 +51,15 @@ function Die({ value, left }: { value: number; left: number }) {
 }
 
 const rollDie = () => 1 + Math.floor(Math.random() * 6)
-/** Long enough to hear the number before the next hop */
-const hopTime = (n: number) => (n <= 12 ? 800 : n <= 20 ? 950 : 1200)
+/** One counted step ("eins" … "zwölf") */
+const HOP_MS = 850
+/** Said before the number of the field that was tapped correctly */
+const RIGHT = "numbers-right"
+/** After this many wrong taps the right field is marked */
+const HELP_AFTER = 2
+
+/** Waiting for the child to tap the field the throw leads to */
+type Quest = { field: number; steps: number; misses: number }
 
 export function NumbersGame({ startLevel, stars, autoLevel, timeUp, onDone, onHome }: GameProps) {
   const [level, setLevel] = useState(startLevel)
@@ -59,6 +67,7 @@ export function NumbersGame({ startLevel, stars, autoLevel, timeUp, onDone, onHo
   const [dice, setDice] = useState<[number, number]>([5, 2])
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState("Würfel einmal!")
+  const [quest, setQuest] = useState<Quest | null>(null)
   const run = useRun()
   const { goal, big, w, h, seal, cells, sealAt } = board(level)
   const two = level >= 2
@@ -66,20 +75,21 @@ export function NumbersGame({ startLevel, stars, autoLevel, timeUp, onDone, onHo
   const last = level === GOALS.length - 1
 
   useEffect(() => {
-    preload(["numbers-done", "numbers-again", ...Array.from({ length: goal }, (_, i) => `n${i + 1}`)])
+    preload(["numbers-done", "fox-retry", RIGHT, ...Array.from({ length: goal }, (_, i) => `n${i + 1}`)])
   }, [goal])
 
   const start = (next: number) => {
     run.stop()
     setLevel(next)
     setPos(1)
+    setQuest(null)
     setBusy(false)
     setMessage("Würfel einmal!")
     say(next >= 2 ? "numbers-two" : "numbers")
   }
 
-  const roll = async () => {
-    if (busy) return
+  const roll = () => {
+    if (busy || quest) return
     if (won) {
       if (timeUp) onHome()
       else start(autoLevel && !last ? level + 1 : level)
@@ -87,18 +97,38 @@ export function NumbersGame({ startLevel, stars, autoLevel, timeUp, onDone, onHo
     }
     const thrown: [number, number] = [rollDie(), rollDie()]
     const steps = two ? thrown[0] + thrown[1] : thrown[0]
-    const wait = run.start()
     note(300, 0.08)
     setDice(thrown)
+    // A throw past the end leads to the last field
+    setQuest({ field: Math.min(pos + steps, goal), steps, misses: 0 })
+    const sum = two ? `${thrown[0]} und ${thrown[1]} sind ${steps}. ` : ""
+    setMessage(sum + (pos + steps > goal ? "Ab ins Ziel!" : "Wo landest du?"))
+    say(`n${steps}`)
+  }
+
+  const tap = async (field: number) => {
+    if (!quest || busy) return
+    if (field !== quest.field) {
+      note(170, 0.2)
+      setQuest({ ...quest, misses: quest.misses + 1 })
+      setMessage("Fast! Probier es noch mal.")
+      say("fox-retry")
+      return
+    }
+    const wait = run.start()
+    setQuest(null)
     setBusy(true)
-    setMessage(two ? `${thrown[0]} und ${thrown[1]} sind ${steps}` : "Zähl mit!")
-    await wait(two ? 1500 : 800)
+    setMessage(`Richtig, die ${field}!`)
+    note(784, 0.2)
+    say(RIGHT, `n${field}`)
+    await wait(field <= 20 ? 2700 : 3000)
     let n = pos
-    for (let i = 0; i < steps && n < goal; i++) {
+    for (let i = 1; n < field; i++) {
       n++
       setPos(n)
-      say(`n${n}`)
-      await wait(hopTime(n))
+      setMessage(`Zähl mit: ${i}`)
+      say(`n${i}`)
+      await wait(HOP_MS)
     }
     setBusy(false)
     if (n >= goal) {
@@ -124,25 +154,26 @@ export function NumbersGame({ startLevel, stars, autoLevel, timeUp, onDone, onHo
         style={at(36, 24)} on={["#1c5f86", "#fff"]} off={["#d7f2ff", INK]} />
 
       {cells.map((c, i) => (
-        <div key={i} style={{
+        <button key={i} type="button" aria-label={`Feld ${i + 1}`} onClick={() => tap(i + 1)} style={{
           ...at(c.x - w / 2, c.y - h / 2, w, h), borderRadius: "48% 52% 46% 54% / 55% 50% 50% 45%",
           background: TENS[Math.floor(i / 10)], boxShadow: "0 9px 0 #2c86b0", display: "flex", alignItems: "center",
           justifyContent: "center", fontSize: big ? 40 : 30, lineHeight: 1, fontWeight: 700,
-        }}>{i + 1}</div>
+          ...(quest && quest.misses >= HELP_AFTER && quest.field === i + 1 && { boxShadow: "0 0 0 8px #ffc93c, 0 9px 0 8px #2c86b0" }),
+        }}>{i + 1}</button>
       ))}
-      <div style={{ ...at(0, 0), transform: sealAt(goal) }}><Animal kind="seal" wears="bow" width={seal} /></div>
-      <div className={styles.hop} style={{ ...at(0, 0), transform: sealAt(pos) }}><Animal kind="seal" width={seal} /></div>
+      <div style={{ ...at(0, 0), transform: sealAt(goal), pointerEvents: "none" }}><Animal kind="seal" wears="bow" width={seal} /></div>
+      <div className={styles.hop} style={{ ...at(0, 0), transform: sealAt(pos), pointerEvents: "none" }}><Animal kind="seal" width={seal} /></div>
 
       <div style={{ ...at(944, 28, 204), display: "flex", justifyContent: "space-between" }}>
         <HomeButton onClick={onHome} />
-        <SpeakButton onClick={() => say(two ? "numbers-two" : "numbers")} />
+        <SpeakButton onClick={() => say(quest ? `n${quest.steps}` : two ? "numbers-two" : "numbers")} />
       </div>
       <div style={{ ...at(944, 160, 204), textAlign: "center", fontSize: 140, lineHeight: 1.1, fontWeight: 700, color: "#1c5f86" }}>{pos}</div>
       <p aria-live="polite" style={{ ...at(944, 340, 204), textAlign: "center", fontSize: 26, lineHeight: 1.3 }}>{message}</p>
       <Die value={dice[0]} left={two ? 944 : 997} />
       {two && <Die value={dice[1]} left={1050} />}
-      <button type="button" onClick={roll} disabled={busy}
-        style={{ ...at(944, 592, 204, 92), borderRadius: 46, background: "#ffc93c", fontSize: 30, fontWeight: 700, opacity: busy ? 0.6 : 1 }}>
+      <button type="button" onClick={roll} disabled={busy || !!quest}
+        style={{ ...at(944, 592, 204, 92), borderRadius: 46, background: "#ffc93c", fontSize: 30, fontWeight: 700, opacity: busy || quest ? 0.6 : 1 }}>
         {!won ? "Würfeln" : timeUp ? "Fertig" : autoLevel && !last ? "Weiter" : "Noch mal"}
       </button>
       <button type="button" onClick={() => start(level)}

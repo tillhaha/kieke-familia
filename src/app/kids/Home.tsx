@@ -7,14 +7,17 @@ import type { CSSProperties } from "react"
 import { KIDS_GAMES, type KidsAnimal, type KidsGame, type KidsState } from "@/lib/kidsTypes"
 import { Animal } from "./Animals"
 import { say } from "./sound"
+import { Princess } from "./StoryFigures"
+import { Castle } from "./StoryScenes"
 import styles from "./kids.module.css"
 import { Icon, INK, RoundButton, STAR_PATH, Scene, SpeakButton, Stage, Tree, at } from "./ui"
 
-const PLACES: Record<KidsGame, { label: string; kind: KidsAnimal; wears?: "crown" | "bow"; color: string; x: number; y: number }> = {
+const PLACES: Record<KidsGame, { label: string; kind: KidsAnimal | "princess"; wears?: "crown" | "bow"; color: string; x: number; y: number }> = {
   numbers: { label: "1 2 3", kind: "seal", color: "#1c5f86", x: 115, y: 268 },
   fox: { label: "Wald", kind: "fox", color: "#17654b", x: 745, y: 262 },
   paint: { label: "Malen", kind: "bunny", wears: "crown", color: "#a3315f", x: 132, y: 510 },
   band: { label: "Musik", kind: "kitten", wears: "bow", color: "#3b1859", x: 750, y: 510 },
+  story: { label: "Mila", kind: "princess", color: "#8a2450", x: 440, y: 440 },
 }
 
 const CLOUD = "M0 40a26 26 0 0 1 8-51 40 40 0 0 1 74-8 30 30 0 0 1 46 26 18 18 0 0 1-2 33z"
@@ -68,7 +71,7 @@ export function Home({ kids, onOpen, onLock }: { kids: KidsState; onOpen: (game:
         <path d="M0 640q320-70 620 0t560-20v200H0z" fill={near} />
         <ellipse cx="265" cy="462" rx="225" ry="78" fill="#d7f2ff" />
         <ellipse cx="265" cy="470" rx="206" ry="64" fill="#4db4dd" />
-        <Tree x={700} y={430} scale={1.1} />
+        {kids.games.story.on && <Castle x={590} y={640} />}
         <Tree x={1100} y={440} scale={1.25} />
         <Tree x={1010} y={410} scale={0.8} />
         <path d="M112 770q0-150 170-150t170 150z" fill="#f7a93b" />
@@ -95,7 +98,7 @@ export function Home({ kids, onOpen, onLock }: { kids: KidsState; onOpen: (game:
         const stars = kids.games[g].stars.length
         return (
           <button key={g} type="button" onClick={() => onOpen(g)} className={styles.place} style={{ left: p.x, top: p.y }}>
-            <Animal kind={p.kind} wears={p.wears} width={180} />
+            {p.kind === "princess" ? <Princess dress="pink" width={130} /> : <Animal kind={p.kind} wears={p.wears} width={180} />}
             <span className={styles.placeLabel} style={{ background: p.color }}>
               {p.label}
               {stars > 0 && (

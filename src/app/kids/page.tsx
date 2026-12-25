@@ -12,6 +12,7 @@ import { FoxGame } from "./FoxGame"
 import { Home } from "./Home"
 import { NumbersGame } from "./NumbersGame"
 import { PaintGame } from "./PaintGame"
+import { StoryGame } from "./StoryGame"
 import { PinDialog, sendPin } from "./PinDialog"
 import { announce, hush, preload, say, unlock } from "./sound"
 import styles from "./kids.module.css"
@@ -22,6 +23,7 @@ const GAMES: Record<KidsGame, { component: React.ComponentType<GameProps>; intro
   paint: { component: PaintGame, intro: (l) => (l === 2 ? "paint-numbers" : "paint") },
   fox: { component: FoxGame, intro: (l) => (l >= 3 ? "fox-apple" : "fox") },
   band: { component: BandGame, intro: () => "band" },
+  story: { component: StoryGame, intro: () => "story-dress" },
 }
 /** How often play time is reported */
 const BEAT_S = 15
@@ -57,7 +59,7 @@ export default function KidsPage() {
 
   const ready = !!kids
   useEffect(() => {
-    if (ready) preload(["hello", "numbers", "paint", "fox", "band", "time-soon", "time-over"])
+    if (ready) preload(["hello", "numbers", "paint", "fox", "band", "story-dress", "time-soon", "time-over"])
   }, [ready])
 
   // ── Play time ──

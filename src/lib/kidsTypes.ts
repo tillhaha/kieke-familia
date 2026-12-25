@@ -1,11 +1,11 @@
 // src/lib/kidsTypes.ts
 // Kids area: games, levels and play time. Pure helpers shared by server and browser.
 
-export const KIDS_GAMES = ["numbers", "paint", "fox", "band"] as const
+export const KIDS_GAMES = ["numbers", "paint", "fox", "band", "story"] as const
 export type KidsGame = (typeof KIDS_GAMES)[number]
 
 /** Number of levels per game; levels are 0-based everywhere in code */
-export const KIDS_LEVELS: Record<KidsGame, number> = { numbers: 5, paint: 3, fox: 5, band: 4 }
+export const KIDS_LEVELS: Record<KidsGame, number> = { numbers: 5, paint: 3, fox: 5, band: 4, story: 1 }
 
 export const KIDS_ANIMALS = ["bunny", "fox", "seal", "kitten", "fawn", "chick"] as const
 export type KidsAnimal = (typeof KIDS_ANIMALS)[number]

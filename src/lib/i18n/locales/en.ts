@@ -33,7 +33,7 @@ export const en = {
     gameNames: { numbers: "Rolling dice", paint: "Painting", fox: "Fox in the forest", band: "Music", story: "Princess Mila", sand: "Writing numbers", sky: "Letters" },
     levelNames: {
       numbers: ["up to 10", "up to 20", "up to 30", "up to 40", "up to 50"],
-      paint: ["Large areas", "Princess", "Paint by numbers"],
+      paint: ["Chick", "Bunny princess", "Bunny princess by numbers", "Kitten", "Unicorn", "Mermaid", "Pop star", "Dragon Funki", "Butterfly", "Seal", "Princess Mila", "Butterfly by numbers"],
       fox: ["1 – short path", "2 – with a turn", "3 – detour", "4 – with apple", "5 – long path"],
       band: ["Free play", "2 notes", "3 notes", "4 notes"],
       story: ["1 – Where is Mimi?", "2 – The star crown", "3 – The rainbow unicorn", "4 – The mermaid"],

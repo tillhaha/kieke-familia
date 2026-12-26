@@ -5,7 +5,7 @@ export const KIDS_GAMES = ["numbers", "paint", "fox", "band", "story", "sand", "
 export type KidsGame = (typeof KIDS_GAMES)[number]
 
 /** Number of levels per game; levels are 0-based everywhere in code */
-export const KIDS_LEVELS: Record<KidsGame, number> = { numbers: 5, paint: 3, fox: 5, band: 4, story: 4, sand: 3, sky: 2 }
+export const KIDS_LEVELS: Record<KidsGame, number> = { numbers: 5, paint: 12, fox: 5, band: 4, story: 4, sand: 3, sky: 2 }
 
 /** localStorage: letters already written on the A–Z board of "sky" (per device) */
 export const KIDS_LETTERS_KEY = "kieke-kids-letters"

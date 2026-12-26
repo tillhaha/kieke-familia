@@ -37,6 +37,12 @@ function load(name: string): Promise<AudioBuffer> {
   return clip
 }
 
+/** How long a clip takes, in seconds (1 if it can't be loaded in time) */
+export function clipLength(name: string): Promise<number> {
+  const late = new Promise<number>((go) => setTimeout(() => go(1), 1000))
+  return Promise.race([load(name).then((b) => b.duration, () => 1), late])
+}
+
 export function preload(names: string[]) {
   names.forEach((n) => void load(n).catch(() => {}))
 }

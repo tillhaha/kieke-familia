@@ -12,6 +12,7 @@ import { FoxGame } from "./FoxGame"
 import { Home } from "./Home"
 import { NumbersGame } from "./NumbersGame"
 import { PaintGame } from "./PaintGame"
+import { SHEETS } from "./paintSheets"
 import { SAND_NUMBERS, SandGame } from "./SandGame"
 import { SkyGame, skyIntro } from "./SkyGame"
 import { StoryGame } from "./StoryGame"
@@ -24,7 +25,7 @@ import { gamesIn, type World } from "./worlds"
 
 const GAMES: Record<KidsGame, { component: React.ComponentType<GameProps>; intro: (level: number, childName: string) => string[] }> = {
   numbers: { component: NumbersGame, intro: (l) => [l >= 2 ? "numbers-two" : "numbers"] },
-  paint: { component: PaintGame, intro: (l) => [l === 2 ? "paint-numbers" : "paint"] },
+  paint: { component: PaintGame, intro: (l) => [SHEETS[l].byNumbers ? "paint-numbers" : "paint"] },
   fox: { component: FoxGame, intro: (l) => [l >= 3 ? "fox-apple" : "fox"] },
   band: { component: BandGame, intro: () => ["band"] },
   story: { component: StoryGame, intro: () => ["story-which"] },

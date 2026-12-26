@@ -112,15 +112,6 @@ const Rose = ({ x, y, fill }: { x: number; y: number; fill: string }) => (
   </g>
 )
 
-const Window = ({ x, y, scale = 1 }: { x: number; y: number; scale?: number }) => (
-  <g transform={`translate(${x} ${y}) scale(${scale})`}>
-    <path d="M-46 130V0a46 46 0 0 1 92 0v130z" fill="#fff" />
-    <path d="M-36 120V0a36 36 0 0 1 72 0v120z" fill="#9fdcf3" />
-    <path d="M-36 84q36-22 72 0v36h-72z" fill="#8fd19a" />
-    <path d="M0-36v156M-36 40h72" stroke="#fff" strokeWidth="7" />
-  </g>
-)
-
 export function Castle({ x, y }: { x: number; y: number }) {
   return (
     <g transform={`translate(${x} ${y})`}>
@@ -144,7 +135,6 @@ export function DressingRoom() {
       <path d="M0 0h1180v820H0z" fill="#f7dcec" />
       <path d="M0 640h1180v180H0z" fill="#c98aa9" />
       <path d="M0 640h1180v14H0z" fill="#b57295" />
-      <Window x={300} y={210} /><Window x={590} y={190} scale={1.15} /><Window x={880} y={210} />
       <path d="M0 0h150q10 260-90 640H0zM1180 0h-150q-10 260 90 640h60z" fill="#a3315f" />
       <path d="M0 0h90q10 260-60 640H0zM1180 0h-90q-10 260 60 640h30z" fill="#8a2450" />
       <path d="M72 400q40 14 52-14l-8 34q-24 14-54 6zM1108 400q-40 14-52-14l8 34q24 14 54 6z" fill="#ffc93c" />

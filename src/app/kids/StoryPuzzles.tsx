@@ -1,16 +1,16 @@
 // src/app/kids/StoryPuzzles.tsx
-// The puzzles of the princess adventure. A wrong answer only wobbles; after two of them the
-// right one glows. Each puzzle is mixed anew every time.
+// The puzzles of the first story "Wo ist Mimi?". Each one is mixed anew every time.
 "use client"
 
-import { useState, type CSSProperties, type MouseEvent } from "react"
+import { useState, type MouseEvent } from "react"
 import { Animal } from "./Animals"
-import { note } from "./sound"
+import { note, say } from "./sound"
 import styles from "./kids.module.css"
 import { Princess, type Dress } from "./StoryFigures"
 import {
   Berry, Bow, ChefHat, Counter, GEMS, Garden, GemStone, Kitchen, Milk, PRINT_NAMES, Tower, TowerDoor, TowerRoom, Track, type Gem, type Print,
 } from "./StoryScenes"
+import { GLOW, right, shuffled, useMisses } from "./StoryParts"
 import { INK, at, useRun } from "./ui"
 
 export type Item = "bow" | "milk"
@@ -18,43 +18,15 @@ export type PuzzleProps = {
   dress: Dress
   /** What Mila has found on the way she chose */
   item: Item
-  /** Says clips; the speaker button repeats them */
-  tell: (...clips: string[]) => void
   onSolved: () => void
 }
 
-const HELP_AFTER = 2
-const GLOW: CSSProperties = { boxShadow: "0 0 0 10px #ffc93c, 0 0 40px 14px #ffc93c" }
-
-export function shuffled<T>(list: readonly T[]): T[] {
-  const mixed = [...list]
-  for (let i = mixed.length - 1; i > 0; i--) {
-    const k = Math.floor(Math.random() * (i + 1))
-    ;[mixed[i], mixed[k]] = [mixed[k], mixed[i]]
-  }
-  return mixed
-}
-
-/** Counts wrong answers and wobbles what was tapped */
-function useMisses(tell: PuzzleProps["tell"]) {
-  const [misses, setMisses] = useState(0)
-  const miss = (e: MouseEvent<HTMLElement>, ...clips: string[]) => {
-    e.currentTarget.animate(["0", "-14px", "14px", "-9px", "9px", "0"].map((x) => ({ translate: x })), 420)
-    note(220, 0.16)
-    setMisses((n) => n + 1)
-    tell("story-again", ...clips)
-  }
-  return { help: misses >= HELP_AFTER, miss }
-}
-
-const right = () => [660, 880].forEach((f, i) => setTimeout(() => note(f, 0.3), i * 110))
-
 // ── Garden: whose track is it? ──
 
-export function Tracks({ dress, tell, onSolved }: PuzzleProps) {
+export function Tracks({ dress, onSolved }: PuzzleProps) {
   const [prints] = useState(() => shuffled<Print>(["cat", "bird", "hoof"]))
   const [found, setFound] = useState(false)
-  const { help, miss } = useMisses(tell)
+  const { help, miss } = useMisses()
   const run = useRun()
   const pick = async (e: MouseEvent<HTMLElement>, kind: Print) => {
     if (found) return
@@ -84,16 +56,16 @@ export function Tracks({ dress, tell, onSolved }: PuzzleProps) {
 
 const BASKET = 6
 
-export function Berries({ dress, count, tell, onSolved }: PuzzleProps & { count: number }) {
+export function Berries({ dress, count, onSolved }: PuzzleProps & { count: number }) {
   const [plate, setPlate] = useState(0)
   const [done, setDone] = useState(false)
-  const { help, miss } = useMisses(tell)
+  const { help, miss } = useMisses()
   const run = useRun()
   const put = (n: number) => {
     if (done) return
     setPlate(n)
     note(420 + n * 60, 0.12)
-    if (n > plate) tell(`n${n}`)
+    if (n > plate) say(`n${n}`)
   }
   const check = async (e: MouseEvent<HTMLElement>) => {
     if (done) return
@@ -142,7 +114,7 @@ export function Berries({ dress, count, tell, onSolved }: PuzzleProps & { count:
 
 // ── Tower door: which stone comes next? ──
 
-export function Door({ dress, tell, onSolved }: PuzzleProps) {
+export function Door({ dress, onSolved }: PuzzleProps) {
   const [[a, b]] = useState(() => {
     // One round and one diamond, so it doesn't depend on seeing the colours
     const [round, diamond] = [shuffled(GEMS.filter((g) => g.shape === "round"))[0], shuffled(GEMS.filter((g) => g.shape === "diamond"))[0]]
@@ -150,7 +122,7 @@ export function Door({ dress, tell, onSolved }: PuzzleProps) {
   })
   const [choices] = useState(() => shuffled([a, b]))
   const [open, setOpen] = useState(false)
-  const { help, miss } = useMisses(tell)
+  const { help, miss } = useMisses()
   const run = useRun()
   const pick = async (e: MouseEvent<HTMLElement>, gem: Gem) => {
     if (open) return
@@ -159,7 +131,7 @@ export function Door({ dress, tell, onSolved }: PuzzleProps) {
     setOpen(true)
     right()
     await wait(500)
-    tell("story-open")
+    say("story-open")
     await wait(2500)
     onSolved()
   }
@@ -192,7 +164,7 @@ const KITTEN = 150
 /** Where Mimi's feet can be: shelf, the boxes from high to low, the floor next to Mila */
 const STEPS: [number, number][] = [[960, 330], [930, FLOOR - 190], [770, FLOOR - 130], [665, FLOOR - 80], [520, FLOOR + 20], [330, FLOOR + 40]]
 
-export function Stairs({ dress, item, tell, onSolved }: PuzzleProps) {
+export function Stairs({ dress, item, onSolved }: PuzzleProps) {
   const [order] = useState(() => {
     // Lying in the right order already would give it away
     let mixed = shuffled([0, 1, 2])
@@ -201,7 +173,7 @@ export function Stairs({ dress, item, tell, onSolved }: PuzzleProps) {
   })
   const [placed, setPlaced] = useState(0)
   const [step, setStep] = useState(0)
-  const { help, miss } = useMisses(tell)
+  const { help, miss } = useMisses()
   const run = useRun()
 
   const put = async (e: MouseEvent<HTMLElement>, box: number) => {
@@ -212,7 +184,7 @@ export function Stairs({ dress, item, tell, onSolved }: PuzzleProps) {
     if (placed + 1 < BOXES.length) return
     const wait = run.start()
     await wait(900)
-    tell(item === "bow" ? "story-play" : "story-drink")
+    say(item === "bow" ? "story-play" : "story-drink")
     for (let s = 1; s < STEPS.length; s++) {
       note(500 + s * 70, 0.12)
       setStep(s)

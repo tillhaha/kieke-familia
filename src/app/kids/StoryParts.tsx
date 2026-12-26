@@ -1,0 +1,168 @@
+// src/app/kids/StoryParts.tsx
+// What all princess stories share: the flow from place to place, choice cards, the frame with
+// title and buttons, help after wrong answers and the "tap them all" endings.
+"use client"
+
+import { useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from "react"
+import { fanfare, hush, note, say } from "./sound"
+import type { Dress } from "./StoryFigures"
+import { Cake, cardShadow } from "./StoryScenes"
+import styles from "./kids.module.css"
+import { HomeButton, STAR_PATH, SpeakButton, Stage, at, useRun } from "./ui"
+
+export type StoryProps = {
+  dress: Dress
+  onDone: () => void
+  onHome: () => void
+  onAgain: () => void
+  /** Leads to the next story; missing on the last one */
+  onNext?: () => void
+}
+
+/** Title, its colour and the colour around the stage */
+export type Look = [string, string, string]
+
+export const GLOW: CSSProperties = { boxShadow: "0 0 0 10px #ffc93c, 0 0 40px 14px #ffc93c" }
+const HELP_AFTER = 2
+const SCALE = [523, 587, 659, 698, 784, 880, 988, 1047]
+
+export function shuffled<T>(list: readonly T[]): T[] {
+  const mixed = [...list]
+  for (let i = mixed.length - 1; i > 0; i--) {
+    const k = Math.floor(Math.random() * (i + 1))
+    ;[mixed[i], mixed[k]] = [mixed[k], mixed[i]]
+  }
+  return mixed
+}
+
+export const right = () => [660, 880].forEach((f, i) => setTimeout(() => note(f, 0.3), i * 110))
+
+/** Wrong answers only wobble; after two of them `help` shows the right one until `clear` */
+export function useMisses() {
+  const [misses, setMisses] = useState(0)
+  const miss = (e: MouseEvent<HTMLElement>, ...clips: string[]) => {
+    e.currentTarget.animate(["0", "-14px", "14px", "-9px", "9px", "0"].map((x) => ({ translate: x })), 420)
+    note(220, 0.16)
+    setMisses((n) => n + 1)
+    say("story-again", ...clips)
+  }
+  return { help: misses >= HELP_AFTER, miss, clear: () => setMisses(0) }
+}
+
+/** Where the story is. The speaker button repeats what was said on arriving there. */
+export function useStory<P extends string>(first: P, ...firstClips: string[]) {
+  const [place, setPlace] = useState<P>(first)
+  const [finished, setFinished] = useState(false)
+  const line = useRef(firstClips)
+  const run = useRun()
+  const go = (next: P, ...clips: string[]) => {
+    line.current = clips
+    setPlace(next)
+    say(...clips)
+  }
+  return {
+    place, finished, run, go,
+    repeat: () => say(...line.current),
+    /** Shows a place for a moment, then goes on */
+    pass: async (over: P, ms: number, clips: string[], next: P, ...nextClips: string[]) => {
+      const wait = run.start()
+      go(over, ...clips)
+      await wait(ms)
+      go(next, ...nextClips)
+    },
+    finish: async (clip: string, onDone: () => void) => {
+      const wait = run.start()
+      setFinished(true)
+      onDone()
+      await wait(700)
+      fanfare()
+      line.current = [clip]
+      say(clip)
+    },
+  }
+}
+
+export function StoryFrame({ look: [title, color, backdrop], endTitle, story, children, onHome, onAgain, onNext }: Pick<StoryProps, "onHome" | "onAgain" | "onNext"> & {
+  look: Look
+  endTitle: string
+  story: { finished: boolean; repeat: () => void }
+  children: ReactNode
+}) {
+  const main: CSSProperties = { height: 84, padding: "0 34px", borderRadius: 42, background: "#ffc93c", fontSize: 32, fontWeight: 700, whiteSpace: "nowrap" }
+  return (
+    <Stage background="#f7dcec" backdrop={backdrop}>
+      {children}
+      <h1 aria-live="polite" style={{ ...at(140, 34, 900), textAlign: "center", fontSize: 44, lineHeight: 1.2, color, pointerEvents: "none" }}>
+        {story.finished ? endTitle : title}
+      </h1>
+      <HomeButton onClick={() => { hush(); onHome() }} style={at(32, 20)} />
+      <SpeakButton onClick={story.repeat} style={at(1064, 20)} />
+      {story.finished && (
+        <div style={{ ...at(140, 104, 900), display: "flex", justifyContent: "center", pointerEvents: "none" }}>
+          <div className={styles.pop} style={{ padding: "10px 12px 10px 26px", borderRadius: 52, background: "#fff", display: "flex", alignItems: "center", gap: 18, boxShadow: cardShadow, pointerEvents: "auto" }}>
+            <svg width="80" height="80" viewBox="0 0 24 24" role="img" aria-label="Stern"><path d={STAR_PATH} fill="#ffc93c" stroke="#f0b026" strokeWidth=".6" strokeLinejoin="round" /></svg>
+            <button type="button" onClick={onAgain} style={onNext ? { ...main, background: "#efe0f5" } : main}>Noch mal spielen</button>
+            {onNext && <button type="button" onClick={onNext} style={main}>Nächste Geschichte</button>}
+          </div>
+        </div>
+      )}
+    </Stage>
+  )
+}
+
+export type Option<T extends string> = { id: T; label: string; clip: string; color: string; picture: ReactNode; art?: ReactNode }
+
+/** Two big pictures: the first tap says what it is, the second goes there */
+export function Choice<T extends string>({ options, onPick }: { options: Option<T>[]; onPick: (id: T) => void }) {
+  const [chosen, setChosen] = useState<T | null>(null)
+  return options.map(({ id, label, clip, color, picture, art }, i) => (
+    <button key={id} type="button" aria-label={label} aria-pressed={chosen === id}
+      onClick={() => {
+        if (chosen === id) return onPick(id)
+        setChosen(id)
+        say(clip)
+      }}
+      style={{
+        ...at(70 + i * 640, 150, 400, 430), borderRadius: 44, overflow: "hidden",
+        boxShadow: chosen === id ? "0 0 0 12px #ffc93c, 0 0 40px 16px #ffc93c" : `0 0 0 9px #fff, ${cardShadow}`,
+      }}>
+      <svg width="400" height="430" viewBox="0 0 400 430" aria-hidden="true" style={at(0, 0)}>{picture}</svg>
+      {art}
+      <span style={{ ...at(75, 346, 250, 62), borderRadius: 31, background: color, color: "#fff", fontSize: 32, fontWeight: 700, lineHeight: "60px" }}>{label}</span>
+    </button>
+  ))
+}
+
+/** What was found, big in a white circle */
+export function Found({ x, children }: { x: number; children: ReactNode }) {
+  return (
+    <div className={styles.pop} style={{ ...at(x, 330, 300, 300), borderRadius: "50%", background: "#fff", display: "grid", placeItems: "center" }}>{children}</div>
+  )
+}
+
+/** Tap all of them (lamps, guests, stars), each one sounds a note higher */
+export function useAll(count: number, onAll: () => void) {
+  const [done, setDone] = useState<number[]>([])
+  const tap = (i: number) => {
+    if (done.includes(i) || done.length >= count) return
+    note(SCALE[done.length % SCALE.length], 0.4)
+    setDone([...done, i])
+    if (done.length + 1 === count) onAll()
+  }
+  return { done, tap }
+}
+
+export type Guest = { name: string; figure: ReactNode; x: number; y: number }
+
+export function Cakes({ guests, onAll }: { guests: Guest[]; onAll: () => void }) {
+  const { done, tap } = useAll(guests.length, onAll)
+  return guests.map(({ name, figure, x, y }, i) => (
+    <button key={name} type="button" aria-label={`Kuchen für ${name}`} aria-pressed={done.includes(i)} onClick={() => tap(i)}
+      style={{ ...at(x, y, 170, 270), background: "transparent" }}>
+      {figure}
+      <span style={{ ...at(35, 170, 100, 90), borderRadius: 40, boxSizing: "border-box", display: "grid", placeItems: "center", ...(!done.includes(i) && { border: "5px dashed #c9487c", background: "rgba(255,255,255,.7)" }) }}>
+        {done.includes(i) && <span className={styles.pop}><Cake size={104} /></span>}
+      </span>
+    </button>
+  ))
+}

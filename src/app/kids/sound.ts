@@ -119,6 +119,11 @@ export function note(freq: number, seconds = 0.25, type: OscillatorType = "trian
   osc.stop(t + seconds)
 }
 
+/** A gate opens */
+export function chime() {
+  ;[659, 988].forEach((f, i) => setTimeout(() => note(f, 0.3), i * 110))
+}
+
 export function fanfare() {
   ;[523, 659, 784, 1047].forEach((f, i) => setTimeout(() => note(f, 0.4), i * 130))
 }

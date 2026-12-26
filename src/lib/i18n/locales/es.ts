@@ -31,7 +31,7 @@ export const es: Translations = {
     pinHint: "Cuatro cifras. Sirven para salir de la zona infantil y dar más tiempo.",
     pinChangeHint: "Déjalo vacío para conservar el PIN actual.",
     games: "Juegos y niveles",
-    gameNames: { numbers: "Camino de números", paint: "Taller de pintura", fox: "El zorro en el bosque", band: "Banda de animales", story: "Aventura de princesas", sand: "Números en la arena", sky: "La escritura estelar de Mila" },
+    gameNames: { numbers: "Dados", paint: "Pintar", fox: "El zorro en el bosque", band: "Música", story: "Princesa Mila", sand: "Escribir números", sky: "Letras" },
     levelNames: {
       numbers: ["hasta 10", "hasta 20", "hasta 30", "hasta 40", "hasta 50"],
       paint: ["Zonas grandes", "Princesa", "Pintar por números"],

@@ -31,7 +31,7 @@ export const de: Translations = {
     pinHint: "Vier Ziffern. Damit kommt ihr aus dem Kinderbereich heraus und gebt mehr Zeit.",
     pinChangeHint: "Leer lassen, um die jetzige PIN zu behalten.",
     games: "Spiele und Stufen",
-    gameNames: { numbers: "Zahlenweg", paint: "Malatelier", fox: "Fuchs im Wald", band: "Tierkinder-Band", story: "Prinzessinnen-Abenteuer", sand: "Zahlen im Sand", sky: "Milas Sternenschrift" },
+    gameNames: { numbers: "Würfeln", paint: "Malen", fox: "Fuchs im Wald", band: "Musik", story: "Prinzessin Mila", sand: "Zahlen schreiben", sky: "Buchstaben" },
     levelNames: {
       numbers: ["bis 10", "bis 20", "bis 30", "bis 40", "bis 50"],
       paint: ["Große Flächen", "Prinzessin", "Malen nach Zahlen"],

@@ -318,7 +318,7 @@ export function PaintGame({ startLevel, stars, autoLevel, onDone, onHome }: Game
 
   return (
     <Stage background="#c9a6e6">
-      <h1 className={styles.srOnly}>Malatelier</h1>
+      <h1 className={styles.srOnly}>Malen</h1>
       <div style={{ ...at(28, 28, 112), display: "flex", flexDirection: "column", alignItems: "center", gap: 16 }}>
         <HomeButton onClick={onHome} style={{ marginBottom: 6 }} />
         {TOOLS.map((x) => (

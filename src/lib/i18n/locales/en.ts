@@ -54,6 +54,7 @@ export const en = {
     resetHint: "Resetting sets all games back to the first level and removes the stars. Pictures stay.",
     resetDone: "All games start from the beginning again.",
     open: "Open kids area",
+    homeIcon: "Own icon on the iPad: open the kids area in Safari, tap Share → Add to Home Screen. The icon opens the games directly; you may have to sign in once.",
     guidedAccess: "Tip for the iPad: with Guided Access (Settings → Accessibility) your child can't leave the browser either.",
     pictures: "Painted pictures",
     noPictures: "No pictures yet.",

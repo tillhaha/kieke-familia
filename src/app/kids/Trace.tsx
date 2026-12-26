@@ -6,7 +6,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from "react"
 import { STEP, follow, strokesOf, widthOf, type Point, type Stroke } from "@/lib/kidsTrace"
 import { note } from "./sound"
-import { INK, STAGE_H, STAGE_W, STAR_PATH, at } from "./ui"
+import { INK, STAGE_H, STAGE_W, STAR_PATH, at, pointIn } from "./ui"
 
 type Look = "sand" | "sky"
 const LOOKS = {
@@ -57,8 +57,8 @@ export function Trace({ text, look, x, y, scale, help, onDone }: {
   }, [touching, finished, stroke])
 
   const pointOf = (e: PointerEvent<SVGSVGElement>): Point => {
-    const r = e.currentTarget.getBoundingClientRect()
-    return [(((e.clientX - r.left) * STAGE_W) / r.width - x) / scale, (((e.clientY - r.top) * STAGE_H) / r.height - y) / scale]
+    const [px, py] = pointIn(e, STAGE_W, STAGE_H)
+    return [(px - x) / scale, (py - y) / scale]
   }
   const moveTo = (id: number, to: Point) => {
     const from = fingers.current.get(id) ?? to

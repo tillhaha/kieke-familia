@@ -55,6 +55,7 @@ export const de: Translations = {
     resetHint: "Zurücksetzen stellt alle Spiele auf die erste Stufe und entfernt die Sterne. Bilder bleiben.",
     resetDone: "Alle Spiele beginnen wieder von vorn.",
     open: "Kinderbereich öffnen",
+    homeIcon: "Eigenes Icon auf dem iPad: Kinderbereich in Safari öffnen, dann Teilen → Zum Home-Bildschirm. Das Icon öffnet direkt die Spiele; eventuell müsst ihr euch dort einmal anmelden.",
     guidedAccess: "Tipp fürs iPad: Mit dem geführten Zugriff (Einstellungen → Bedienungshilfen) kann euer Kind auch den Browser nicht verlassen.",
     pictures: "Gemalte Bilder",
     noPictures: "Noch keine Bilder.",

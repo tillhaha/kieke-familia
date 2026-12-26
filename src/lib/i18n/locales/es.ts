@@ -55,6 +55,7 @@ export const es: Translations = {
     resetHint: "Restablecer devuelve todos los juegos al primer nivel y quita las estrellas. Los dibujos se conservan.",
     resetDone: "Todos los juegos empiezan de nuevo.",
     open: "Abrir la zona infantil",
+    homeIcon: "Icono propio en el iPad: abre la zona infantil en Safari y toca Compartir → Añadir a pantalla de inicio. El icono abre directamente los juegos; quizá haya que iniciar sesión una vez.",
     guidedAccess: "Consejo para el iPad: con el Acceso guiado (Ajustes → Accesibilidad) tampoco se puede salir del navegador.",
     pictures: "Dibujos",
     noPictures: "Todavía no hay dibujos.",

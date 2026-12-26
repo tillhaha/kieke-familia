@@ -193,7 +193,8 @@ export function KidsSection() {
           </>
         )}
         {message && <p className={message.error ? styles.saveError : styles.fieldHint}>{message.text}</p>}
-        {exists && <p className={styles.fieldHint} style={{ marginTop: "var(--space-4)" }}>{tk.guidedAccess}</p>}
+        {exists && <p className={styles.fieldHint} style={{ marginTop: "var(--space-4)" }}>{tk.homeIcon}</p>}
+        {exists && <p className={styles.fieldHint} style={{ marginTop: "var(--space-3)" }}>{tk.guidedAccess}</p>}
       </div>
 
       {exists && (

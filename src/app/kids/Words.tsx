@@ -4,7 +4,6 @@
 
 import type { ReactNode } from "react"
 import { Animal } from "./Animals"
-import { clipText } from "./sound"
 import { Dragon, RAINBOW, Unicorn } from "./StoryFigures"
 import { Cake } from "./StoryScenes"
 import { INK } from "./ui"
@@ -265,4 +264,3 @@ export const WORDS: Record<string, { word: string; picture: ReactNode }> = {
 
 /** Clip of "A wie Affe" */
 export const wordClip = (letter: string) => `word-${letter.toLowerCase()}`
-Object.entries(WORDS).forEach(([letter, { word }]) => clipText(wordClip(letter), `${letter} wie ${word}.`))

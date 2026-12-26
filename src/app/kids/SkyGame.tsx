@@ -6,7 +6,7 @@
 import { useEffect, useState } from "react"
 import { LETTERS, nameLetters } from "@/lib/kidsTrace"
 import { KIDS_LETTERS_KEY } from "@/lib/kidsTypes"
-import { clipText, fanfare, preload, say } from "./sound"
+import { fanfare, preload, say } from "./sound"
 import { Princess } from "./StoryFigures"
 import { Glyph, Star, Strip, Trace } from "./Trace"
 import { WORDS, wordClip } from "./Words"
@@ -15,7 +15,6 @@ import { HomeButton, INK, Levels, Scene, SpeakButton, STAR_PATH, Stage, at, useR
 
 const DOTS = [[60, 220], [170, 130], [300, 22], [420, 150], [760, 20], [900, 130], [1010, 240], [1120, 170], [1130, 420], [70, 430], [990, 560], [330, 330]]
 const PICTURE_MS = 4200
-clipText("sky-pick", "Such dir einen Buchstaben aus!")
 
 const lettersOf = (childName: string) => nameLetters(childName) || "MILA"
 /** What Katja says when a level starts */

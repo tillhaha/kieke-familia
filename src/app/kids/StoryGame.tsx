@@ -5,6 +5,7 @@
 
 import { useEffect, useState, type ComponentType, type ReactNode } from "react"
 import { Animal } from "./Animals"
+import { useHelp } from "./help"
 import { hush, note, preload, say } from "./sound"
 import { DRESSES, Mermaid, Princess, Unicorn, type Dress } from "./StoryFigures"
 import { StoryCrown } from "./StoryCrown"
@@ -24,21 +25,23 @@ const clips = (prefix: string, names: string) => names.split(" ").map((n) => `${
 const STORIES: Story[] = [
   {
     title: "Wo ist Mimi?", name: "title-mimi", color: "#cdb8e6", picture: <Animal kind="kitten" width={104} />, component: StoryMimi, start: "story-start",
-    clips: clips("story", "start garden kitchen paws bow berries milk again door open stairs play drink party dance picnic lamps cake end"),
+    clips: clips("story", "start garden kitchen paws bow berries milk again door open stairs play drink party dance picnic lamps cake end").concat("mila-berries"),
   },
   {
     title: "Die Sternenkrone", name: "title-crown", color: "#2c2a6b", picture: <CrownStar size={120} />, component: StoryCrown, start: "crown-start",
-    clips: [...clips("crown", "start fox bunny tip way forest lake look hop first lantern shell bridge second door dragon music ask take cry funki turn shadow home fly invite sky end"), "band-your-turn", "super", "story-again", "story-cake"],
+    clips: [...clips("crown", "start fox bunny tip way forest lake look hop first lantern shell bridge second door dragon music ask take cry funki turn shadow home fly invite sky end"), "band-your-turn", "super", "story-again", "story-cake", ...clips("mila", "flies bridge crown")],
   },
   {
     title: "Das Regenbogen-Einhorn", name: "title-unicorn", color: "#bfe6f7", picture: <Unicorn width={98} />, component: StoryUnicorn, start: "uni-start",
-    clips: [...clips("uni", "start meadow clouds twins more paints mix orange green violet rainbow next ride slide stars animals end"), "story-again", "story-next"],
+    clips: [...clips("uni", "start meadow clouds twins more paints mix orange green violet rainbow next ride slide stars animals end"), "story-again", "story-next", ...clips("mila", "twins drops mix orange green violet")],
   },
   {
     title: "Das Meermädchen", name: "title-mermaid", color: "#4aa9d8", picture: <Mermaid width={82} pearls />, component: StoryMermaid, start: "sea-start",
-    clips: [...clips("sea", "start boat dive fish shells chest pearls next music splash play bubbles end"), "story-again", "story-next"],
+    clips: [...clips("sea", "start boat dive fish shells chest pearls next music splash play bubbles end"), "story-again", "story-next", ...clips("mila", "fish key")],
   },
 ]
+/** Help sentences of all stories */
+const HELP = clips("mila", "dress pick row")
 const DRESS_NAMES: Record<Dress, string> = { pink: "Rosa Kleid", blue: "Blaues Kleid", yellow: "Gelbes Kleid" }
 
 export function StoryGame({ startLevel, stars, autoLevel, onDone, onHome }: GameProps) {
@@ -47,7 +50,9 @@ export function StoryGame({ startLevel, stars, autoLevel, onDone, onHome }: Game
   const [playing, setPlaying] = useState(false)
   const story = STORIES[level]
 
-  useEffect(() => preload([...STORIES[level].clips, STORIES[level].name]), [level])
+  useEffect(() => preload([...STORIES[level].clips, STORIES[level].name, ...HELP]), [level])
+
+  useHelp(playing ? null : ["mila-dress"])
 
   const begin = (l: number) => {
     setLevel(l)
@@ -73,7 +78,7 @@ export function StoryGame({ startLevel, stars, autoLevel, onDone, onHome }: Game
         <button key={title} type="button" aria-label={stars.includes(i) ? `${title}, geschafft` : title} aria-pressed={i === level}
           onClick={() => {
             setLevel(i)
-            say(name)
+            say(name, "mila-dress")
           }}
           style={{ ...at(210 + i * 196, 112, 172, 172), boxSizing: "border-box", padding: 0, borderRadius: 30, border: `10px solid ${i === level ? "#ffc93c" : "#fff"}`, background: color, boxShadow: i === level ? "0 0 0 6px #e09a10" : "0 6px 0 rgba(43,26,61,.2)" }}>
           <span style={{ ...at(0, 0, 152, 152), borderRadius: 20, overflow: "hidden", display: "grid", placeItems: "center" }}>{picture}</span>

@@ -47,6 +47,11 @@ const LOOK: Record<Place, Look> = {
   feast: ["Gib allen ein Stück Kuchen!", "#fff", "linear-gradient(#38205a 50%, #c98aa9 50%)"],
 }
 
+/** How Katja helps when it doesn't go on */
+const TIPS: Partial<Record<Place, string | null>> = {
+  friend: "mila-pick", way: "mila-pick", forest: "mila-flies", bridge: "mila-bridge", door: "mila-row", funki: "mila-pick", crown: "mila-crown", home: "mila-pick",
+}
+
 /** The friend's help: free once per puzzle, works until the next right answer */
 function useFriend(friend: Friend) {
   const [state, setState] = useState<"free" | "now" | "used">("free")
@@ -95,7 +100,7 @@ function Fireflies({ dress, friend, onSolved }: PuzzleProps) {
   const [lit, setLit] = useState<number | null>(null)
   /** How many are repeated; null = still watching */
   const [pos, setPos] = useState<number | null>(null)
-  const { help, miss, clear } = useMisses()
+  const { help, miss, clear } = useMisses(false) // the order is shown again first
   const mate = useFriend(friend)
   const run = useRun()
 
@@ -490,7 +495,7 @@ function Fly({ dress, finished, onAll }: { dress: Dress; finished: boolean; onAl
 }
 
 export function StoryCrown({ dress, onDone, ...frame }: StoryProps) {
-  const story = useStory<Place>("friend", "crown-start")
+  const story = useStory<Place>(TIPS, "friend", "crown-start")
   const [friend, setFriend] = useState<Friend>("fox")
   const [lantern, setLantern] = useState(true)
   const { place, go } = story

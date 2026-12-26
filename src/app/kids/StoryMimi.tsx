@@ -33,6 +33,8 @@ const LOOK: Record<Place, Look> = {
   dance: ["Tipp auf die Lampen!", "#fff", "linear-gradient(#38205a 50%, #c98aa9 50%)"],
   picnic: ["Gib allen ein Stück Kuchen!", INK, GARDEN],
 }
+/** How Katja helps when it doesn't go on */
+const TIPS: Partial<Record<Place, string | null>> = { where: "mila-pick", kitchen: null, door: "mila-row", party: "mila-pick" }
 const LAMPS = ["#ffc93c", "#f583ad", "#6cb8ea", "#8fd19a", "#ff9d5c", "#b98ae0"]
 const GUESTS: [KidsAnimal, string, number, number][] = [
   ["fox", "den Fuchs", 110, 470], ["bunny", "das Häschen", 285, 440], ["kitten", "Mimi", 500, 500], ["seal", "die Robbe", 730, 440], ["chick", "das Küken", 905, 470],
@@ -62,7 +64,7 @@ function Dance({ dress, bow, onAll }: { dress: Dress; bow: boolean; onAll: () =>
 }
 
 export function StoryMimi({ dress, onDone, ...frame }: StoryProps) {
-  const story = useStory<Place>("where", "story-start")
+  const story = useStory<Place>(TIPS, "where", "story-start")
   const [item, setItem] = useState<Item>("bow")
   const [count, setCount] = useState(3)
   const { place, go } = story

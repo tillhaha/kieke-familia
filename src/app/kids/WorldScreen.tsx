@@ -4,6 +4,7 @@
 
 import type { ReactNode } from "react"
 import { KIDS_LEVELS, type KidsGame, type KidsState } from "@/lib/kidsTypes"
+import { useHelp } from "./help"
 import { say } from "./sound"
 import { Castle } from "./StoryScenes"
 import { Cloud } from "./StoryWorlds"
@@ -64,6 +65,7 @@ const BEHIND: Record<KidsGame, ReactNode> = {
 
 export function WorldScreen({ world, kids, onOpen, onBack }: { world: World; kids: KidsState; onOpen: (game: KidsGame) => void; onBack: () => void }) {
   const night = kids.secondsLeft === 0
+  useHelp(night ? null : [`gate-${world}`])
   const games = gamesIn(world, kids.games)
   const [sky, ground] = EDGES[world]
   const wide = games.length > 2 ? 375 : 480
@@ -80,7 +82,7 @@ export function WorldScreen({ world, kids, onOpen, onBack }: { world: World; kid
       <RoundButton label="Zurück zu den Toren" onClick={onBack} style={at(32, 28)}>
         <Icon><path d="M20 12H5M11 5l-7 7 7 7" /></Icon>
       </RoundButton>
-      <SpeakButton onClick={() => say(night ? "time-over" : "hello")} style={at(1064, 28)} />
+      <SpeakButton onClick={() => say(night ? "time-over" : `gate-${world}`)} style={at(1064, 28)} />
       <h1 style={{ ...at(240, 44, 700), textAlign: "center", fontSize: 44, lineHeight: 1.2, color: night ? "#fff" : INK }}>{WORLD_NAMES[world].label}</h1>
       {games.map((g, i) => {
         const { label, color } = PLACES[g]

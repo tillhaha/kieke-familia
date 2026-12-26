@@ -5,7 +5,8 @@
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from "react"
 import { STEP, follow, strokesOf, widthOf, type Point, type Stroke } from "@/lib/kidsTrace"
-import { note } from "./sound"
+import { isNew, useHelp } from "./help"
+import { note, preload, say } from "./sound"
 import { INK, STAGE_H, STAGE_W, STAR_PATH, at, pointIn } from "./ui"
 
 type Look = "sand" | "sky"
@@ -17,6 +18,11 @@ const LOOKS = {
 const ARROW_GAP = 17 / STEP
 /** After this long without a touch a hand shows the way */
 const HINT_MS = 5000
+/** Katja calls the finger back after this long next to the track, at most this often */
+const LOST_MS = 1200
+const LOST_AGAIN_MS = 8000
+/** Glyph units; the track is 26 wide */
+const LOST_AT = 26
 const PING = [523, 587, 659, 784, 880]
 
 const pathOf = (points: Point[]) => `M${points.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join("L")}`
@@ -56,6 +62,22 @@ export function Trace({ text, look, x, y, scale, help, onDone }: {
     return () => clearTimeout(timer)
   }, [touching, finished, stroke])
 
+  useEffect(() => preload(["trace-start", "trace-next", "trace-back"]), [])
+  useHelp(finished ? null : [done ? "trace-back" : stroke ? "trace-next" : "trace-start"])
+
+  const lost = useRef({ since: 0, said: -LOST_AGAIN_MS })
+  /** The finger moves, but the line doesn't */
+  const astray = (off: Point) => {
+    const t = performance.now()
+    const l = lost.current
+    if (Math.hypot(...off) < LOST_AT) l.since = 0
+    else if (!l.since) l.since = t
+    else if (t - l.since > LOST_MS && t - l.said > LOST_AGAIN_MS) {
+      l.said = t
+      say(now.current.done ? "trace-back" : "trace-start")
+    }
+  }
+
   const pointOf = (e: PointerEvent<SVGSVGElement>): Point => {
     const [px, py] = pointIn(e, STAGE_W, STAGE_H)
     return [(px - x) / scale, (py - y) / scale]
@@ -67,7 +89,8 @@ export function Trace({ text, look, x, y, scale, help, onDone }: {
     const line = strokes[p.stroke]
     if (!line) return
     const next = follow(line, p.done, from, to)
-    if (next === p.done) return
+    if (next === p.done) return astray([to[0] - line[p.done][0], to[1] - line[p.done][1]])
+    lost.current.since = 0
     const beat = Math.floor(next / 14)
     if (beat !== Math.floor(p.done / 14)) note(PING[beat % PING.length] * (look === "sky" ? 2 : 1), 0.16, "sine", 0.05)
     if (next < line.length - 1) {
@@ -76,6 +99,7 @@ export function Trace({ text, look, x, y, scale, help, onDone }: {
       now.current = { stroke: p.stroke + 1, done: 0 }
       note(660 + p.stroke * 110, 0.3)
       if (now.current.stroke === strokes.length) onDone()
+      else if (isNew("trace-next")) say("trace-next")
     }
     setProgress(now.current)
   }
@@ -86,6 +110,7 @@ export function Trace({ text, look, x, y, scale, help, onDone }: {
     setTouching(true)
     setHint(false)
     fingers.current.delete(e.pointerId)
+    lost.current.since = 0
     moveTo(e.pointerId, pointOf(e))
   }
   const move = (e: PointerEvent<SVGSVGElement>) => {

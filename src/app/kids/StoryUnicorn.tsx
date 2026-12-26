@@ -33,6 +33,8 @@ const LOOK: Record<Place, Look> = {
   ride: ["Fang die Sterne!", INK, SKY],
   slide: ["Tipp die Tiere an!", INK, SKY],
 }
+/** How Katja helps when it doesn't go on */
+const TIPS: Partial<Record<Place, string | null>> = { where: "mila-pick", meadow: "mila-twins", clouds: "mila-drops", mix: "mila-mix", next: "mila-pick" }
 const ROUNDS = 3
 
 const Rounds = ({ done }: { done: number }) => (
@@ -172,7 +174,8 @@ function Mix({ dress, order, onSolved }: PuzzleProps & { order: number[] }) {
       return setBowl([])
     }
     right()
-    await wait(1500)
+    say(`mila-${goal.id}`) // "Rot und Gelb wird Orange!"
+    await wait(2300)
     setRound(round + 1)
     if (round + 1 === ROUNDS) {
       await wait(500)
@@ -301,7 +304,7 @@ function SlideDown({ dress, onAll }: { dress: Dress; onAll: () => void }) {
 }
 
 export function StoryUnicorn({ dress, onDone, ...frame }: StoryProps) {
-  const story = useStory<Place>("where", "uni-start")
+  const story = useStory<Place>(TIPS, "where", "uni-start")
   const [order] = useState(() => shuffled([0, 1, 2]))
   const { place, go } = story
   const end = () => void story.finish("uni-end", onDone)

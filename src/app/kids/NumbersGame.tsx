@@ -6,6 +6,7 @@
 
 import { useEffect, useState } from "react"
 import { Animal } from "./Animals"
+import { isNew, starClip, useHelp } from "./help"
 import { fanfare, note, preload, say } from "./sound"
 import styles from "./kids.module.css"
 import { HomeButton, INK, Levels, Scene, SpeakButton, Stage, at, useRun, type GameProps } from "./ui"
@@ -75,8 +76,12 @@ export function NumbersGame({ startLevel, stars, autoLevel, onDone, onHome }: Ga
   const last = level === GOALS.length - 1
 
   useEffect(() => {
-    preload(["numbers-done", "fox-retry", RIGHT, ...Array.from({ length: goal }, (_, i) => `n${i + 1}`)])
+    preload(["numbers-done", "numbers-again", "dice-roll", "dice-where", "dice-where-long", "dice-goal", "dice-wrong", RIGHT, ...Array.from({ length: goal }, (_, i) => `n${i + 1}`)])
   }, [goal])
+
+  /** What to do after a throw */
+  const where = (q: Quest, long: boolean) => [`n${q.steps}`, q.field === goal ? "dice-goal" : long ? "dice-where-long" : "dice-where"]
+  useHelp(busy ? null : won ? ["next-yellow"] : !quest ? ["dice-roll"] : quest.misses >= HELP_AFTER ? ["help-glow"] : where(quest, true))
 
   const start = (next: number) => {
     run.stop()
@@ -99,10 +104,11 @@ export function NumbersGame({ startLevel, stars, autoLevel, onDone, onHome }: Ga
     note(300, 0.08)
     setDice(thrown)
     // A throw past the end leads to the last field
-    setQuest({ field: Math.min(pos + steps, goal), steps, misses: 0 })
+    const thrownQuest = { field: Math.min(pos + steps, goal), steps, misses: 0 }
+    setQuest(thrownQuest)
     const sum = two ? `${thrown[0]} und ${thrown[1]} sind ${steps}. ` : ""
     setMessage(sum + (pos + steps > goal ? "Ab ins Ziel!" : "Wo landest du?"))
-    say(`n${steps}`)
+    say(...where(thrownQuest, isNew("dice-where-long")))
   }
 
   const tap = async (field: number) => {
@@ -110,8 +116,9 @@ export function NumbersGame({ startLevel, stars, autoLevel, onDone, onHome }: Ga
     if (field !== quest.field) {
       note(170, 0.2)
       setQuest({ ...quest, misses: quest.misses + 1 })
-      setMessage("Fast! Probier es noch mal.")
-      say("fox-retry")
+      const help = quest.misses + 1 >= HELP_AFTER
+      setMessage(help ? "Schau, hier leuchtet es!" : "Zähl noch mal!")
+      say(help ? "help-glow" : "dice-wrong")
       return
     }
     const wait = run.start()
@@ -133,10 +140,11 @@ export function NumbersGame({ startLevel, stars, autoLevel, onDone, onHome }: Ga
     if (n >= goal) {
       setMessage("Bei Mama! Hurra!")
       fanfare()
-      say("numbers-done")
+      say("numbers-done", ...starClip(stars, level))
       onDone(level)
     } else {
-      setMessage("Noch einmal!")
+      setMessage("Würfel noch einmal!")
+      say("numbers-again")
     }
   }
 
@@ -165,7 +173,7 @@ export function NumbersGame({ startLevel, stars, autoLevel, onDone, onHome }: Ga
 
       <div style={{ ...at(944, 28, 204), display: "flex", justifyContent: "space-between" }}>
         <HomeButton onClick={onHome} />
-        <SpeakButton onClick={() => say(quest ? `n${quest.steps}` : two ? "numbers-two" : "numbers")} />
+        <SpeakButton onClick={() => say(...(quest ? where(quest, true) : [won ? "next-yellow" : two ? "numbers-two" : "numbers"]))} />
       </div>
       <div style={{ ...at(944, 160, 204), textAlign: "center", fontSize: 140, lineHeight: 1.1, fontWeight: 700, color: "#1c5f86" }}>{pos}</div>
       <p aria-live="polite" style={{ ...at(944, 340, 204), textAlign: "center", fontSize: 26, lineHeight: 1.3 }}>{message}</p>

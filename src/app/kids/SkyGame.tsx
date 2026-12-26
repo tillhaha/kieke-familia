@@ -6,6 +6,7 @@
 import { useEffect, useState } from "react"
 import { LETTERS, nameLetters } from "@/lib/kidsTrace"
 import { KIDS_LETTERS_KEY } from "@/lib/kidsTypes"
+import { starClip, useHelp } from "./help"
 import { fanfare, preload, say } from "./sound"
 import { Princess } from "./StoryFigures"
 import { Glyph, Star, Strip, Trace } from "./Trace"
@@ -70,8 +71,11 @@ export function SkyGame({ startLevel, stars, autoLevel, childName, onDone, onHom
   const letter = named ? name[index] : picked
 
   useEffect(() => {
-    if (named) preload(["super", ...[...name].map(wordClip)])
+    if (named) preload(["super", "trace-name", ...[...name].map(wordClip)])
   }, [named, name])
+
+  const board = !named && !picked
+  useHelp(won ? ["next-yellow"] : board ? ["sky-pick"] : null) // the rest is up to Trace
 
   const start = (next: number) => {
     run.stop()
@@ -111,7 +115,8 @@ export function SkyGame({ startLevel, stars, autoLevel, childName, onDone, onHom
       if (all.length < LETTERS.length) return
     }
     fanfare()
-    say("super")
+    // The recording greets Emilia
+    say(named && name === "EMILIA" ? "trace-name" : "super", ...starClip(stars, level))
     onDone(level)
   }
 
@@ -120,7 +125,6 @@ export function SkyGame({ startLevel, stars, autoLevel, childName, onDone, onHom
     saveLetters("")
   }
 
-  const board = !named && !picked
   return (
     <Stage background="#2a2360" backdrop="linear-gradient(#221c52 50%, #1f4a4a 50%)">
       <Scene>
@@ -178,7 +182,7 @@ export function SkyGame({ startLevel, stars, autoLevel, childName, onDone, onHom
       )}
 
       <HomeButton onClick={() => (picked ? start(1) : onHome())} style={at(28, 28)} />
-      <SpeakButton onClick={() => (letter ? say(...(shown ? [] : ["trace"]), wordClip(letter)) : say("sky-pick"))} style={at(1064, 28)} />
+      <SpeakButton onClick={() => (letter ? say(...(shown ? [] : ["trace"]), wordClip(letter), ...(shown ? [] : ["trace-start"])) : say(won ? "next-yellow" : "sky-pick"))} style={at(1064, 28)} />
       <Levels labels={[name, "ABC"]} names={[name, "A bis Z"]} level={level} stars={stars} onPick={start} width={name.length > 7 ? 240 : 170} fontSize={name.length > 7 ? 24 : 30}
         style={at(28, 724)} on={["#ffc93c", INK]} off={["#fff", INK]} />
       {won && (

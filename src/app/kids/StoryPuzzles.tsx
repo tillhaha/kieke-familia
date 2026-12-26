@@ -4,6 +4,7 @@
 
 import { useState, type MouseEvent } from "react"
 import { Animal } from "./Animals"
+import { useHelp } from "./help"
 import { note, say } from "./sound"
 import styles from "./kids.module.css"
 import { Princess, type Dress } from "./StoryFigures"
@@ -59,7 +60,8 @@ const BASKET = 6
 export function Berries({ dress, count, onSolved }: PuzzleProps & { count: number }) {
   const [plate, setPlate] = useState(0)
   const [done, setDone] = useState(false)
-  const { help, miss } = useMisses()
+  const { help, miss } = useMisses(false)
+  useHelp(done ? null : plate ? ["mila-berries"] : ["story-berries", `n${count}`])
   const run = useRun()
   const put = (n: number) => {
     if (done) return

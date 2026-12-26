@@ -5,7 +5,8 @@
 
 import { useEffect, useState } from "react"
 import { Animal } from "./Animals"
-import { fanfare, note, preload, say } from "./sound"
+import { isNew, starClip, useHelp } from "./help"
+import { clipLength, fanfare, note, preload, say } from "./sound"
 import { Shell } from "./StoryWorlds"
 import { Strip, Trace } from "./Trace"
 import styles from "./kids.module.css"
@@ -68,8 +69,10 @@ export function SandGame({ startLevel, stars, autoLevel, onDone, onHome }: GameP
   const last = level === SAND_NUMBERS.length - 1
 
   useEffect(() => {
-    preload(["super", ...Array.from({ length: SAND_NUMBERS[level].at(-1)! }, (_, i) => `n${i + 1}`)])
+    preload(["super", "trace-crabs", ...Array.from({ length: SAND_NUMBERS[level].at(-1)! }, (_, i) => `n${i + 1}`)])
   }, [level])
+
+  useHelp(won ? ["next-yellow"] : null) // the rest is up to Trace
 
   const start = (next: number) => {
     run.stop()
@@ -84,6 +87,10 @@ export function SandGame({ startLevel, stars, autoLevel, onDone, onHome }: GameP
   const finish = async () => {
     const wait = run.start()
     await wait(500)
+    if (isNew("trace-crabs")) {
+      say("trace-crabs")
+      await wait((await clipLength("trace-crabs")) * 1000 + 100)
+    }
     // Above ten the first row comes all at once: ten, eleven, twelve …
     for (let i = n > 10 ? 10 : 1; i <= n; i++) {
       setCrabs(i)
@@ -96,7 +103,7 @@ export function SandGame({ startLevel, stars, autoLevel, onDone, onHome }: GameP
     if (index === numbers.length - 1) {
       setIndex(numbers.length)
       fanfare()
-      say("super")
+      say("super", ...starClip(stars, level))
       onDone(level)
       return
     }
@@ -144,7 +151,7 @@ export function SandGame({ startLevel, stars, autoLevel, onDone, onHome }: GameP
       </svg>
 
       <HomeButton onClick={onHome} style={at(28, 28)} />
-      <SpeakButton onClick={() => say("trace", `n${n}`)} style={at(1064, 28)} />
+      <SpeakButton onClick={() => say(...(won ? ["next-yellow"] : ["trace", `n${n}`, "trace-start"]))} style={at(1064, 28)} />
       <Levels labels={LABELS} names={LABELS.map((l) => `Zahlen ${l}`)} level={level} stars={stars} onPick={start} width={122} fontSize={28}
         style={at(28, 724)} on={["#1c5f86", "#fff"]} off={["#fff", INK]} />
       {won ? (

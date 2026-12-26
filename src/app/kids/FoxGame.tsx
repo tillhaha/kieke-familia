@@ -3,10 +3,11 @@
 // (src/lib/kidsFox.ts), so every round is a new puzzle.
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { FOX_COLS, FOX_ROWS, FOX_SLOTS, newFoxBoard, runFox, type Arrow, type Cell, type FoxBoard } from "@/lib/kidsFox"
 import { Animal } from "./Animals"
-import { fanfare, note, say } from "./sound"
+import { isNew, starClip, useHelp } from "./help"
+import { fanfare, note, preload, say } from "./sound"
 import styles from "./kids.module.css"
 import { HomeButton, Icon, INK, Levels, Scene, SpeakButton, Stage, Tree, at, useRun, type GameProps } from "./ui"
 
@@ -44,7 +45,12 @@ export function FoxGame({ startLevel, stars, autoLevel, onDone, onHome }: GamePr
   const [hasApple, setHasApple] = useState(false)
   const [state, setState] = useState<"plan" | "walk" | "won">("plan")
   const [message, setMessage] = useState(ask(board))
+  /** The last way was wrong: the button that takes arrows back lights up */
+  const [failed, setFailed] = useState(false)
   const run = useRun()
+
+  useEffect(() => preload(["fox-arrow", "fox-then", "fox-go", "fox-bump", "fox-short", "fox-undo", "fox-done", "fox-apple-missing"]), [])
+  useHelp(state === "walk" ? null : state === "won" ? ["next-yellow"] : failed ? ["fox-undo"] : [program.length ? "fox-go" : "fox-arrow"])
 
   const back = (b: FoxBoard) => {
     setFox(b.start)
@@ -58,6 +64,7 @@ export function FoxGame({ startLevel, stars, autoLevel, onDone, onHome }: GamePr
     setLevel(next)
     setBoard(b)
     setProgram([])
+    setFailed(false)
     setState("plan")
     setMessage(ask(b))
     back(b)
@@ -66,7 +73,9 @@ export function FoxGame({ startLevel, stars, autoLevel, onDone, onHome }: GamePr
   const change = (next: Arrow[]) => {
     if (state !== "plan" || next.length > FOX_SLOTS) return
     note(600, 0.1)
+    if (!program.length && next.length && isNew("fox-then")) say("fox-then")
     setProgram(next)
+    setFailed(false)
   }
 
   const go = async () => {
@@ -77,6 +86,7 @@ export function FoxGame({ startLevel, stars, autoLevel, onDone, onHome }: GamePr
     if (state === "walk" || !program.length) return
     const wait = run.start()
     setState("walk")
+    setFailed(false)
     setMessage("Der Fuchs läuft los …")
     await wait(300)
     const result = runFox(board, program)
@@ -97,12 +107,15 @@ export function FoxGame({ startLevel, stars, autoLevel, onDone, onHome }: GamePr
       setState("won")
       setMessage("Zu Hause! Toll gemacht!")
       fanfare()
-      say("fox-done")
+      say("fox-done", ...starClip(stars, level))
       onDone(level)
       return
     }
-    setMessage(result.hasApple ? "Fast! Probier es noch mal." : "Der Apfel fehlt noch!")
-    say(result.hasApple ? "fox-retry" : "fox-apple-missing")
+    const [text, clip] = result.steps.some((s) => s.hit) ? ["Da geht es nicht durch!", "fox-bump"]
+      : result.hasApple ? ["Der Fuchs ist noch nicht zu Hause!", "fox-short"] : ["Der Apfel fehlt noch!", "fox-apple-missing"]
+    setMessage(text)
+    say(clip, ...(isNew("fox-undo") ? ["fox-undo"] : []))
+    setFailed(true)
     await wait(1300)
     back(board)
     setState("plan")
@@ -169,11 +182,11 @@ export function FoxGame({ startLevel, stars, autoLevel, onDone, onHome }: GamePr
         })}
       </div>
       <button type="button" aria-label="Letzten Pfeil wegnehmen" onClick={() => change(program.slice(0, -1))}
-        style={{ ...at(724, 722, 130, 76), borderRadius: 38, background: "#e6cfa3", display: "flex", alignItems: "center", justifyContent: "center" }}>
+        style={{ ...at(724, 722, 130, 76), borderRadius: 38, background: "#e6cfa3", display: "flex", alignItems: "center", justifyContent: "center", ...(failed && { boxShadow: "0 0 0 8px #ffc93c" }) }}>
         <Icon size={44}><path d="M8 5L3 10l5 5M3 10h11a6 6 0 0 1 0 11h-3" /></Icon>
       </button>
       <button type="button" onClick={go} disabled={state === "walk"} style={{
-        ...at(870, 722, 278, 76), borderRadius: 38, background: "#17654b", color: "#fff", fontSize: 32, fontWeight: 700,
+        ...at(870, 722, 278, 76), borderRadius: 38, background: state === "won" ? "#ffc93c" : "#17654b", color: state === "won" ? INK : "#fff", fontSize: 32, fontWeight: 700,
         display: "flex", alignItems: "center", justifyContent: "center", gap: 14, opacity: state === "walk" ? 0.6 : 1,
       }}>
         <Icon size={36}><path d="M7 4l13 8-13 8z" fill="currentColor" /></Icon>

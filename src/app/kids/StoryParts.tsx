@@ -3,7 +3,8 @@
 // title and buttons, help after wrong answers and the "tap them all" endings.
 "use client"
 
-import { useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from "react"
+import { useState, type CSSProperties, type MouseEvent, type ReactNode } from "react"
+import { useHelp } from "./help"
 import { clipLength, fanfare, hush, note, say } from "./sound"
 import type { Dress } from "./StoryFigures"
 import { Cake, cardShadow } from "./StoryScenes"
@@ -37,32 +38,38 @@ export function shuffled<T>(list: readonly T[]): T[] {
 
 export const right = () => [660, 880].forEach((f, i) => setTimeout(() => note(f, 0.3), i * 110))
 
-/** Wrong answers only wobble; after two of them `help` shows the right one until `clear` */
-export function useMisses() {
+/** Wrong answers only wobble; after two of them `help` shows the right one until `clear`. `glows` = it lights up at once, so Katja points it out */
+export function useMisses(glows = true) {
   const [misses, setMisses] = useState(0)
   const miss = (e: MouseEvent<HTMLElement>, ...clips: string[]) => {
     e.currentTarget.animate(["0", "-14px", "14px", "-9px", "9px", "0"].map((x) => ({ translate: x })), 420)
     note(220, 0.16)
     setMisses((n) => n + 1)
-    say("story-again", ...clips)
+    if (glows && misses + 1 >= HELP_AFTER) say("help-glow")
+    else say("story-again", ...clips)
   }
   return { help: misses >= HELP_AFTER, miss, clear: () => setMisses(0) }
 }
 
-/** Where the story is. The speaker button repeats what was said on arriving there. */
-export function useStory<P extends string>(first: P, ...firstClips: string[]) {
+/**
+ * Where the story is. The speaker button repeats what was said on arriving there.
+ * `tips` = how to help the child at a place: a clip, null = the puzzle does it, missing = repeat the sentence.
+ */
+export function useStory<P extends string>(tips: Partial<Record<P, string | null>>, first: P, ...firstClips: string[]) {
   const [place, setPlace] = useState<P>(first)
   const [finished, setFinished] = useState(false)
-  const line = useRef(firstClips)
+  const [line, setLine] = useState(firstClips)
   const run = useRun()
+  const tip = tips[place]
+  useHelp(finished ? ["next-yellow"] : tip === null ? null : tip ? [tip] : line)
   const go = (next: P, ...clips: string[]) => {
-    line.current = clips
+    setLine(clips)
     setPlace(next)
     say(...clips)
   }
   return {
     place, finished, run, go,
-    repeat: () => say(...line.current),
+    repeat: () => say(...line),
     /** Shows a place for a moment, then goes on */
     pass: async (over: P, ms: number, clips: string[], next: P, ...nextClips: string[]) => {
       const wait = run.start()
@@ -76,8 +83,8 @@ export function useStory<P extends string>(first: P, ...firstClips: string[]) {
       onDone()
       await wait(700)
       fanfare()
-      line.current = [clip]
-      say(clip)
+      setLine([clip])
+      say(clip, "star")
     },
   }
 }

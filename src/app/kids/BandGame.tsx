@@ -6,6 +6,7 @@
 import { useEffect, useRef, useState } from "react"
 import type { KidsAnimal } from "@/lib/kidsTypes"
 import { Animal } from "./Animals"
+import { isNew, starClip, useHelp } from "./help"
 import { VOICE, bass, bell, drum, fanfare, hush, preload, rattle, say, sing } from "./sound"
 import styles from "./kids.module.css"
 import { HomeButton, INK, Icon, Levels, RoundButton, Scene, SpeakButton, Stage, at, useRun, type GameProps } from "./ui"
@@ -40,6 +41,8 @@ function newTune(length: number): number[] {
   return tune
 }
 
+/** Sentences before the tune is played, and how long they take */
+const INTRO_MS = { band: 3200, "band-again": 1500, "band-wait": 2700 }
 const NOBODY = BAND.map(() => false)
 
 export function BandGame({ startLevel, stars, autoLevel, onDone, onHome }: GameProps) {
@@ -55,7 +58,7 @@ export function BandGame({ startLevel, stars, autoLevel, onDone, onHome }: GameP
   const run = useRun()
   const playing = on.some(Boolean)
 
-  useEffect(() => preload([VOICE]), [])
+  useEffect(() => preload([VOICE, "band-more", "band-all", "band-wait", "band-your-turn"]), [])
 
   // Free play: a 16-step loop as long as at least one animal is on
   const beatRef = useRef(0)
@@ -69,7 +72,7 @@ export function BandGame({ startLevel, stars, autoLevel, onDone, onHome }: GameP
     return () => clearInterval(timer)
   }, [on, playing])
 
-  const present = async (next: number[], intro?: "band" | "band-again") => {
+  const present = async (next: number[], intro?: keyof typeof INTRO_MS) => {
     const wait = run.start()
     setTune(next)
     setHits(0)
@@ -77,7 +80,7 @@ export function BandGame({ startLevel, stars, autoLevel, onDone, onHome }: GameP
     setTurn("listen")
     setMessage("Hör gut zu!")
     if (intro) say(intro)
-    await wait(intro === "band" ? 3200 : intro ? 1500 : 500)
+    await wait(intro ? INTRO_MS[intro] : 500)
     for (const i of next) {
       BAND[i].play()
       setLit(i)
@@ -89,6 +92,15 @@ export function BandGame({ startLevel, stars, autoLevel, onDone, onHome }: GameP
     setMessage("Jetzt du!")
     say("band-your-turn")
   }
+
+  // Opened on a level with a tune: play it without being asked
+  const opening = useRef(() => { if (startLevel) void present(newTune(startLevel + 1), "band") })
+  useEffect(() => {
+    const timer = setTimeout(opening.current, 200)
+    return () => clearTimeout(timer)
+  }, [])
+
+  useHelp(level ? (turn === "play" ? ["band-your-turn"] : null) : !playing ? ["band-free"] : on.every(Boolean) ? null : ["band-more"], 2)
 
   const start = (next: number) => {
     run.stop()
@@ -102,10 +114,12 @@ export function BandGame({ startLevel, stars, autoLevel, onDone, onHome }: GameP
     else {
       setTurn("idle")
       setMessage(TITLE)
+      say("band-free")
     }
   }
 
   const answer = async (i: number) => {
+    if (turn === "listen" && isNew("band-wait")) return void present(tune, "band-wait")
     if (turn !== "play") return
     hush()
     const wait = run.start()
@@ -132,8 +146,9 @@ export function BandGame({ startLevel, stars, autoLevel, onDone, onHome }: GameP
     await wait(350)
     setLit(-1)
     fanfare()
-    say("super")
-    await wait(1900)
+    const star = finished ? starClip(stars, level) : []
+    say("super", ...star)
+    await wait(star.length ? 4600 : 1900)
     if (finished && autoLevel && level < NAMES.length - 1) start(level + 1)
     else void present(newTune(level + 1))
   }
@@ -152,7 +167,10 @@ export function BandGame({ startLevel, stars, autoLevel, onDone, onHome }: GameP
     } else if (next[i]) BAND[i].play()
     setOn(next)
     // Free play has no goal — the star is for getting the whole band together
-    if (next.every(Boolean)) onDone(0)
+    if (next.every(Boolean)) {
+      say("band-all", ...starClip(stars, 0))
+      onDone(0)
+    }
   }
 
   const active = (i: number) => (level ? lit === i : on[i])

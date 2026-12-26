@@ -7,10 +7,14 @@ let ctx: AudioContext | null = null
 let current: AudioBufferSourceNode | null = null
 let wanted = 0
 let speaking = false
+/** An explanation is being given: a touch ends it */
+let explaining = false
+let touchedAt = 0
+let quietSince = 0
 /** Announcement that is due / whether one is playing / what a game wanted to say meanwhile */
 let notice: string | null = null
 let noticing = false
-let after: string[] = []
+let after: (() => void) | null = null
 const clips = new Map<string, Promise<AudioBuffer>>()
 
 export function unlock() {
@@ -23,6 +27,17 @@ export function unlock() {
   if (ctx.state !== "running") void ctx.resume().catch(() => {})
   return ctx
 }
+
+/** Every touch and movement of the finger comes by here (page.tsx) */
+export function touch(down: boolean) {
+  touchedAt = quietSince = performance.now()
+  if (!down) return
+  unlock()
+  if (explaining) hush()
+}
+export const lastTouch = () => touchedAt
+/** Milliseconds since something was said or touched */
+export const quietFor = () => (speaking || noticing ? 0 : performance.now() - quietSince)
 
 function load(name: string): Promise<AudioBuffer> {
   let clip = clips.get(name)
@@ -49,8 +64,9 @@ export function preload(names: string[]) {
 
 export function hush() {
   wanted++
-  speaking = false
-  after = []
+  speaking = explaining = false
+  quietSince = performance.now()
+  after = null
   try {
     current?.stop()
   } catch {}
@@ -61,8 +77,15 @@ export function hush() {
 export function say(...names: string[]) {
   hush()
   if (notice && !noticing) playNotice()
-  if (noticing) after = names
+  if (noticing) after = () => say(...names)
   else speak(names, wanted)
+}
+
+/** Like say(), but the child can cut it short by touching the screen */
+export function explain(...names: string[]) {
+  say(...names)
+  if (noticing) after = () => explain(...names)
+  else explaining = true
 }
 
 /** For the clock: waits for the sentence being spoken, and games can't talk over it */
@@ -78,8 +101,9 @@ function playNotice() {
   noticing = true
   const done = () => {
     noticing = false
+    quietSince = performance.now()
     if (notice) playNotice()
-    else if (after.length) say(...after)
+    else after?.()
   }
   load(name)
     .then((buffer) => {
@@ -96,6 +120,8 @@ function playNotice() {
 function speak([name, ...rest]: string[], mine: number) {
   speaking = !!name
   if (!name) {
+    explaining = false
+    quietSince = performance.now()
     if (notice) playNotice()
     return
   }

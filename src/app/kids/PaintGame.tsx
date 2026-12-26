@@ -7,7 +7,8 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react"
 import { SHEETS, type Area, type Sheet } from "./paintSheets"
 import { SheetPicker } from "./SheetPicker"
-import { fanfare, note, say } from "./sound"
+import { isNew, starClip, useHelp } from "./help"
+import { explain, fanfare, note, preload, say } from "./sound"
 import styles from "./kids.module.css"
 import { HomeButton, Icon, INK, SpeakButton, Stage, at, useRun, pointIn, type GameProps } from "./ui"
 
@@ -23,6 +24,7 @@ const COLOURS: [name: string, hex: string, text: string][] = [
   ["Rot", "#e23b4e", "#fff"], ["Orange", "#f58e3c", INK], ["Gelb", "#ffd23f", INK], ["Grün", "#3aa978", INK],
   ["Blau", "#3b8fd6", "#fff"], ["Lila", "#8a4fc0", "#fff"], ["Rosa", "#f58fb4", INK], ["Braun", "#94603a", "#fff"],
 ]
+const COLOUR_CLIPS = ["red", "orange", "yellow", "green", "blue", "violet", "pink", "brown"].map((c) => `colour-${c}`)
 const HEART = "M12 21C4 15 3 11 4 8c1-4 6-4 8 0 2-4 7-4 8 0 1 3 0 7-8 13z"
 
 type Tool = "brush" | "fill" | "stamp" | "eraser"
@@ -37,9 +39,9 @@ const TOOLS: { key: Tool; label: string; icon: ReactNode }[] = [
 ]
 /** Width of a line, of the eraser and scale of a stamp; `dot` = how the button shows it */
 const SIZES = [
-  { label: "Dünn", dot: 14, brush: 10, eraser: 24, stamp: 2 },
-  { label: "Mittel", dot: 28, brush: 24, eraser: 46, stamp: 3.5 },
-  { label: "Dick", dot: 46, brush: 48, eraser: 84, stamp: 6.5 },
+  { label: "Dünn", clip: "size-thin", dot: 14, brush: 10, eraser: 24, stamp: 2 },
+  { label: "Mittel", clip: "size-medium", dot: 28, brush: 24, eraser: 46, stamp: 3.5 },
+  { label: "Dick", clip: "size-thick", dot: 46, brush: 48, eraser: 84, stamp: 6.5 },
 ]
 /** Half the side of the square that counts as "under the finger" */
 const TIP = 10
@@ -131,6 +133,18 @@ export function PaintGame({ startLevel, stars, autoLevel, onDone, onHome }: Game
   const run = useRun()
   const { sheet, byNumbers = false } = SHEETS[level]
 
+  useEffect(() => preload([...COLOUR_CLIPS, ...SIZES.map((s) => s.clip), ...TOOLS.map((t) => `tool-${t.key}`), "tool-mirror", "paint-pick", "paint-match", "paint-done"]), [])
+  // Pausing is normal here, so the same help comes only twice
+  useHelp(picking ? ["paint-pick"] : gallery || finished ? null : [byNumbers ? "paint-match" : touched ? "paint-done" : "paint"], 2)
+  /** What a tool does: the first times it is taken */
+  const tell = (clip: string) => {
+    if (isNew(clip)) explain(clip)
+  }
+  const choosePicture = () => {
+    setPicking(true)
+    say("paint-pick")
+  }
+
   // ── Saving: every sheet is one picture; later saves overwrite it ──
   const picture = useRef<{ id?: string }>({})
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
@@ -198,12 +212,13 @@ export function PaintGame({ startLevel, stars, autoLevel, onDone, onHome }: Game
     const wait = run.start()
     setFinished(true)
     fanfare()
-    say("super")
+    const star = starClip(stars, level)
+    say("super", ...star)
     onDone(level)
     save()
-    await wait(2200)
+    await wait(star.length ? 4600 : 2200)
     newSheet(autoLevel ? Math.min(level + 1, SHEETS.length - 1) : level)
-    setPicking(true)
+    choosePicture()
   }
 
   // ── Painting ──
@@ -315,14 +330,14 @@ export function PaintGame({ startLevel, stars, autoLevel, onDone, onHome }: Game
       <div style={{ ...at(28, 28, 112), display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
         <HomeButton onClick={onHome} style={{ marginBottom: 6 }} />
         {TOOLS.map((x) => (
-          <button key={x.key} type="button" aria-pressed={tool === x.key} onClick={() => setTool(x.key)} className={styles.tool} style={toolStyle(tool === x.key)}>
+          <button key={x.key} type="button" aria-pressed={tool === x.key} onClick={() => { setTool(x.key); tell(`tool-${x.key}`) }} className={styles.tool} style={toolStyle(tool === x.key)}>
             <Icon size={40} stroke={2}>{x.icon}</Icon>{x.label}
           </button>
         ))}
-        <button type="button" aria-pressed={mirror} onClick={() => setMirror(!mirror)} className={styles.tool} style={toolStyle(mirror)}>
+        <button type="button" aria-pressed={mirror} onClick={() => { setMirror(!mirror); if (!mirror) tell("tool-mirror") }} className={styles.tool} style={toolStyle(mirror)}>
           <Icon size={40} stroke={2}><path d="M12 3v18" strokeDasharray="2 4" /><path d="M9 6v12H2zM15 6v12h7z" fill="currentColor" /></Icon>Spiegel
         </button>
-        <SpeakButton onClick={() => say(byNumbers ? "paint-numbers" : "paint")} />
+        <SpeakButton onClick={() => say(...(byNumbers ? ["paint-numbers", "paint-match"] : ["paint"]))} />
       </div>
 
       <div className={styles.sheet} style={at(168, 28, W, H)}>
@@ -340,19 +355,19 @@ export function PaintGame({ startLevel, stars, autoLevel, onDone, onHome }: Game
 
       <div style={{ ...at(1056, 28, 96), display: "flex", flexDirection: "column", alignItems: "center", gap: 11 }}>
         {COLOURS.map(([name, hex, text], i) => (
-          <button key={name} type="button" aria-label={name} aria-pressed={i === colour} onClick={() => setColour(i)} className={styles.colour}
+          <button key={name} type="button" aria-label={name} aria-pressed={i === colour} onClick={() => { setColour(i); explain(COLOUR_CLIPS[i]) }} className={styles.colour}
             style={{ background: hex, color: text, border: i === colour ? "7px solid #fff" : 0, transform: i === colour ? "scale(1.06)" : "none" }}>
             {byNumbers && i + 1}
           </button>
         ))}
       </div>
 
-      <button type="button" onClick={() => setPicking(true)} style={{ ...at(168, 730, 222), ...bottom, ...white }}>
+      <button type="button" onClick={choosePicture} style={{ ...at(168, 730, 222), ...bottom, ...white }}>
         <Icon size={40} stroke={2}><path d="M6 3h8l5 5v13H6zM14 3v5h5M12.500 11.500v6M9.500 14.500h6" /></Icon>Neues Bild
       </button>
       <div style={{ ...at(406, 730, 226, 76), borderRadius: 38, background: "#fff", display: "flex", justifyContent: "center" }}>
         {SIZES.map((s) => (
-          <button key={s.label} type="button" aria-label={s.label} aria-pressed={size === s} onClick={() => setSize(s)}
+          <button key={s.label} type="button" aria-label={s.label} aria-pressed={size === s} onClick={() => { setSize(s); tell(s.clip) }}
             style={{ width: 72, height: 76, background: "transparent", display: "grid", placeItems: "center" }}>
             <span style={{ width: s.dot, height: s.dot, borderRadius: "50%", background: size === s ? "#54267a" : "#c9a6e6", boxShadow: size === s ? "0 0 0 4px #fff, 0 0 0 9px #ffc93c" : "none" }} />
           </button>
@@ -361,7 +376,7 @@ export function PaintGame({ startLevel, stars, autoLevel, onDone, onHome }: Game
       <button type="button" onClick={showGallery} style={{ ...at(648, 730, 214), ...bottom, ...white }}>
         <Icon size={40} stroke={2}><rect x="3" y="4" width="18" height="16" rx="2.500" /><circle cx="9" cy="9.500" r="1.800" fill="currentColor" /><path d="M4 18l5-5 3 3 4-5 4.500 6" /></Icon>Meine Bilder
       </button>
-      <button type="button" disabled={!touched || finished} onClick={() => (byNumbers ? say("paint-numbers") : void finish())}
+      <button type="button" disabled={!touched || finished} onClick={() => (byNumbers ? say("paint-match") : void finish())}
         style={{ ...at(878, 730, 150), ...bottom, background: "#54267a", color: "#fff", opacity: touched ? 1 : 0.6 }}>
         {finished ? "Super!" : "Fertig"}
       </button>
@@ -370,7 +385,7 @@ export function PaintGame({ startLevel, stars, autoLevel, onDone, onHome }: Game
         <SheetPicker stars={stars} onClose={() => setPicking(false)} onPick={(i) => {
           setPicking(false)
           newSheet(i)
-          say(SHEETS[i].byNumbers ? "paint-numbers" : "paint")
+          say(...(SHEETS[i].byNumbers ? ["paint-numbers", ...(isNew("paint-match") ? ["paint-match"] : [])] : ["paint"]))
         }} />
       )}
       {gallery && (

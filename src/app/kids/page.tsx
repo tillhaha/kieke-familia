@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/Button"
 import { finishLevel, type KidsGame, type KidsState } from "@/lib/kidsTypes"
 import { KIDS_FLAG } from "@/lib/kidsMode"
 import { BandGame } from "./BandGame"
+import { forgetHeard } from "./help"
 import { FoxGame } from "./FoxGame"
 import { Home } from "./Home"
 import { NumbersGame } from "./NumbersGame"
@@ -18,19 +19,19 @@ import { SkyGame, skyIntro } from "./SkyGame"
 import { StoryGame } from "./StoryGame"
 import { WorldScreen } from "./WorldScreen"
 import { PinDialog, sendPin } from "./PinDialog"
-import { announce, chime, hush, preload, say, unlock } from "./sound"
+import { announce, chime, hush, preload, say, touch } from "./sound"
 import styles from "./kids.module.css"
 import { INK, Stage, at, type GameProps } from "./ui"
-import { gamesIn, type World } from "./worlds"
+import { WORLDS, gamesIn, type World } from "./worlds"
 
 const GAMES: Record<KidsGame, { component: React.ComponentType<GameProps>; intro: (level: number, childName: string) => string[] }> = {
   numbers: { component: NumbersGame, intro: (l) => [l >= 2 ? "numbers-two" : "numbers"] },
-  paint: { component: PaintGame, intro: (l) => [SHEETS[l].byNumbers ? "paint-numbers" : "paint"] },
-  fox: { component: FoxGame, intro: (l) => [l >= 3 ? "fox-apple" : "fox"] },
-  band: { component: BandGame, intro: () => ["band"] },
+  paint: { component: PaintGame, intro: (l) => (SHEETS[l].byNumbers ? ["paint-numbers", "paint-match"] : ["paint"]) },
+  fox: { component: FoxGame, intro: (l) => [l >= 3 ? "fox-apple" : "fox", "fox-arrow"] },
+  band: { component: BandGame, intro: (l) => (l ? [] : ["band-free"]) }, // from level 1 on the game itself speaks, then plays the tune,
   story: { component: StoryGame, intro: () => ["story-which"] },
-  sand: { component: SandGame, intro: (l) => ["trace", `n${SAND_NUMBERS[l][0]}`] },
-  sky: { component: SkyGame, intro: skyIntro },
+  sand: { component: SandGame, intro: (l) => ["trace", `n${SAND_NUMBERS[l][0]}`, "trace-start"] },
+  sky: { component: SkyGame, intro: (l, name) => [...skyIntro(l, name), ...(l ? [] : ["trace-start"])] },
 }
 /** How often play time is reported */
 const BEAT_S = 15
@@ -67,7 +68,7 @@ export default function KidsPage() {
 
   const ready = !!kids
   useEffect(() => {
-    if (ready) preload(["hello", "numbers", "paint", "fox", "band", "story-which", "trace", "time-soon", "time-over"])
+    if (ready) preload(["hello", "numbers", "paint", "fox", "band", "story-which", "trace", "time-soon", "time-over", "star", "next-yellow", "help-glow", ...WORLDS.map((w) => `gate-${w}`)])
   }, [ready])
 
   // ── Play time ──
@@ -147,11 +148,12 @@ export default function KidsPage() {
 
   const openGame = (g: KidsGame) => {
     setGame(g)
+    forgetHeard()
     say(...GAMES[g].intro(kids.games[g].level, kids.childName))
   }
   const Game = game && GAMES[game].component
   return (
-    <div onPointerDownCapture={unlock} onContextMenu={(e) => e.preventDefault()}>
+    <div onPointerDownCapture={() => touch(true)} onPointerMoveCapture={() => touch(false)} onContextMenu={(e) => e.preventDefault()}>
       {game && Game ? (
         <Game childName={kids.childName} startLevel={kids.games[game].level} stars={kids.games[game].stars} autoLevel={kids.autoLevel} onHome={goHome}
           onDone={(level) => {
@@ -171,7 +173,10 @@ export default function KidsPage() {
           chime()
           const games = gamesIn(w, kids.games)
           if (games.length === 1) openGame(games[0]) // nothing to choose
-          else setWorld(w)
+          else {
+            setWorld(w)
+            say(`gate-${w}`)
+          }
         }} />
       )}
       {playing && timeUp && (

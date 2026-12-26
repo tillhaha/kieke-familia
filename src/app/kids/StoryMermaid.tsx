@@ -31,6 +31,8 @@ const LOOK: Record<Place, Look> = {
   music: ["Tipp auf die Muscheln!", "#fff", SEA],
   splash: ["Lass die Blasen platzen!", "#fff", SEA],
 }
+/** How Katja helps when it doesn't go on */
+const TIPS: Partial<Record<Place, string | null>> = { how: "mila-pick", boat: "mila-fish", chest: "mila-key", pearls: "mila-row", next: "mila-pick" }
 const ROUNDS = 3
 
 // ── Boat: add up two groups of fish ──
@@ -296,7 +298,7 @@ function Splash({ dress, onAll }: { dress: Dress; onAll: () => void }) {
 }
 
 export function StoryMermaid({ dress, onDone, ...frame }: StoryProps) {
-  const story = useStory<Place>("how", "sea-start")
+  const story = useStory<Place>(TIPS, "how", "sea-start")
   const { place, go } = story
   const end = () => void story.finish("sea-end", onDone)
   const chest = () => go("chest", "sea-chest")

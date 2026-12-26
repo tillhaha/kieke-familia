@@ -4,7 +4,7 @@
 "use client"
 
 import { useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from "react"
-import { fanfare, hush, note, say } from "./sound"
+import { clipLength, fanfare, hush, note, say } from "./sound"
 import type { Dress } from "./StoryFigures"
 import { Cake, cardShadow } from "./StoryScenes"
 import styles from "./kids.module.css"
@@ -112,16 +112,23 @@ export function StoryFrame({ look: [title, color, backdrop], endTitle, story, ch
 
 export type Option<T extends string> = { id: T; label: string; clip: string; color: string; picture: ReactNode; art?: ReactNode }
 
-/** Two big pictures: the first tap says what it is, the second goes there */
+/** Two big pictures: one tap is enough. It says what was chosen, then goes there (a second tap goes at once). */
 export function Choice<T extends string>({ options, onPick }: { options: Option<T>[]; onPick: (id: T) => void }) {
   const [chosen, setChosen] = useState<T | null>(null)
+  const run = useRun()
+  const choose = async (id: T, clip: string) => {
+    const wait = run.start()
+    if (chosen !== id) {
+      setChosen(id)
+      say(clip)
+      await wait((await clipLength(clip)) * 1000 + 150)
+    }
+    run.stop()
+    onPick(id)
+  }
   return options.map(({ id, label, clip, color, picture, art }, i) => (
     <button key={id} type="button" aria-label={label} aria-pressed={chosen === id}
-      onClick={() => {
-        if (chosen === id) return onPick(id)
-        setChosen(id)
-        say(clip)
-      }}
+      onClick={() => void choose(id, clip)}
       style={{
         ...at(70 + i * 640, 150, 400, 430), borderRadius: 44, overflow: "hidden",
         boxShadow: chosen === id ? "0 0 0 12px #ffc93c, 0 0 40px 16px #ffc93c" : `0 0 0 9px #fff, ${cardShadow}`,

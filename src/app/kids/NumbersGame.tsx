@@ -148,7 +148,7 @@ export function NumbersGame({ startLevel, stars, autoLevel, onDone, onHome }: Ga
         <path d="M910 0h270v820H910q-30-200 0-400t0-420z" fill="#d7f2ff" />
         <path d={`M${cells.map((c) => `${c.x} ${c.y}`).join(" L")}`} fill="none" stroke="#bfe9fa" strokeWidth="9" strokeDasharray="1 20" strokeLinecap="round" />
       </Scene>
-      <h1 className={styles.srOnly}>Zahlenweg</h1>
+      <h1 className={styles.srOnly}>Würfeln</h1>
       <Levels labels={GOALS} names={GOALS.map((g) => `Bis ${g}`)} level={level} stars={stars} onPick={start} width={112}
         style={at(36, 24)} on={["#1c5f86", "#fff"]} off={["#d7f2ff", INK]} />
 

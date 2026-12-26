@@ -1,5 +1,5 @@
 // src/app/kids/SkyGame.tsx
-// "Milas Sternenschrift": letters are written into the night sky as a trail of stars, then a
+// "Buchstaben": letters are written into the night sky as a trail of stars, then a
 // picture shows a word that starts with it. Level 1 = the child's name, level 2 = pick from A to Z.
 "use client"
 
@@ -156,7 +156,7 @@ export function SkyGame({ startLevel, stars, autoLevel, childName, onDone, onHom
         </>
       ) : (
         <>
-          <h1 className={styles.srOnly}>Milas Sternenschrift</h1>
+          <h1 className={styles.srOnly}>Buchstaben</h1>
           <Princess dress="blue" width={180} arm="up" style={at(54, 420)} />
           <svg width="1180" height="820" aria-hidden="true" style={at(0, 0)}>
             <path d="M209 556l56-72" stroke="#fff" strokeWidth="9" strokeLinecap="round" /><Star x={271} y={474} scale={2.6} />

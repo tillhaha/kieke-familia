@@ -1,5 +1,5 @@
 // src/app/kids/Trace.tsx
-// Tracing a digit or letter with the finger, shared by "Zahlen im Sand" and "Milas Sternenschrift".
+// Tracing a digit or letter with the finger, shared by "Zahlen schreiben" and "Buchstaben".
 // Leaving the track is never wrong: the line waits where it is until the finger comes back.
 "use client"
 

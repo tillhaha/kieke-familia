@@ -1,6 +1,6 @@
 // src/app/kids/page.tsx
 // Kids area. Opening it locks this device into it (cookie, see src/lib/kidsMode.ts) until a
-// parent enters the PIN. Holds the state, counts play time and shows home or one game.
+// parent enters the PIN. Holds the state, counts play time and shows home, the games behind one gate, or one game.
 "use client"
 
 import { useCallback, useEffect, useRef, useState } from "react"
@@ -15,10 +15,12 @@ import { PaintGame } from "./PaintGame"
 import { SAND_NUMBERS, SandGame } from "./SandGame"
 import { SkyGame, skyIntro } from "./SkyGame"
 import { StoryGame } from "./StoryGame"
+import { WorldScreen } from "./WorldScreen"
 import { PinDialog, sendPin } from "./PinDialog"
-import { announce, hush, preload, say, unlock } from "./sound"
+import { announce, chime, hush, preload, say, unlock } from "./sound"
 import styles from "./kids.module.css"
 import { INK, Stage, at, type GameProps } from "./ui"
+import { gamesIn, type World } from "./worlds"
 
 const GAMES: Record<KidsGame, { component: React.ComponentType<GameProps>; intro: (level: number, childName: string) => string[] }> = {
   numbers: { component: NumbersGame, intro: (l) => [l >= 2 ? "numbers-two" : "numbers"] },
@@ -45,6 +47,7 @@ export default function KidsPage() {
   const [kids, setKids] = useState<KidsState | null>(null)
   const [problem, setProblem] = useState<"setup" | "error" | null>(null)
   const [game, setGame] = useState<KidsGame | null>(null)
+  const [world, setWorld] = useState<World | null>(null)
   const [locked, setLocked] = useState(false)
 
   useEffect(() => {
@@ -101,7 +104,7 @@ export default function KidsPage() {
   }, [timeUp])
 
   // The clock only talks, it never stops a game: 2 minutes before, at the end, and again
-  // each time the child comes back to the start screen after that
+  // each time the child leaves a game after that
   const playing = game !== null
   useEffect(() => {
     if (soon) announce("time-soon")
@@ -141,6 +144,10 @@ export default function KidsPage() {
   }
   if (!kids) return <div className={styles.window} style={{ background: "#7fd0ee" }} aria-busy="true" />
 
+  const openGame = (g: KidsGame) => {
+    setGame(g)
+    say(...GAMES[g].intro(kids.games[g].level, kids.childName))
+  }
   const Game = game && GAMES[game].component
   return (
     <div onPointerDownCapture={unlock} onContextMenu={(e) => e.preventDefault()}>
@@ -152,10 +159,18 @@ export default function KidsPage() {
               method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ game, level }),
             }).catch(() => {})
           }} />
+      ) : world ? (
+        <WorldScreen world={world} kids={kids} onOpen={openGame} onBack={() => {
+          hush()
+          setWorld(null)
+        }} />
       ) : (
-        <Home kids={kids} onLock={() => setLocked(true)} onOpen={(g) => {
-          setGame(g)
-          say(...GAMES[g].intro(kids.games[g].level, kids.childName))
+        <Home kids={kids} onLock={() => setLocked(true)} onOpen={(w) => {
+          hush()
+          chime()
+          const games = gamesIn(w, kids.games)
+          if (games.length === 1) openGame(games[0]) // nothing to choose
+          else setWorld(w)
         }} />
       )}
       {playing && timeUp && (

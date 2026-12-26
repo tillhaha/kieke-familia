@@ -1,5 +1,5 @@
 // src/app/kids/Words.tsx
-// One word with a picture for every letter ("A wie Affe"), for "Milas Sternenschrift".
+// One word with a picture for every letter ("A wie Affe"), for "Buchstaben".
 "use client"
 
 import type { ReactNode } from "react"

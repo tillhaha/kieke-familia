@@ -1,5 +1,5 @@
 // src/app/kids/SandGame.tsx
-// "Zahlen im Sand": the finger draws a digit into the wet sand, then as many crabs come out and
+// "Zahlen schreiben": the finger draws a digit into the wet sand, then as many crabs come out and
 // are counted aloud, and a wave smooths the sand for the next number.
 "use client"
 
@@ -123,7 +123,7 @@ export function SandGame({ startLevel, stars, autoLevel, onDone, onHome }: GameP
         ))}
         <g transform="translate(222 690) rotate(-14) scale(.8)"><Shell size={74} /></g>
       </Scene>
-      <h1 className={styles.srOnly}>Zahlen im Sand</h1>
+      <h1 className={styles.srOnly}>Zahlen schreiben</h1>
       <Animal kind="seal" wears={won ? "crown" : undefined} width={200} style={at(36, 440)} />
 
       <Trace key={`${round}-${n}`} text={String(n)} look="sand" help={written[n] ?? 0} onDone={finish}

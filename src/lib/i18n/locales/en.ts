@@ -30,7 +30,7 @@ export const en = {
     pinHint: "Four digits. They unlock the way out of the kids area and extra time.",
     pinChangeHint: "Leave empty to keep the current PIN.",
     games: "Games and levels",
-    gameNames: { numbers: "Number path", paint: "Painting", fox: "Fox in the forest", band: "Animal band", story: "Princess adventure", sand: "Numbers in the sand", sky: "Mila's star writing" },
+    gameNames: { numbers: "Rolling dice", paint: "Painting", fox: "Fox in the forest", band: "Music", story: "Princess Mila", sand: "Writing numbers", sky: "Letters" },
     levelNames: {
       numbers: ["up to 10", "up to 20", "up to 30", "up to 40", "up to 50"],
       paint: ["Large areas", "Princess", "Paint by numbers"],

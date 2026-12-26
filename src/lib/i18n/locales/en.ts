@@ -36,7 +36,7 @@ export const en = {
       paint: ["Large areas", "Princess", "Paint by numbers"],
       fox: ["1 – short path", "2 – with a turn", "3 – detour", "4 – with apple", "5 – long path"],
       band: ["Free play", "2 notes", "3 notes", "4 notes"],
-      story: ["1 – Where is Mimi?"],
+      story: ["1 – Where is Mimi?", "2 – The star crown", "3 – The rainbow unicorn", "4 – The mermaid"],
     },
     levelOf: "Level for {game}",
     stars: "{n} of {max} stars",

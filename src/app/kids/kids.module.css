@@ -232,6 +232,14 @@
   transition: left 0.45s ease-in-out, top 0.45s ease-in-out;
 }
 
+.fly {
+  transition: left 0.9s ease-in, top 0.9s ease-in-out;
+}
+
+.press:active {
+  transform: scale(0.92);
+}
+
 .pop {
   animation: pop 0.45s ease-out;
 }
@@ -272,6 +280,30 @@
   }
 }
 
+@keyframes rock {
+  from {
+    transform: rotate(-3deg);
+  }
+  to {
+    transform: rotate(3deg);
+  }
+}
+
+.rock {
+  animation: rock 2.4s ease-in-out infinite alternate;
+}
+
+.tear {
+  animation: tear 1.2s ease-in infinite;
+}
+
+@keyframes tear {
+  to {
+    transform: translateY(70px);
+    opacity: 0;
+  }
+}
+
 .dance {
   display: block;
   margin-top: 70px;
@@ -282,12 +314,15 @@
   .hop,
   .walk,
   .glide,
+  .fly,
   .dance {
     transition: none;
   }
 
   .pop,
   .party,
+  .rock,
+  .tear,
   .swing {
     animation: none;
   }

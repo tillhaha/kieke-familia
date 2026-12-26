@@ -40,10 +40,10 @@
 
 /* Variants */
 .primary {
-  background: var(--primary);
-  color: var(--on-primary);
+  background: var(--action);
+  color: var(--on-action);
 }
-.primary:hover:not(:disabled) { background: var(--primary-hover); }
+.primary:hover:not(:disabled) { background: var(--action-hover); }
 .primary:disabled {
   background: var(--surface-hover);
   border-color: var(--border);

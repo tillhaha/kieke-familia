@@ -1,7 +1,8 @@
 /* src/components/footer.module.css */
 
 .footer {
-  border-top: 1px solid var(--border);
+  background: var(--bar);
+  border-top: 1px solid var(--bar-border);
   margin-top: auto;
   padding: 1.25rem 1.5rem;
 }
@@ -17,7 +18,7 @@
 
 .copy {
   font-size: var(--text-sm);
-  color: var(--secondary);
+  color: var(--bar-muted);
 }
 
 .links {
@@ -27,13 +28,17 @@
 
 .link {
   font-size: var(--text-sm);
-  color: var(--secondary);
+  color: var(--bar-muted);
   text-decoration: none;
   transition: color 150ms;
 }
 
 .link:hover {
-  color: var(--foreground);
+  color: var(--on-bar);
+}
+
+.link:focus-visible {
+  outline-color: var(--bar-active);
 }
 
 @media (max-width: 768px) {

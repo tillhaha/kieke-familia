@@ -2,7 +2,7 @@
 
 /* ── Design tokens ───────────────────────────────────────────
    Use these instead of raw values in CSS modules:
-   colours  var(--background|surface|foreground|secondary|primary|on-primary|danger…)
+   colours  var(--background|surface|foreground|secondary|primary|on-primary|action|on-action|link|danger…)
    type     var(--text-2xs … --text-3xl)
    radius   var(--radius-sm|--radius|--radius-lg|--radius-full)
    spacing  var(--space-1 … --space-8)
@@ -10,26 +10,48 @@
 :root {
   color-scheme: light;
 
-  --background: #f8faf8;
-  --foreground: #1a2e22;
-  --primary: #2d6a4f;
-  --primary-hover: #245a42;
+  /* Navy, coral and a hint of light blue */
+  --background: #f1f7fb;
+  --foreground: #072d59;
+  --primary: #072d59;             /* selected, today, focus */
+  --primary-hover: #12467f;
   --on-primary: #ffffff;          /* text/icons on a --primary background */
-  --secondary: #4f7a5f;           /* muted text — ≥4.5:1 on background */
-  --border: #d8e8dc;
+  --action: #fd6e88;              /* main buttons, checked boxes, floating button */
+  --action-hover: #ff8a9f;
+  --on-action: #072d59;           /* text/icons on an --action background */
+  --link: #0b5a9e;                /* text links */
+  --secondary: #3b5a80;           /* muted text — ≥4.5:1 on background */
+  --border: #c5dcea;
   --surface: #ffffff;
-  --surface-hover: #eef6f1;
-  --accent-soft: #e8f4ee;
-  --accent-border: #c0ddc8;
-  --danger: #c0392b;
+  --surface-hover: #eef9fe;
+  --card: #ffffff;                /* lists, tables, dialogs lying on the page */
+  --card-alt: #eef9fe;            /* header and label cells inside them */
+  --accent-soft: #c6e5f6;
+  --accent-border: #93c5e2;
+  --bar: #072d59;                 /* navbar and footer */
+  --bar-hover: #134680;
+  --bar-soft: #1a4d87;            /* active icon button in the bar */
+  --bar-active: #dbf2fc;          /* active link in the bar, logo icon, focus outline */
+  --on-bar-active: #072d59;
+  --head: #072d59;                /* weekday headers of the week planner and calendar */
+  --on-bar: #ffffff;              /* text on --bar and --head */
+  --bar-muted: #bbd6ea;           /* muted text there */
+  --bar-border: #1d4a7d;          /* lines there */
+  --today: #fd6e88;               /* today's column header */
+  --on-today: #072d59;
+  --today-muted: #072d59;
+  --home: #1d6b45;                /* working from home: green next to the blue office */
+  --home-soft: #e0f3e7;
+  --home-border: #a9d6bb;
+  --danger: #b3261e;
   --danger-soft: #fdecea;
-  --success: #16a34a;
-  --overlay: rgba(0, 0, 0, 0.4);
-  --focus-ring: 0 0 0 3px rgba(45, 106, 79, 0.18); /* around focused inputs */
+  --success: #146c34;
+  --overlay: rgba(7, 45, 89, 0.45);
+  --focus-ring: 0 0 0 3px rgba(7, 45, 89, 0.18); /* around focused inputs */
 
-  --shadow-sm: 0 1px 3px rgba(45, 106, 79, 0.08);
-  --shadow-md: 0 4px 16px rgba(45, 106, 79, 0.12);
-  --shadow-lg: 0 12px 40px rgba(0, 0, 0, 0.16);
+  --shadow-sm: 0 1px 3px rgba(7, 45, 89, 0.08);
+  --shadow-md: 0 4px 16px rgba(7, 45, 89, 0.12);
+  --shadow-lg: 0 12px 40px rgba(7, 45, 89, 0.2);
 
   /* Type scale */
   --text-2xs: 0.6875rem;  /* 11px — badges, uppercase labels */
@@ -68,12 +90,33 @@
   --primary: #5cc492;
   --primary-hover: #74d0a4;
   --on-primary: #0b1a12;
+  --action: #5cc492;
+  --action-hover: #74d0a4;
+  --on-action: #0b1a12;
+  --link: #5cc492;
   --secondary: #8c968f;
   --border: #343a36;
   --surface: #1c1f1d;
   --surface-hover: #262a27;
+  --card: #131514;
+  --card-alt: #1c1f1d;
   --accent-soft: #1f2d25;
   --accent-border: #2f4d3c;
+  --bar: #131514;
+  --bar-hover: #262a27;
+  --bar-soft: #1f2d25;
+  --bar-active: #5cc492;
+  --on-bar-active: #0b1a12;
+  --head: #1c1f1d;
+  --on-bar: #e7ebe8;
+  --bar-muted: #8c968f;
+  --bar-border: #343a36;
+  --today: #1f2d25;
+  --on-today: #e7ebe8;
+  --today-muted: #8c968f;
+  --home: #5cc492;
+  --home-soft: #1f2d25;
+  --home-border: #2f4d3c;
   --danger: #f08080;
   --danger-soft: #3a1f1f;
   --success: #4ade80;
@@ -113,7 +156,7 @@ body {
   font-family: var(--font-geist-sans), -apple-system, Arial, Helvetica, sans-serif;
   line-height: 1.6;
   font-size: 16px;
-  accent-color: var(--primary); /* checkboxes, radios, range inputs */
+  accent-color: var(--action); /* checkboxes, radios, range inputs */
   display: flex;
   flex-direction: column;
   min-height: 100vh;

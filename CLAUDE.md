@@ -192,7 +192,7 @@ Receipt files (`src/lib/receipts.ts`) live in `<cwd>/data/receipts/` (gitignored
 ### Styling
 CSS Modules per page/component. Global styles in `src/app/globals.css`. Fonts: Geist Sans + Geist Mono via `next/font/google`.
 
-**Design tokens** (`globals.css`): always use them instead of raw values — type `var(--text-2xs … --text-3xl)` (11/12/13/14/15/16/18/22/28px), radius `var(--radius-sm|--radius|--radius-lg|--radius-full)`, spacing `var(--space-1 … --space-8)`, colours `--background --surface --surface-hover --foreground --secondary (muted text) --border --primary --primary-hover --on-primary (text on primary bg) --accent-soft --accent-border --danger --danger-soft --success --overlay`. Light/dark values live in `:root` / `[data-theme="dark"]` (dark = neutral greys with green highlights; muted text ≥4.5:1).
+**Design tokens** (`globals.css`): always use them instead of raw values — type `var(--text-2xs … --text-3xl)` (11/12/13/14/15/16/18/22/28px), radius `var(--radius-sm|--radius|--radius-lg|--radius-full)`, spacing `var(--space-1 … --space-8)`, colours `--background --surface --surface-hover --card (lists, tables, dialogs lying on the page) --card-alt (their header/label cells) --foreground --secondary (muted text) --border --primary --primary-hover --on-primary (selected, today, focus) --action --action-hover --on-action (main buttons, checkboxes, FAB) --link (text links) --accent-soft --accent-border --bar --on-bar --bar-muted --bar-border --bar-hover --bar-soft --bar-active --on-bar-active (navbar and footer: navy in light, page colour in dark) --head (weekday headers of week planner/calendar, text with the --on-bar/--bar-muted/--bar-border tokens) --today --on-today --today-muted (today's column header, coral in light) --home --home-soft --home-border (working from home, green next to the blue office) --danger --danger-soft --success --overlay`. Light/dark values live in `:root` / `[data-theme="dark"]`: light = almost white page `#f1f7fb`, navy `#072d59`, coral `#fd6e88` for actions; dark = neutral greys with green highlights (action, link and home are the same green there). Text ≥4.5:1, muted text included.
 
 **Shared UI components** (`src/components/ui/`): use these instead of page-specific button/header CSS.
 - `PageHeader` — `title`, optional `addon` (e.g. lock icon), `actions` (always top-right; wraps under the title on mobile). Page containers are flex columns with `gap`, so it has no margins.
@@ -228,7 +228,7 @@ Add breakpoint overrides at the bottom of each CSS module. Never modify desktop 
 
 **Shopping management**: Categories and blacklist are managed under Settings → Shopping (`src/app/settings/ShoppingSection.tsx`). The `/shopping` page no longer contains a manage panel — it only handles the live shopping list (add/check/clear items) plus category grouping.
 
-**Favicon**: `src/app/icon.svg` — Bot icon on `#6366f1` rounded-square background. Next.js serves it automatically as `<link rel="icon" type="image/svg+xml">`; no explicit `<link>` tag needed in `layout.tsx`.
+**Favicon**: `src/app/icon.svg` — Bot icon on a navy `#072d59` rounded-square background. Next.js serves it automatically as `<link rel="icon" type="image/svg+xml">`; no explicit `<link>` tag needed in `layout.tsx`.
 
 ## Environment variables required
 ```

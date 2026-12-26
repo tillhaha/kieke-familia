@@ -501,8 +501,8 @@ export function StoryCrown({ dress, onDone, ...frame }: StoryProps) {
     fanfare()
     void story.pass(n, ms, clips, next, ...nextClips)
   }
-  const foundFirst = () => star("first", 4600, ["crown-first", lantern ? "crown-lantern" : "crown-shell"], "bridge", "crown-bridge")
-  const makeUp = () => star("third", 8600, ["crown-funki"], "crown", "crown-turn")
+  const foundFirst = () => star("first", 3900, ["crown-first", lantern ? "crown-lantern" : "crown-shell"], "bridge", "crown-bridge")
+  const makeUp = () => star("third", 6300, ["crown-funki"], "crown", "crown-turn")
 
   return (
     <StoryFrame look={LOOK[place]} endTitle="Gute Nacht, Mila! Gute Nacht, Funki!" story={story} {...frame}>
@@ -537,7 +537,7 @@ export function StoryCrown({ dress, onDone, ...frame }: StoryProps) {
           {place === "first" && <Found x={830}>{item(200)}</Found>}
         </>
       )}
-      {place === "bridge" && <Bridge {...puzzle} onSolved={() => star("second", 2200, ["crown-second"], "door", "crown-door")} />}
+      {place === "bridge" && <Bridge {...puzzle} onSolved={() => star("second", 2400, ["crown-second"], "door", "crown-door")} />}
       {place === "door" && <CaveDoor {...puzzle} onSolved={() => go("funki", ...(lantern ? [] : ["crown-music"]), "crown-dragon")} />}
       {place === "funki" && (
         <>

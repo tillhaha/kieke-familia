@@ -32,11 +32,11 @@ const STORIES: Story[] = [
   },
   {
     title: "Das Regenbogen-Einhorn", name: "title-unicorn", color: "#bfe6f7", picture: <Unicorn width={98} />, component: StoryUnicorn, start: "uni-start",
-    clips: [...clips("uni", "start meadow clouds twins more paints mix orange green violet rainbow next ride slide stars animals end"), "story-again"],
+    clips: [...clips("uni", "start meadow clouds twins more paints mix orange green violet rainbow next ride slide stars animals end"), "story-again", "story-next"],
   },
   {
     title: "Das Meermädchen", name: "title-mermaid", color: "#4aa9d8", picture: <Mermaid width={82} pearls />, component: StoryMermaid, start: "sea-start",
-    clips: [...clips("sea", "start boat dive fish shells chest pearls next music splash play bubbles end"), "story-again"],
+    clips: [...clips("sea", "start boat dive fish shells chest pearls next music splash play bubbles end"), "story-again", "story-next"],
   },
 ]
 const DRESS_NAMES: Record<Dress, string> = { pink: "Rosa Kleid", blue: "Blaues Kleid", yellow: "Gelbes Kleid" }

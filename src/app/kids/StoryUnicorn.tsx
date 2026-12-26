@@ -307,7 +307,7 @@ export function StoryUnicorn({ dress, onDone, ...frame }: StoryProps) {
   const end = () => void story.finish("uni-end", onDone)
   const found = () => {
     fanfare()
-    void story.pass("paints", 4200, ["uni-paints"], "mix", "uni-mix", `uni-${MIXES[order[0]].id}`)
+    void story.pass("paints", 3500, ["uni-paints"], "mix", "uni-mix", `uni-${MIXES[order[0]].id}`)
   }
   return (
     <StoryFrame look={LOOK[place]} endTitle="Das Einhorn hat dich lieb!" story={story} {...frame}>
@@ -335,7 +335,7 @@ export function StoryUnicorn({ dress, onDone, ...frame }: StoryProps) {
         </>
       )}
       {place === "mix" && <Mix dress={dress} order={order} onSolved={() => go("rainbow", "uni-rainbow")} />}
-      {place === "rainbow" && <BuildRainbow dress={dress} onSolved={() => go("next", "uni-next")} />}
+      {place === "rainbow" && <BuildRainbow dress={dress} onSolved={() => go("next", "uni-next", "story-next")} />}
       {place === "next" && (
         <Choice onPick={(id) => go(id, id === "ride" ? "uni-stars" : "uni-animals")} options={[
           { id: "ride", clip: "uni-ride", label: "Reiten", color: "#8a2450", picture: PICTURES.ride, art: <Unicorn width={170} style={{ position: "absolute", left: 115, top: 120 }} /> },

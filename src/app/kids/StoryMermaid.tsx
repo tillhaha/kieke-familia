@@ -316,7 +316,7 @@ export function StoryMermaid({ dress, onDone, ...frame }: StoryProps) {
       {place === "boat" && <AddFish dress={dress} onSolved={chest} />}
       {place === "dive" && <FindShells dress={dress} onSolved={chest} />}
       {place === "chest" && <Locks dress={dress} onSolved={() => go("pearls", "sea-pearls")} />}
-      {place === "pearls" && <Necklace dress={dress} onSolved={() => go("next", "sea-next")} />}
+      {place === "pearls" && <Necklace dress={dress} onSolved={() => go("next", "sea-next", "story-next")} />}
       {place === "next" && (
         <>
           <Underwater />

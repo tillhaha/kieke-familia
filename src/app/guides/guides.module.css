@@ -33,7 +33,7 @@
   color: var(--secondary);
 }
 
-.back { font-size: var(--text-sm); color: var(--primary); text-decoration: none; }
+.back { font-size: var(--text-sm); color: var(--link); text-decoration: none; }
 .back:hover { text-decoration: underline; }
 
 .headerActions { display: flex; gap: var(--space-2); flex-wrap: wrap; }
@@ -55,7 +55,7 @@
 .prose ul, .prose ol { padding-left: var(--space-6); }
 .prose li { margin: 0 0 var(--space-1); }
 .prose li > ul, .prose li > ol { margin: var(--space-1) 0 0; }
-.prose a { color: var(--primary); }
+.prose a { color: var(--link); }
 .prose strong { font-weight: 600; }
 .prose hr { border: none; border-top: 1px solid var(--border); margin: var(--space-7) 0; }
 .prose blockquote {

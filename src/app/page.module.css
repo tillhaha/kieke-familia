@@ -192,6 +192,7 @@
 }
 
 .tasksWidgetList {
+  background: var(--card);
   display: flex;
   flex-direction: column;
   border: 1px solid var(--border);
@@ -217,7 +218,7 @@
   width: 15px;
   height: 15px;
   cursor: pointer;
-  accent-color: var(--primary);
+  accent-color: var(--action);
 }
 
 .tasksWidgetContent {

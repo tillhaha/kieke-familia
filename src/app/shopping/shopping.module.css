@@ -72,6 +72,7 @@
 }
 
 .groupItems {
+  background: var(--card);
   display: flex;
   flex-direction: column;
   border: 1px solid var(--border);
@@ -101,7 +102,7 @@
   height: 22px;
   min-width: 22px;
   cursor: pointer;
-  accent-color: var(--primary);
+  accent-color: var(--action);
 }
 
 /* Name (+ tags, note) on the left, quantity in a right-aligned column — like a receipt.
@@ -302,7 +303,7 @@
 }
 
 .modal {
-  background: var(--background);
+  background: var(--card);
   border-radius: var(--radius-lg);
   padding: 1.25rem;
   width: 100%;

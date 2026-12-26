@@ -11,8 +11,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "Shared family management",
     start_url: "/",
     display: "browser",
-    background_color: "#0E5E62",
-    theme_color: "#1F8A86",
+    background_color: "#DBF2FC",
+    theme_color: "#DBF2FC",
     icons: [
       { src: "/kieke-icon-192.png", sizes: "192x192", type: "image/png" },
       { src: "/kieke-icon-512.png", sizes: "512x512", type: "image/png" },

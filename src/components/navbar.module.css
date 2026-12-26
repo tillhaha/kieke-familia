@@ -115,7 +115,7 @@
   top: calc(100% + 6px);
   right: 0;
   min-width: 150px;
-  background: var(--background);
+  background: var(--card);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   box-shadow: var(--shadow-md);

@@ -97,6 +97,7 @@
 /* ── Calendar List ───────────────────────────────────────── */
 
 .calendarList {
+  background: var(--card);
   display: flex;
   flex-direction: column;
   border: 1px solid var(--border);
@@ -139,7 +140,7 @@
   width: 16px;
   height: 16px;
   cursor: pointer;
-  accent-color: var(--primary);
+  accent-color: var(--action);
 }
 
 /* ── Feature toggles (Family → Features) ──────────────────── */
@@ -271,6 +272,7 @@
 }
 
 .memberList {
+  background: var(--card);
   display: flex;
   flex-direction: column;
   border: 1px solid var(--border);
@@ -499,7 +501,7 @@
 }
 
 .modal {
-  background: var(--background);
+  background: var(--card);
   border-radius: var(--radius-lg);
   padding: 1.5rem;
   width: 100%;

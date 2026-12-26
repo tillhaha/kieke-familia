@@ -289,7 +289,7 @@
   border: none;
   border-radius: var(--radius-full);
   background: transparent;
-  color: var(--primary);
+  color: var(--link);
   font-family: inherit;
   font-size: var(--text-sm);
   font-weight: 500;

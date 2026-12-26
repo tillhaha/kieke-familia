@@ -10,8 +10,8 @@
 :root {
   color-scheme: light;
 
-  /* Light blue, navy and coral */
-  --background: #dbf2fc;
+  /* Navy, coral and a hint of light blue */
+  --background: #f1f7fb;
   --foreground: #072d59;
   --primary: #072d59;             /* selected, today, focus */
   --primary-hover: #12467f;
@@ -21,13 +21,25 @@
   --on-action: #072d59;           /* text/icons on an --action background */
   --link: #0b5a9e;                /* text links */
   --secondary: #3b5a80;           /* muted text — ≥4.5:1 on background */
-  --border: #b7d7ea;
+  --border: #c5dcea;
   --surface: #ffffff;
   --surface-hover: #eef9fe;
   --card: #ffffff;                /* lists, tables, dialogs lying on the page */
   --card-alt: #eef9fe;            /* header and label cells inside them */
   --accent-soft: #c6e5f6;
   --accent-border: #93c5e2;
+  --bar: #072d59;                 /* navbar and footer */
+  --bar-hover: #134680;
+  --bar-soft: #1a4d87;            /* active icon button in the bar */
+  --bar-active: #dbf2fc;          /* active link in the bar, logo icon, focus outline */
+  --on-bar-active: #072d59;
+  --head: #072d59;                /* weekday headers of the week planner and calendar */
+  --on-bar: #ffffff;              /* text on --bar and --head */
+  --bar-muted: #bbd6ea;           /* muted text there */
+  --bar-border: #1d4a7d;          /* lines there */
+  --today: #fd6e88;               /* today's column header */
+  --on-today: #072d59;
+  --today-muted: #072d59;
   --home: #1d6b45;                /* working from home: green next to the blue office */
   --home-soft: #e0f3e7;
   --home-border: #a9d6bb;
@@ -90,6 +102,18 @@
   --card-alt: #1c1f1d;
   --accent-soft: #1f2d25;
   --accent-border: #2f4d3c;
+  --bar: #131514;
+  --bar-hover: #262a27;
+  --bar-soft: #1f2d25;
+  --bar-active: #5cc492;
+  --on-bar-active: #0b1a12;
+  --head: #1c1f1d;
+  --on-bar: #e7ebe8;
+  --bar-muted: #8c968f;
+  --bar-border: #343a36;
+  --today: #1f2d25;
+  --on-today: #e7ebe8;
+  --today-muted: #8c968f;
   --home: #5cc492;
   --home-soft: #1f2d25;
   --home-border: #2f4d3c;

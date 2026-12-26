@@ -6,8 +6,8 @@
   left: 0;
   right: 0;
   z-index: 50;
-  background: var(--background);
-  border-bottom: 1px solid var(--border);
+  background: var(--bar);
+  border-bottom: 1px solid var(--bar-border);
   box-shadow: var(--shadow-sm);
 }
 
@@ -21,20 +21,27 @@
   gap: 1.5rem;
 }
 
+.inner > :focus-visible,
+.navLink:focus-visible,
+.userBtn:focus-visible,
+.mobileMenuHeader > :focus-visible {
+  outline-color: var(--bar-active);
+}
+
 .logo {
   display: flex;
   align-items: center;
   gap: 0.5rem;
   font-weight: 600;
   font-size: var(--text-sm);
-  color: var(--foreground);
+  color: var(--on-bar);
   letter-spacing: -0.01em;
   flex-shrink: 0;
   cursor: pointer;
 }
 
 .logo svg {
-  color: var(--primary);
+  color: var(--bar-active);
   flex-shrink: 0;
 }
 
@@ -55,20 +62,20 @@
   border-radius: var(--radius-full);
   font-size: var(--text-2xs);
   font-weight: 500;
-  color: var(--secondary);
+  color: var(--bar-muted);
   white-space: nowrap;
   transition: background-color 150ms, color 150ms;
   cursor: pointer;
 }
 
 .navLink:hover {
-  background: var(--surface-hover);
-  color: var(--foreground);
+  background: var(--bar-hover);
+  color: var(--on-bar);
 }
 
 .navLink.active {
-  background: var(--primary);
-  color: var(--on-primary);
+  background: var(--bar-active);
+  color: var(--on-bar-active);
   font-weight: 600;
 }
 
@@ -87,7 +94,7 @@
   border-radius: var(--radius-full);
   border: none;
   background: transparent;
-  color: var(--secondary);
+  color: var(--bar-muted);
   font-size: var(--text-sm);
   font-weight: 500;
   cursor: pointer;
@@ -96,8 +103,8 @@
 }
 
 .userBtn:hover {
-  background: var(--surface-hover);
-  color: var(--foreground);
+  background: var(--bar-hover);
+  color: var(--on-bar);
 }
 
 .userName {
@@ -171,13 +178,13 @@
   height: 34px;
   flex-shrink: 0;
   border-radius: var(--radius-full);
-  color: var(--secondary);
+  color: var(--bar-muted);
   transition: background-color 150ms, color 150ms;
 }
 
 .heatingIcon:hover {
-  background: var(--surface-hover);
-  color: var(--foreground);
+  background: var(--bar-hover);
+  color: var(--on-bar);
 }
 
 /* Assistant toggle: a <button> styled like the heating icon link next to it */
@@ -190,8 +197,8 @@
 }
 
 .heatingIconActive {
-  background: var(--accent-soft);
-  color: var(--primary);
+  background: var(--bar-soft);
+  color: var(--bar-active);
 }
 
 .heatingDot {
@@ -201,17 +208,18 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  border: 1.5px solid var(--background);
+  border: 1.5px solid var(--bar);
   box-sizing: content-box;
 }
 
-.heating_online .heatingDot { background: var(--success); }
+/* Light enough for the dark bar in both themes */
+.heating_online .heatingDot { background: #4ade80; }
 .heating_offline .heatingDot,
-.heating_error .heatingDot { background: var(--danger); }
+.heating_error .heatingDot { background: #f08080; }
 .heating_pairing .heatingDot { background: #F4A261; }
 .heating_disconnected .heatingDot {
-  background: var(--background);
-  border-color: var(--secondary);
+  background: var(--bar);
+  border-color: var(--bar-muted);
   width: 6px;
   height: 6px;
 }
@@ -226,7 +234,7 @@
   height: 40px;
   border: none;
   background: transparent;
-  color: var(--foreground);
+  color: var(--on-bar);
   font-size: var(--text-2xl);
   cursor: pointer;
   border-radius: var(--radius-sm);
@@ -234,7 +242,7 @@
 }
 
 .hamburger:hover {
-  background: var(--surface-hover);
+  background: var(--bar-hover);
 }
 
 /* ── Mobile full-screen overlay (hidden on desktop) ──── */
@@ -309,6 +317,7 @@
     height: 56px;
     padding: 0 1.25rem;
     flex-shrink: 0;
+    background: var(--bar);
   }
 
   .mobileMenuClose {
@@ -319,14 +328,14 @@
     height: 36px;
     border: none;
     background: transparent;
-    color: var(--foreground);
+    color: var(--on-bar);
     cursor: pointer;
     border-radius: var(--radius-sm);
     transition: background-color 150ms;
   }
 
   .mobileMenuClose:hover {
-    background: var(--surface-hover);
+    background: var(--bar-hover);
   }
 
   /* Scrollable nav content */
@@ -363,7 +372,7 @@
   }
 
   .mobileNavItemActive {
-    color: var(--primary);
+    color: var(--link);
   }
 
   /* Settings — standalone highlighted row */

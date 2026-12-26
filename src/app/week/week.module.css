@@ -69,15 +69,15 @@
 /* ── Header row ───────────────────────────────────────── */
 
 .cornerCell {
-  background: var(--card-alt);
-  border-right: 1px solid var(--border);
+  background: var(--head);
+  border-right: 1px solid var(--bar-border);
 }
 
 .dayHeader {
-  background: var(--card-alt);
+  background: var(--head);
   padding: 0.75rem 0.5rem;
   text-align: center;
-  border-right: 1px solid var(--border);
+  border-right: 1px solid var(--bar-border);
   vertical-align: middle;
 }
 
@@ -91,16 +91,20 @@
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: var(--secondary);
+  color: var(--bar-muted);
 }
 
 .dayNum {
   display: block;
   font-size: var(--text-base);
   font-weight: 700;
-  color: var(--foreground);
+  color: var(--on-bar);
   margin-top: 0.1rem;
 }
+
+.dayHeaderToday { background: var(--today); }
+.dayHeaderToday .dayName { color: var(--today-muted); }
+.dayHeaderToday .dayNum { color: var(--on-today); }
 
 /* ── Body rows ────────────────────────────────────────── */
 
@@ -883,12 +887,12 @@ tr:last-child .cell {
   align-items: center;
   padding: 0.5rem 0.25rem;
   border-radius: var(--radius);
-  background: var(--surface);
+  background: var(--head);
   gap: 0.1rem;
 }
 
 .mobileDayColHeaderToday {
-  background: var(--accent-soft);
+  background: var(--today);
 }
 
 .mobileDayColWeekday {
@@ -896,19 +900,19 @@ tr:last-child .cell {
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: var(--secondary);
+  color: var(--bar-muted);
 }
 
 .mobileDayColDate {
   font-size: var(--text-2xl);
   font-weight: 700;
-  color: var(--foreground);
+  color: var(--on-bar);
   line-height: 1.2;
 }
 
 .mobileDayColTemp {
   font-size: var(--text-2xl);
-  color: var(--secondary);
+  color: var(--bar-muted);
   font-weight: 500;
 }
 
@@ -928,8 +932,14 @@ tr:last-child .cell {
   font-weight: 500;
   text-transform: uppercase;
   letter-spacing: 0.03em;
-  color: var(--secondary);
+  color: var(--bar-muted);
 }
+
+.mobileDayColHeaderToday .mobileDayColDate { color: var(--on-today); }
+.mobileDayColHeaderToday :is(.mobileDayColWeekday, .mobileDayColTemp, .mobileDayColPhase) { color: var(--today-muted); }
+
+/* The coloured weather icons disappear on coral */
+:global([data-theme="light"]) .mobileDayColHeaderToday svg { stroke: var(--on-today); }
 
 .mobileDayField {
   min-width: 0;
@@ -1014,25 +1024,25 @@ tr:last-child .cell {
 }
 
 .mobileWeekTableCorner {
-  background: var(--card-alt);
-  border-right: 1px solid var(--border);
-  border-bottom: 1px solid var(--border);
+  background: var(--head);
+  border-right: 1px solid var(--bar-border);
+  border-bottom: 1px solid var(--bar-border);
 }
 
 .mobileWeekTableDayHeader {
-  background: var(--card-alt);
+  background: var(--head);
   display: flex;
   flex-direction: column;
   align-items: center;
   padding: 0.35rem 0.125rem;
-  border-right: 1px solid var(--border);
-  border-bottom: 1px solid var(--border);
+  border-right: 1px solid var(--bar-border);
+  border-bottom: 1px solid var(--bar-border);
   cursor: pointer;
   gap: 0.1rem;
 }
 
 .mobileWeekTableDayHeaderToday {
-  background: var(--accent-soft);
+  background: var(--today);
 }
 
 .mobileWeekTableWeekday {
@@ -1040,17 +1050,25 @@ tr:last-child .cell {
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: var(--secondary);
+  color: var(--bar-muted);
 }
 
 .mobileWeekTableDayNum {
   font-size: var(--text-sm);
   font-weight: 600;
-  color: var(--foreground);
+  color: var(--on-bar);
   line-height: 1;
 }
 
 .mobileWeekTableDayNumToday {
+  color: var(--on-today);
+}
+
+.mobileWeekTableDayHeaderToday .mobileWeekTableWeekday {
+  color: var(--today-muted);
+}
+
+:global([data-theme="dark"]) .mobileWeekTableDayNumToday {
   color: var(--primary);
 }
 

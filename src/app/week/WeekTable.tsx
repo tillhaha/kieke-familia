@@ -9,12 +9,13 @@ import { useTranslation } from "@/lib/i18n/LanguageContext"
 import styles from "./week.module.css"
 import { CellTextarea, RecipeSearchBox } from "./useCellEditor"
 import { CellMarkdown, EventChip, LocationPills, MealLink, WeatherIcon, useCustodyChildren, type WeekViewProps } from "./WeekParts"
-import { MEAL_FIELDS, SECTION_ROWS, cellKey, eventsOnDay, formatDayHeader, rowLabel, type DayData, type Field } from "./weekTypes"
+import { MEAL_FIELDS, SECTION_ROWS, cellKey, eventsOnDay, formatDayHeader, rowLabel, todayDateStr, type DayData, type Field } from "./weekTypes"
 
 export function WeekTable(props: WeekViewProps) {
   const { week, weather, custodyEntries, calendarEvents, workLocations, familyMembers, readOnly, past, editor, display } = props
   const { t } = useTranslation()
   const children = useCustodyChildren(custodyEntries)
+  const today = todayDateStr()
 
   return (
     <div className={styles.tableWrapper}>
@@ -25,7 +26,11 @@ export function WeekTable(props: WeekViewProps) {
             {week.days.map((day) => {
               const { weekday, day: dayNum } = formatDayHeader(day.date)
               return (
-                <th key={day.date} className={styles.dayHeader}>
+                <th
+                  key={day.date}
+                  className={`${styles.dayHeader} ${day.date === today ? styles.dayHeaderToday : ""}`}
+                  aria-current={day.date === today ? "date" : undefined}
+                >
                   <span className={styles.dayName}>{weekday}</span>
                   <span className={styles.dayNum}>{dayNum}</span>
                 </th>

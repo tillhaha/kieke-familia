@@ -304,6 +304,27 @@
   }
 }
 
+/* Rolls up the beach and back again */
+.wave {
+  animation: wave 1.9s ease-in-out;
+}
+
+@keyframes wave {
+  50% {
+    transform: translateY(-740px);
+  }
+}
+
+.twinkle {
+  animation: twinkle 1.1s ease-in-out infinite alternate;
+}
+
+@keyframes twinkle {
+  to {
+    opacity: 0.45;
+  }
+}
+
 .dance {
   display: block;
   margin-top: 70px;
@@ -322,6 +343,7 @@
   .pop,
   .party,
   .rock,
+  .twinkle,
   .tear,
   .swing {
     animation: none;

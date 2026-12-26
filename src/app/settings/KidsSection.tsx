@@ -8,7 +8,7 @@ import { RotateCcw, Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/Button"
 import { useFamilyFeatures } from "@/components/FamilyFeatures"
 import {
-  KIDS_ANIMALS, KIDS_GAMES, KIDS_LEVELS, KIDS_MINUTES, readGames, resetGames, type GamesState, type KidsAnimal, type KidsGame, type KidsState,
+  KIDS_ANIMALS, KIDS_GAMES, KIDS_LETTERS_KEY, KIDS_LEVELS, KIDS_MINUTES, readGames, resetGames, type GamesState, type KidsAnimal, type KidsGame, type KidsState,
 } from "@/lib/kidsTypes"
 import { useTranslation } from "@/lib/i18n/LanguageContext"
 import styles from "./settings.module.css"
@@ -88,7 +88,12 @@ export function KidsSection() {
     setMessage(null)
     const res = await fetch("/api/kids/reset", { method: "POST" }).catch(() => null)
     // Only levels and stars change; other edits not saved yet stay in the form
-    if (res?.ok) setForm((f) => f && { ...f, games: resetGames(f.games) })
+    if (res?.ok) {
+      setForm((f) => f && { ...f, games: resetGames(f.games) })
+      try {
+        localStorage.removeItem(KIDS_LETTERS_KEY)
+      } catch {}
+    }
     setMessage(res?.ok ? { text: tk.resetDone } : { text: tk.saveFailed, error: true })
     setResetting(null)
   }

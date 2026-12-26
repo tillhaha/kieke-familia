@@ -12,6 +12,7 @@ export const INK = "#2b1a3d"
 
 /** What every game gets from the shell (page.tsx) */
 export type GameProps = {
+  childName: string
   startLevel: number
   stars: number[]
   /** Finished levels lead to the next one (otherwise "again") */

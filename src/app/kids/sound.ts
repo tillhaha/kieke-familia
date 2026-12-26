@@ -12,6 +12,9 @@ let notice: string | null = null
 let noticing = false
 let after: string[] = []
 const clips = new Map<string, Promise<AudioBuffer>>()
+/** Text of clips that may not be recorded yet: the device's own German voice reads it instead */
+const texts = new Map<string, string>()
+export const clipText = (name: string, text: string) => void texts.set(name, text)
 
 export function unlock() {
   if (!ctx) {
@@ -19,6 +22,8 @@ export function unlock() {
     // iPadOS: play even when the device is set to silent (like a video would)
     const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession
     if (session) session.type = "playback"
+    // iOS: the first use of the device's voice must come from a tap, too
+    if ("speechSynthesis" in window) speechSynthesis.speak(new SpeechSynthesisUtterance(""))
   }
   if (ctx.state !== "running") void ctx.resume().catch(() => {})
   return ctx
@@ -49,6 +54,7 @@ export function hush() {
     current?.stop()
   } catch {}
   current = null
+  if ("speechSynthesis" in window) speechSynthesis.cancel()
 }
 
 /** Speaks clips one after the other; a newer call replaces them */
@@ -102,7 +108,20 @@ function speak([name, ...rest]: string[], mine: number) {
       current.onended = () => mine === wanted && speak(rest, mine)
       current.start()
     })
-    .catch(() => mine === wanted && speak(rest, mine))
+    .catch(() => {
+      if (mine !== wanted) return
+      const text = texts.get(name)
+      if (text && "speechSynthesis" in window) readAloud(text, () => mine === wanted && speak(rest, mine))
+      else speak(rest, mine)
+    })
+}
+
+function readAloud(text: string, done: () => void) {
+  const voice = new SpeechSynthesisUtterance(text)
+  voice.lang = "de-DE"
+  voice.rate = 0.9
+  voice.onend = voice.onerror = done
+  speechSynthesis.speak(voice)
 }
 
 export function note(freq: number, seconds = 0.25, type: OscillatorType = "triangle", volume = 0.18) {

@@ -12,18 +12,22 @@ import { FoxGame } from "./FoxGame"
 import { Home } from "./Home"
 import { NumbersGame } from "./NumbersGame"
 import { PaintGame } from "./PaintGame"
+import { SAND_NUMBERS, SandGame } from "./SandGame"
+import { SkyGame, skyIntro } from "./SkyGame"
 import { StoryGame } from "./StoryGame"
 import { PinDialog, sendPin } from "./PinDialog"
 import { announce, hush, preload, say, unlock } from "./sound"
 import styles from "./kids.module.css"
 import { INK, Stage, at, type GameProps } from "./ui"
 
-const GAMES: Record<KidsGame, { component: React.ComponentType<GameProps>; intro: (level: number) => string }> = {
-  numbers: { component: NumbersGame, intro: (l) => (l >= 2 ? "numbers-two" : "numbers") },
-  paint: { component: PaintGame, intro: (l) => (l === 2 ? "paint-numbers" : "paint") },
-  fox: { component: FoxGame, intro: (l) => (l >= 3 ? "fox-apple" : "fox") },
-  band: { component: BandGame, intro: () => "band" },
-  story: { component: StoryGame, intro: () => "story-which" },
+const GAMES: Record<KidsGame, { component: React.ComponentType<GameProps>; intro: (level: number, childName: string) => string[] }> = {
+  numbers: { component: NumbersGame, intro: (l) => [l >= 2 ? "numbers-two" : "numbers"] },
+  paint: { component: PaintGame, intro: (l) => [l === 2 ? "paint-numbers" : "paint"] },
+  fox: { component: FoxGame, intro: (l) => [l >= 3 ? "fox-apple" : "fox"] },
+  band: { component: BandGame, intro: () => ["band"] },
+  story: { component: StoryGame, intro: () => ["story-which"] },
+  sand: { component: SandGame, intro: (l) => ["trace", `n${SAND_NUMBERS[l][0]}`] },
+  sky: { component: SkyGame, intro: skyIntro },
 }
 /** How often play time is reported */
 const BEAT_S = 15
@@ -59,7 +63,7 @@ export default function KidsPage() {
 
   const ready = !!kids
   useEffect(() => {
-    if (ready) preload(["hello", "numbers", "paint", "fox", "band", "story-which", "time-soon", "time-over"])
+    if (ready) preload(["hello", "numbers", "paint", "fox", "band", "story-which", "trace", "time-soon", "time-over"])
   }, [ready])
 
   // ── Play time ──
@@ -141,7 +145,7 @@ export default function KidsPage() {
   return (
     <div onPointerDownCapture={unlock} onContextMenu={(e) => e.preventDefault()}>
       {game && Game ? (
-        <Game startLevel={kids.games[game].level} stars={kids.games[game].stars} autoLevel={kids.autoLevel} onHome={goHome}
+        <Game childName={kids.childName} startLevel={kids.games[game].level} stars={kids.games[game].stars} autoLevel={kids.autoLevel} onHome={goHome}
           onDone={(level) => {
             setKids((k) => k && { ...k, games: finishLevel(k.games, game, level, k.autoLevel) })
             fetch("/api/kids/progress", {
@@ -151,7 +155,7 @@ export default function KidsPage() {
       ) : (
         <Home kids={kids} onLock={() => setLocked(true)} onOpen={(g) => {
           setGame(g)
-          say(GAMES[g].intro(kids.games[g].level))
+          say(...GAMES[g].intro(kids.games[g].level, kids.childName))
         }} />
       )}
       {playing && timeUp && (

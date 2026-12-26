@@ -6,18 +6,21 @@
 import type { CSSProperties } from "react"
 import { KIDS_GAMES, type KidsAnimal, type KidsGame, type KidsState } from "@/lib/kidsTypes"
 import { Animal } from "./Animals"
+import { Crab } from "./SandGame"
 import { say } from "./sound"
 import { Princess } from "./StoryFigures"
 import { Castle } from "./StoryScenes"
 import styles from "./kids.module.css"
 import { Icon, INK, RoundButton, STAR_PATH, Scene, SpeakButton, Stage, Tree, at } from "./ui"
 
-const PLACES: Record<KidsGame, { label: string; kind: KidsAnimal | "princess"; wears?: "crown" | "bow"; color: string; x: number; y: number }> = {
-  numbers: { label: "1 2 3", kind: "seal", color: "#1c5f86", x: 115, y: 268 },
-  fox: { label: "Wald", kind: "fox", color: "#17654b", x: 745, y: 262 },
-  paint: { label: "Malen", kind: "bunny", wears: "crown", color: "#a3315f", x: 132, y: 510 },
-  band: { label: "Musik", kind: "kitten", wears: "bow", color: "#3b1859", x: 750, y: 510 },
-  story: { label: "Mila", kind: "princess", color: "#8a2450", x: 440, y: 440 },
+const PLACES: Record<KidsGame, { label: string; kind: KidsAnimal | "princess" | "crab" | "star"; wears?: "crown" | "bow"; color: string; x: number; y: number }> = {
+  numbers: { label: "1 2 3", kind: "seal", color: "#1c5f86", x: 60, y: 235 },
+  fox: { label: "Wald", kind: "fox", color: "#17654b", x: 822, y: 235 },
+  paint: { label: "Malen", kind: "bunny", wears: "crown", color: "#a3315f", x: -4, y: 520 },
+  band: { label: "Musik", kind: "kitten", wears: "bow", color: "#3b1859", x: 884, y: 520 },
+  story: { label: "Mila", kind: "princess", color: "#8a2450", x: 440, y: 235 },
+  sand: { label: "Sand", kind: "crab", color: "#8b5a1c", x: 290, y: 520 },
+  sky: { label: "A B C", kind: "star", color: "#3b3279", x: 588, y: 520 },
 }
 
 const CLOUD = "M0 40a26 26 0 0 1 8-51 40 40 0 0 1 74-8 30 30 0 0 1 46 26 18 18 0 0 1-2 33z"
@@ -45,6 +48,24 @@ function LockButton({ onClick }: { onClick: () => void }) {
   )
 }
 
+/** Who waits at a place */
+function Figure({ kind, wears }: { kind: (typeof PLACES)[KidsGame]["kind"]; wears?: "crown" | "bow" }) {
+  if (kind === "princess") return <Princess dress="pink" width={118} />
+  if (kind === "crab") return <svg viewBox="-100 -84 200 140" width="180" aria-hidden="true" style={{ display: "block", overflow: "visible" }}><Crab /></svg>
+  if (kind === "star") {
+    return (
+      <svg viewBox="0 0 24 24" width="170" aria-hidden="true" style={{ display: "block", overflow: "visible" }}>
+        <path d={STAR_PATH} fill="#ffc93c" stroke="#ffc93c" strokeWidth="2" strokeLinejoin="round" />
+        <circle cx="9.600" cy="11" r="1.200" fill={INK} /><circle cx="14.400" cy="11" r="1.200" fill={INK} />
+        <circle cx="9.200" cy="10.600" r=".4" fill="#fff" /><circle cx="14" cy="10.600" r=".4" fill="#fff" />
+        <path d="M10.200 13.600q1.800 1.700 3.600 0" fill="none" stroke={INK} strokeWidth=".6" strokeLinecap="round" />
+        <circle cx="7.800" cy="13.200" r=".9" fill="#ff9d3c" /><circle cx="16.200" cy="13.200" r=".9" fill="#ff9d3c" />
+      </svg>
+    )
+  }
+  return <Animal kind={kind} wears={wears} width={165} />
+}
+
 export function Home({ kids, onOpen, onLock }: { kids: KidsState; onOpen: (game: KidsGame) => void; onLock: () => void }) {
   const { secondsLeft, secondsTotal } = kids
   const night = secondsLeft === 0
@@ -69,17 +90,24 @@ export function Home({ kids, onOpen, onLock }: { kids: KidsState; onOpen: (game:
         <path d="M0 360q180-90 400-20t420-30 360 10v500H0z" fill={far} />
         <path d="M0 470q240-80 520 10t660-40v380H0z" fill={middle} />
         <path d="M0 640q320-70 620 0t560-20v200H0z" fill={near} />
-        <ellipse cx="265" cy="462" rx="225" ry="78" fill="#d7f2ff" />
-        <ellipse cx="265" cy="470" rx="206" ry="64" fill="#4db4dd" />
-        {kids.games.story.on && <Castle x={590} y={640} />}
-        <Tree x={1100} y={440} scale={1.25} />
-        <Tree x={1010} y={410} scale={0.8} />
-        <path d="M112 770q0-150 170-150t170 150z" fill="#f7a93b" />
-        <path d="M282 620q170 0 170 150H282z" fill="#ec9524" />
-        <path d="M700 780v-120h400v120z" fill="#54267a" />
-        <path d="M700 660q0-70 60-70h280q60 0 60 70z" fill="#7b3fa0" />
-        <path d="M700 780h400v20H700z" fill="#3b1859" />
-        {Array.from({ length: 9 }, (_, i) => <circle key={i} cx={740 + i * 40} cy="650" r="9" fill="#ffc93c" />)}
+        <ellipse cx="210" cy="440" rx="205" ry="66" fill="#d7f2ff" />
+        <ellipse cx="210" cy="448" rx="188" ry="54" fill="#4db4dd" />
+        {kids.games.story.on && <g transform="translate(590 455) scale(.74)"><Castle x={0} y={0} /></g>}
+        <Tree x={1120} y={420} scale={1.25} />
+        <Tree x={850} y={410} scale={0.8} />
+        <path d="M6 780q0-150 140-150t140 150z" fill="#f7a93b" />
+        <path d="M146 630q140 0 140 150H146z" fill="#ec9524" />
+        {kids.games.sand.on && <><ellipse cx="440" cy="735" rx="148" ry="70" fill="#efd390" /><ellipse cx="440" cy="726" rx="138" ry="60" fill="#f6dfa4" /></>}
+        {kids.games.sky.on && (
+          <>
+            <path d="M600 790V680a138 138 0 0 1 276 0v110z" fill="#2a2360" />
+            {[[640, 640], [690, 590], [780, 580], [842, 650], [628, 710], [852, 715]].map(([x, y]) => <circle key={x} cx={x} cy={y} r="5" fill="#ffe9a3" />)}
+          </>
+        )}
+        <path d="M894 780v-110h280v110z" fill="#54267a" />
+        <path d="M894 670q0-62 54-62h172q54 0 54 62z" fill="#7b3fa0" />
+        <path d="M894 780h280v18H894z" fill="#3b1859" />
+        {Array.from({ length: 7 }, (_, i) => <circle key={i} cx={926 + i * 36} cy="660" r="8" fill="#ffc93c" />)}
       </Scene>
       {!night && <div role="img" aria-label={minutes === null ? "Sonne" : `Noch ${minutes} Minuten Spielzeit`}
         style={sunAt(secondsLeft === null || !secondsTotal ? 0.5 : 1 - secondsLeft / secondsTotal)}>
@@ -98,7 +126,7 @@ export function Home({ kids, onOpen, onLock }: { kids: KidsState; onOpen: (game:
         const stars = kids.games[g].stars.length
         return (
           <button key={g} type="button" onClick={() => onOpen(g)} className={styles.place} style={{ left: p.x, top: p.y }}>
-            {p.kind === "princess" ? <Princess dress="pink" width={130} /> : <Animal kind={p.kind} wears={p.wears} width={180} />}
+            <Figure kind={p.kind} wears={p.wears} />
             <span className={styles.placeLabel} style={{ background: p.color }}>
               {p.label}
               {stars > 0 && (

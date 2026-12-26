@@ -169,7 +169,7 @@ export default function Home() {
           <h1 className={styles.signInTitle}>{t.home.welcomeTitle}</h1>
           <p className={styles.signInSubtitle}>{t.home.welcomeSubtitle}</p>
 
-          <Button variant="primary" fullWidth onClick={() => signIn("google", { callbackUrl: "/" })}>
+          <Button variant="primary" fullWidth onClick={() => signIn("google", { callbackUrl: afterSignIn() })}>
             <LogIn size={16} />
             {t.home.signInWithGoogle}
           </Button>
@@ -302,6 +302,12 @@ function TasksWidget({ tasks, onToggleDone, onOpenTask }: { tasks: FamilyTask[];
   )
 }
 
+/** The page someone wanted before signing in (set by src/proxy.ts); own pages only */
+function afterSignIn() {
+  const wanted = new URLSearchParams(window.location.search).get("callbackUrl") ?? ""
+  return /^\/(?![/\\])/.test(wanted) ? wanted : "/"
+}
+
 function CredentialsForm() {
   const [username, setUsername] = useState("")
   const [password, setPassword] = useState("")
@@ -316,7 +322,7 @@ function CredentialsForm() {
     const result = await signIn("credentials", {
       username,
       password,
-      callbackUrl: "/",
+      callbackUrl: afterSignIn(),
       redirect: false,
     })
     setLoading(false)

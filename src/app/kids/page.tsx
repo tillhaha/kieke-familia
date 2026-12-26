@@ -50,7 +50,7 @@ export default function KidsPage() {
   useEffect(() => {
     fetch("/api/kids/enter", { method: "POST" })
       .then(async (res) => {
-        if (res.status === 401) return window.location.assign("/")
+        if (res.status === 401) return window.location.assign("/?callbackUrl=/kids")
         if (!res.ok) return setProblem(res.status === 404 || res.status === 403 ? "setup" : "error")
         const data: { kids: KidsState; wasActive: boolean } = await res.json()
         setFlag(true)

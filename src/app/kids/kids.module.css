@@ -12,6 +12,19 @@
   -webkit-tap-highlight-color: transparent;
 }
 
+/* Always landscape: iPadOS lets no web page lock the rotation, so an upright screen shows it turned */
+@media (orientation: portrait) {
+  .window {
+    inset: auto;
+    left: 50%;
+    top: 50%;
+    width: 100vh;
+    width: 100dvh;
+    height: 100vw;
+    transform: translate(-50%, -50%) rotate(90deg);
+  }
+}
+
 .stage {
   position: absolute;
   left: 50%;

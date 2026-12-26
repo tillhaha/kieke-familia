@@ -14,7 +14,7 @@ export async function proxy(request: NextRequest) {
       return isKidsPath(pathname) ? NextResponse.next() : NextResponse.redirect(new URL("/kids", request.url))
     }
     // Signed out: nothing left to protect, and the sign-in page must stay reachable
-    const res = NextResponse.redirect(new URL("/", request.url))
+    const res = NextResponse.redirect(new URL(pathname === "/kids" ? "/?callbackUrl=/kids" : "/", request.url))
     res.cookies.delete(KIDS_COOKIE)
     return res
   }
@@ -47,5 +47,5 @@ export const config = {
   // App icons and the web manifest must be reachable without a session —
   // iOS/browsers fetch them anonymously when adding the app to the home screen.
   // theme-init.js runs on every page, including the sign-in page.
-  matcher: ["/((?!api|_next/static|_next/image|favicon\\.ico|icon\\.svg|apple-icon|manifest\\.webmanifest|kieke-icon-|theme-init\\.js).*)"],
+  matcher: ["/((?!api|_next/static|_next/image|favicon\\.ico|icon\\.svg|apple-icon|manifest\\.webmanifest|kids\\.webmanifest|kieke-icon-|theme-init\\.js).*)"],
 }

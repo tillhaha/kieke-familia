@@ -3,7 +3,7 @@
 // landscape) that is scaled to the window, so games can place things in stage pixels.
 "use client"
 
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react"
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react"
 import styles from "./kids.module.css"
 
 export const STAGE_W = 1180
@@ -25,7 +25,20 @@ export const at = (left: number, top: number, width?: number, height?: number): 
   position: "absolute", left, top, width, height,
 })
 
-const fit = () => Math.min(window.innerWidth / STAGE_W, window.innerHeight / STAGE_H)
+/** The stage is always landscape: on an upright screen .window is turned by 90° (kids.module.css) */
+const upright = () => window.matchMedia("(orientation: portrait)").matches
+const fit = () => {
+  const [w, h] = [window.innerWidth, window.innerHeight]
+  return upright() ? Math.min(h / STAGE_W, w / STAGE_H) : Math.min(w / STAGE_W, h / STAGE_H)
+}
+
+/** Where a finger is on the touched element, in the element's own `width`×`height` units */
+export function pointIn(e: PointerEvent, width: number, height: number): [x: number, y: number] {
+  const r = e.currentTarget.getBoundingClientRect()
+  return upright()
+    ? [((e.clientY - r.top) / r.height) * width, ((r.right - e.clientX) / r.width) * height]
+    : [((e.clientX - r.left) / r.width) * width, ((e.clientY - r.top) / r.height) * height]
+}
 
 /** `backdrop` fills the window around the stage when its shape differs */
 export function Stage({ background, backdrop = background, children }: { background: string; backdrop?: string; children: ReactNode }) {

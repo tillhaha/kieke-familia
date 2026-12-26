@@ -7,7 +7,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react"
 import { fanfare, note, say } from "./sound"
 import styles from "./kids.module.css"
-import { HomeButton, Icon, INK, Levels, SpeakButton, Stage, at, useRun, type GameProps } from "./ui"
+import { HomeButton, Icon, INK, Levels, SpeakButton, Stage, at, useRun, pointIn, type GameProps } from "./ui"
 
 const W = 860
 const H = 688
@@ -237,10 +237,7 @@ export function PaintGame({ startLevel, stars, autoLevel, onDone, onHome }: Game
   }
 
   // ── Painting ──
-  const pointOf = (e: ReactPointerEvent<HTMLCanvasElement>): Point => {
-    const r = e.currentTarget.getBoundingClientRect()
-    return [((e.clientX - r.left) * W) / r.width, ((e.clientY - r.top) * H) / r.height]
-  }
+  const pointOf = (e: ReactPointerEvent<HTMLCanvasElement>): Point => pointIn(e, W, H)
 
   /** `start` = where the stroke began: the brush stays inside that area (stamps don't) */
   const paint = (from: Point, to: Point, start?: Point) => {

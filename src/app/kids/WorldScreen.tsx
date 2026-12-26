@@ -90,7 +90,7 @@ export function WorldScreen({ world, kids, onOpen, onBack }: { world: World; kid
             <Figure game={g} width={games.length > 2 ? 240 : 270} />
             <span className={styles.placeLabel} style={{ background: color }}>
               {label}
-              <span role="img" aria-label={`${stars} von ${KIDS_LEVELS[g]} Sternen`} style={{ display: "flex", gap: 4 }}>
+              <span role="img" aria-label={`${stars} von ${KIDS_LEVELS[g]} Sternen`} style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 4, maxWidth: 196 }}>
                 {Array.from({ length: KIDS_LEVELS[g] }, (_, n) => (
                   <svg key={n} width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path d={STAR_PATH} fill={n < stars ? "#ffc93c" : "rgba(255,255,255,.3)"} /></svg>
                 ))}

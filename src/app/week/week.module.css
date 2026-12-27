@@ -150,7 +150,7 @@ tr:last-child .cell {
 }
 
   :global([data-theme="dark"]) .cellError {
-    background: #2d1414;
+    background: var(--danger-soft);
     color: var(--danger);
   }
 
@@ -939,7 +939,7 @@ tr:last-child .cell {
 .mobileDayColHeaderToday :is(.mobileDayColWeekday, .mobileDayColTemp, .mobileDayColPhase) { color: var(--today-muted); }
 
 /* The coloured weather icons disappear on coral */
-:global([data-theme="light"]) .mobileDayColHeaderToday svg { stroke: var(--on-today); }
+.mobileDayColHeaderToday svg { stroke: var(--on-today); }
 
 .mobileDayField {
   min-width: 0;
@@ -1066,10 +1066,6 @@ tr:last-child .cell {
 
 .mobileWeekTableDayHeaderToday .mobileWeekTableWeekday {
   color: var(--today-muted);
-}
-
-:global([data-theme="dark"]) .mobileWeekTableDayNumToday {
-  color: var(--primary);
 }
 
 .mobileWeekTableLabel {

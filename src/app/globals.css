@@ -81,47 +81,47 @@
   --space-8: 2.5rem;
 }
 
-/* Dark: neutral greys with green highlights */
+/* Dark: the same navy and coral on a night-blue page */
 [data-theme="dark"] {
   color-scheme: dark;
 
-  --background: #131514;
-  --foreground: #e7ebe8;
-  --primary: #5cc492;
-  --primary-hover: #74d0a4;
-  --on-primary: #0b1a12;
-  --action: #5cc492;
-  --action-hover: #74d0a4;
-  --on-action: #0b1a12;
-  --link: #5cc492;
-  --secondary: #8c968f;
-  --border: #343a36;
-  --surface: #1c1f1d;
-  --surface-hover: #262a27;
-  --card: #131514;
-  --card-alt: #1c1f1d;
-  --accent-soft: #1f2d25;
-  --accent-border: #2f4d3c;
-  --bar: #131514;
-  --bar-hover: #262a27;
-  --bar-soft: #1f2d25;
-  --bar-active: #5cc492;
-  --on-bar-active: #0b1a12;
-  --head: #1c1f1d;
-  --on-bar: #e7ebe8;
-  --bar-muted: #8c968f;
-  --bar-border: #343a36;
-  --today: #1f2d25;
-  --on-today: #e7ebe8;
-  --today-muted: #8c968f;
-  --home: #5cc492;
-  --home-soft: #1f2d25;
-  --home-border: #2f4d3c;
-  --danger: #f08080;
-  --danger-soft: #3a1f1f;
-  --success: #4ade80;
-  --overlay: rgba(0, 0, 0, 0.6);
-  --focus-ring: 0 0 0 3px rgba(92, 196, 146, 0.25);
+  --background: #081a30;
+  --foreground: #e8f2fa;
+  --primary: #a9d8f2;
+  --primary-hover: #c6e5f6;
+  --on-primary: #072d59;
+  --action: #fd6e88;
+  --action-hover: #ff8a9f;
+  --on-action: #072040;
+  --link: #8ccbf0;
+  --secondary: #9db9d3;
+  --border: #25466b;
+  --surface: #10294a;
+  --surface-hover: #17355c;
+  --card: #0d2341;
+  --card-alt: #132f54;
+  --accent-soft: #17406b;
+  --accent-border: #33699c;
+  --bar: #0b3466;
+  --bar-hover: #164884;
+  --bar-soft: #1a4d87;
+  --bar-active: #dbf2fc;
+  --on-bar-active: #072d59;
+  --head: #0b3466;
+  --on-bar: #ffffff;
+  --bar-muted: #bbd6ea;
+  --bar-border: #235489;
+  --today: #fd6e88;
+  --on-today: #072040;
+  --today-muted: #072040;
+  --home: #7fd6a6;
+  --home-soft: #123b3a;
+  --home-border: #2c6b5b;
+  --danger: #ff9c8f;
+  --danger-soft: #452030;
+  --success: #6fdc9a;
+  --overlay: rgba(2, 10, 22, 0.65);
+  --focus-ring: 0 0 0 3px rgba(169, 216, 242, 0.3);
 
   --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.4);
   --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.5);

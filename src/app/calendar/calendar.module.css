@@ -242,6 +242,10 @@
   background: var(--card-alt);
 }
 
+:global([data-theme="dark"]) .notCurrentMonth {
+  background: var(--background);
+}
+
 .notCurrentMonth .dayNumber {
   color: var(--secondary);
   opacity: 0.5;
@@ -555,8 +559,8 @@
 }
 
   :global([data-theme="dark"]) .custodyHomeEvent {
-    background: #1a4860;
-    color: #a8d8f0;
+    background: #22657f;
+    color: #e0f4fc;
   }
 
   :global([data-theme="dark"]) .custodyOtherEvent {

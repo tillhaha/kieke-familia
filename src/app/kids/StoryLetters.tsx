@@ -9,6 +9,7 @@ import { useHelp } from "./help"
 import { clipLength, fanfare, say } from "./sound"
 import { CluePicture, Cookie, Thing } from "./StoryCastle"
 import { Princess, type Dress } from "./StoryFigures"
+import { FROST_SECRETS } from "./StoryFrost"
 import { GLOW, Rounds, right, shuffled, useMisses } from "./StoryParts"
 import { Fish } from "./StoryWorlds"
 import { Glyph } from "./Trace"
@@ -32,6 +33,7 @@ export const SECRETS: Record<string, ReactNode> = {
     <svg viewBox="0 0 100 130" width={165} aria-hidden="true"><path d="M20 38h60v90H20z" fill="#b9abd2" /><path d="M12 40L50 2l38 38z" fill="#e0356f" /><path d="M40 128v-26a10 10 0 0 1 20 0v26z" fill="#8a5227" /><path d="M42 74V62a8 8 0 0 1 16 0v12z" fill="#ffe08a" /></svg>
   ),
   FISCH: <Fish color="#ff9d3c" dark="#e67a35" size={230} />,
+  ...FROST_SECRETS,
 }
 
 const isClip = (letter: string) => `is-${letter.toLowerCase()}`
@@ -46,6 +48,8 @@ const keysFor = (word: string, more: number) => {
   return shuffled([...own, ...shuffled([...LETTERS].filter((c) => !own.includes(c) && !"VCQXY".includes(c))).slice(0, more)])
 }
 
+/** Room for the letters of a word, and at most so much for each */
+const PLATE = 740
 const SLOT = 146
 const KEY = 126
 
@@ -58,6 +62,8 @@ export function LetterLock({ words, dress, tell, onSolved, children }: { words: 
   const { help, miss, clear } = useMisses()
   const run = useRun()
   const wanted: string | undefined = word[filled]
+  const slot = Math.min(SLOT, PLATE / word.length)
+  const tile = slot - 18
   useHelp(wanted ? ["mila-lock", isClip(wanted)] : null)
 
   const press = async (e: MouseEvent<HTMLElement>, letter: string) => {
@@ -89,15 +95,15 @@ export function LetterLock({ words, dress, tell, onSolved, children }: { words: 
       <div style={{ ...at(258, 158, 764, 322), borderRadius: 46, background: "#6b3f1f", boxShadow: "0 0 0 8px #ffc93c" }} />
       {words.length > 1 && <Rounds done={round + (wanted ? 0 : 1)} of={words.length} />}
       {[...word].map((letter, i) => {
-        const x = 640 + (i - (word.length - 1) / 2) * SLOT - 64
+        const x = 640 + (i - (word.length - 1) / 2) * slot - tile / 2
         return (
           <div key={`${round}-${i}`}>
             <button type="button" aria-label={WORDS[letter].word} onClick={() => say(isClip(letter))}
-              style={{ ...at(x, 176, 128, 128), borderRadius: 34, background: "#fff", overflow: "hidden", boxShadow: i === filled ? "0 0 0 8px #ffc93c" : "0 6px 0 rgba(43,26,61,.2)" }}>
-              <span style={{ ...at(4, 4, 280, 280), display: "grid", placeItems: "center", transform: "scale(.43)", transformOrigin: "0 0" }}>{WORDS[letter].picture}</span>
+              style={{ ...at(x, 240 - tile / 2, tile, tile), borderRadius: 34, background: "#fff", overflow: "hidden", boxShadow: i === filled ? "0 0 0 8px #ffc93c" : "0 6px 0 rgba(43,26,61,.2)" }}>
+              <span style={{ ...at(4, 4, 280, 280), display: "grid", placeItems: "center", transform: `scale(${(tile - 8) / 280})`, transformOrigin: "0 0" }}>{WORDS[letter].picture}</span>
             </button>
             <div role="img" aria-label={i < filled ? letter : "Hier fehlt ein Buchstabe"}
-              style={{ ...at(x, 326, 128, 136), boxSizing: "border-box", borderRadius: 34, display: "grid", placeItems: "center", background: i < filled ? "#ffc93c" : "#fff6df", border: `6px ${i < filled ? "solid #f0b026" : `dashed ${i === filled ? "#e09a10" : "#cbb9da"}`}` }}>
+              style={{ ...at(x, 326, tile, 136), boxSizing: "border-box", borderRadius: 34, display: "grid", placeItems: "center", background: i < filled ? "#ffc93c" : "#fff6df", border: `6px ${i < filled ? "solid #f0b026" : `dashed ${i === filled ? "#e09a10" : "#cbb9da"}`}` }}>
               {i < filled && <span className={styles.pop}><Glyph text={letter} height={100} color={INK} /></span>}
             </div>
           </div>

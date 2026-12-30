@@ -89,3 +89,104 @@ export function detectiveCase(): { suspects: Suspect[]; culprit: number; clues: 
   const { hat, glasses } = suspects[culprit]
   return { suspects, culprit, clues: shuffled<Clue>([{ about: "ears", yes: true }, { about: "hat", yes: hat }, { about: "glasses", yes: glasses }]) }
 }
+
+// ── Ice lake: Mila slides on until something stops her ──
+
+/** Cells are numbered row by row; `blocks` are snowballs */
+export type Ice = { w: number; h: number; start: number; goal: number; blocks: number[] }
+/** Up, right, down, left */
+export const DIRECTIONS = [[0, -1], [1, 0], [0, 1], [-1, 0]] as const
+
+/** Where she comes to a stop: before a snowball or the edge, or at the goal */
+export function slide({ w, h, goal, blocks }: Ice, from: number, direction: number): number {
+  const [dx, dy] = DIRECTIONS[direction]
+  let [x, y] = [from % w, Math.floor(from / w)]
+  while (y * w + x !== goal || from === goal) {
+    const [nx, ny] = [x + dx, y + dy]
+    if (nx < 0 || ny < 0 || nx >= w || ny >= h || blocks.includes(ny * w + nx)) break
+    ;[x, y] = [nx, ny]
+  }
+  return y * w + x
+}
+
+/** The shortest way to the goal as directions; null = there is none */
+export function slideWay(ice: Ice, from: number): number[] | null {
+  const ways = new Map<number, number[]>([[from, []]])
+  for (const [cell, way] of ways) {
+    if (cell === ice.goal) return way
+    for (let d = 0; d < DIRECTIONS.length; d++) {
+      const to = slide(ice, cell, d)
+      if (!ways.has(to)) ways.set(to, [...way, d])
+    }
+  }
+  return null
+}
+
+/** Every place she can come to, the goal left out */
+export function slideStops(ice: Ice): number[] {
+  const seen = new Set([ice.start])
+  for (const cell of seen) for (let d = 0; d < DIRECTIONS.length; d++) {
+    const to = slide(ice, cell, d)
+    if (to !== ice.goal) seen.add(to)
+  }
+  return [...seen]
+}
+
+/** The last one is only for the second time through the story */
+const LAKES = [{ w: 5, h: 4, balls: 3, min: 2, max: 2 }, { w: 6, h: 4, balls: 5, min: 3, max: 4 }, { w: 7, h: 5, balls: 7, min: 4, max: 5 }, { w: 7, h: 5, balls: 8, min: 6, max: 7 }]
+
+/** There is always a way, and no place from which she can't get there any more */
+export function iceLake(level: number): Ice {
+  const { w, h, balls, min, max } = LAKES[level]
+  for (;;) {
+    const [start, goal, ...blocks] = shuffled(Array.from({ length: w * h }, (_, i) => i)).slice(0, balls + 2)
+    const ice = { w, h, start, goal, blocks }
+    const steps = slideWay(ice, start)?.length ?? 0
+    if (steps >= min && steps <= max && slideStops(ice).every((cell) => slideWay(ice, cell))) return ice
+  }
+}
+
+// ── Broken snowflakes: which half belongs to it? ──
+
+/** How the four arms of a half look, from top to bottom */
+export type Flake = number[]
+export const ARMS = 4
+const sameFlake = (a: Flake, b: Flake) => a.every((arm, i) => arm === b[i])
+
+/** The wrong halves look more and more like the right one: 3, 2 and in the end only 1 arm is different */
+export function brokenFlake(level: number): { flake: Flake; answers: Flake[] } {
+  const flake = Array.from({ length: ARMS }, () => between(0, ARMS - 1))
+  const answers = [flake]
+  while (answers.length < (level > 2 ? 4 : 3)) {
+    const others = shuffled(flake.map((_, i) => i)).slice(0, Math.max(1, 3 - level))
+    const wrong = flake.map((arm, i) => (others.includes(i) ? (arm + between(1, ARMS - 1)) % ARMS : arm))
+    if (!answers.some((a) => sameFlake(a, wrong))) answers.push(wrong)
+  }
+  return { flake, answers: shuffled(answers) }
+}
+
+// ── Ice bells: a tune that gets longer ──
+
+export const BELLS = 4
+/** Never the same bell twice in a row: that is hard to see */
+export function bellTune(length: number): number[] {
+  const tune = [between(0, BELLS - 1)]
+  while (tune.length < length) tune.push((tune[tune.length - 1] + between(1, BELLS - 1)) % BELLS)
+  return tune
+}
+
+// ── Magic scales: every penguin weighs so many fish ──
+
+/** [fish for one penguin, penguins] */
+const WEIGHTS = [[[2, 2]], [[2, 3], [3, 2]], [[2, 4], [4, 2], [3, 3]], [[2, 5], [5, 2]]]
+
+export function scalesTask(level: number): { each: number; penguins: number; fish: number; answers: number[] } {
+  const [each, penguins] = shuffled(WEIGHTS[level])[0]
+  return { each, penguins, fish: each * penguins, answers: nearAnswers(each * penguins) }
+}
+
+// ── Pairs: two cards for every value, face down ──
+
+export type PairCard<T> = { value: T; side: 0 | 1 }
+export const pairCards = <T>(values: readonly T[], count: number): PairCard<T>[] =>
+  shuffled(shuffled(values).slice(0, count).flatMap((value) => [{ value, side: 0 as const }, { value, side: 1 as const }]))

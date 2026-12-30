@@ -12,13 +12,14 @@ import type { KidsAnimal } from "@/lib/kidsTypes"
 import { Animal } from "./Animals"
 import { fanfare, note, say } from "./sound"
 import { Princess, RAINBOW, Unicorn, type Dress } from "./StoryFigures"
-import { Choice, GLOW, StoryFrame, right, shuffled, useAll, useMisses, useStory, type Look, type StoryProps } from "./StoryParts"
+import { Choice, GLOW, Rounds, StoryFrame, right, shuffled, useAll, useMisses, useStory, type Look, type StoryProps } from "./StoryParts"
 import { Arc, Butterfly, Cloud, CloudLand, Meadow, PICTURES, PaintPot, Shape, Slide, arcRadius } from "./StoryWorlds"
 import styles from "./kids.module.css"
 import { INK, at, useRun } from "./ui"
 
 type Place = "where" | "meadow" | "clouds" | "paints" | "mix" | "rainbow" | "next" | "ride" | "slide"
 type PuzzleProps = { dress: Dress; onSolved: () => void }
+type HardProps = PuzzleProps & { hard: boolean }
 
 const MEADOW = "linear-gradient(#bfe6f7 50%, #74c78f 50%)"
 const SKY = "linear-gradient(#8bd0ee 50%, #fff 50%)"
@@ -37,24 +38,20 @@ const LOOK: Record<Place, Look> = {
 const TIPS: Partial<Record<Place, string | null>> = { where: "mila-pick", meadow: "mila-twins", clouds: "mila-drops", mix: "mila-mix", next: "mila-pick" }
 const ROUNDS = 3
 
-const Rounds = ({ done }: { done: number }) => (
-  <div style={{ ...at(505, 104, 170), display: "flex", gap: 10 }}>
-    {Array.from({ length: ROUNDS }, (_, i) => <Shape key={i} kind="star" size={50} fill={i < done ? "#ffc93c" : "rgba(255,255,255,.7)"} />)}
-  </div>
-)
-
 // ── Meadow: find the two butterflies that are alike ──
 
 const WINGS = ["#e8465a", "#f0b026", "#3f8fd6"]
 const SPOTS = [[310, 180], [540, 230], [780, 170], [360, 420], [600, 470], [840, 400]]
-const swarm = () => {
-  const kinds = shuffled(WINGS.flatMap((color) => [0, 1, 2].map((spots) => ({ color, spots })))).slice(0, 5)
+const HARD_SPOTS = [[262, 180], [452, 150], [642, 190], [832, 158], [262, 410], [452, 452], [642, 412], [832, 390]]
+const swarm = (count: number) => {
+  const kinds = shuffled(WINGS.flatMap((color) => [0, 1, 2].map((spots) => ({ color, spots })))).slice(0, count - 1)
   return shuffled([...kinds, kinds[0]])
 }
 
-function Butterflies({ dress, onSolved }: PuzzleProps) {
+function Butterflies({ dress, hard, onSolved }: HardProps) {
+  const spots = hard ? HARD_SPOTS : SPOTS
   const [round, setRound] = useState(0)
-  const [flies, setFlies] = useState(swarm)
+  const [flies, setFlies] = useState(() => swarm(spots.length))
   const [picked, setPicked] = useState<number | null>(null)
   const [pair, setPair] = useState(false)
   const { help, miss, clear } = useMisses()
@@ -76,7 +73,7 @@ function Butterflies({ dress, onSolved }: PuzzleProps) {
     right()
     await wait(1200)
     if (round + 1 === ROUNDS) return onSolved()
-    setFlies(swarm())
+    setFlies(swarm(spots.length))
     setPicked(null)
     setPair(false)
     clear()
@@ -87,7 +84,7 @@ function Butterflies({ dress, onSolved }: PuzzleProps) {
       <Rounds done={round} />
       {flies.map((f, i) => (
         <button key={i} type="button" aria-label={`Schmetterling ${i + 1}`} aria-pressed={picked === i} onClick={(e) => void tap(e, i)}
-          style={{ ...at(SPOTS[i][0], SPOTS[i][1], 190, 180), borderRadius: 60, background: picked === i ? "rgba(255,255,255,.75)" : "transparent", display: "grid", placeItems: "center",
+          style={{ ...at(spots[i][0], spots[i][1], 190, 180), borderRadius: 60, background: picked === i ? "rgba(255,255,255,.75)" : "transparent", display: "grid", placeItems: "center",
             ...((pair || help) && twin(i) && GLOW) }}>
           <Butterfly {...f} size={170} />
         </button>
@@ -101,14 +98,18 @@ function Butterflies({ dress, onSolved }: PuzzleProps) {
 // ── Clouds: compare amounts ──
 
 /** Two different amounts, closer together every round */
-const drops = (round: number) => {
+const drops = (round: number, hard: boolean) => {
+  if (hard) {
+    const many = 6 + Math.floor(Math.random() * 3) + round
+    return shuffled([many, many + 1])
+  }
   const less = 3 + Math.floor(Math.random() * 3) + round
   return shuffled([less, less + 3 - round])
 }
 
-function Clouds({ dress, onSolved }: PuzzleProps) {
+function Clouds({ dress, hard, onSolved }: HardProps) {
   const [round, setRound] = useState(0)
-  const [pair, setPair] = useState(() => drops(0))
+  const [pair, setPair] = useState(() => drops(0, hard))
   const [found, setFound] = useState(false)
   const { help, miss, clear } = useMisses()
   const run = useRun()
@@ -123,7 +124,7 @@ function Clouds({ dress, onSolved }: PuzzleProps) {
     say(`n${n}`)
     await wait(1500)
     if (round + 1 === ROUNDS) return onSolved()
-    setPair(drops(round + 1))
+    setPair(drops(round + 1, hard))
     setFound(false)
     clear()
   }
@@ -137,7 +138,7 @@ function Clouds({ dress, onSolved }: PuzzleProps) {
           <svg width="300" height="390" viewBox="0 0 300 390" aria-hidden="true" style={{ display: "block" }}>
             <Cloud x={20} y={90} scale={2.05} />
             {Array.from({ length: n }, (_, k) => (
-              <path key={k} d={`M${66 + (k % 3) * 84 + (k % 2) * 8} ${196 + Math.floor(k / 3) * 62}q26 30 0 46-26-16 0-46z`} fill="#3f8fd6" />
+              <path key={k} d={`M${hard ? 58 + (k % 4) * 62 : 66 + (k % 3) * 84 + (k % 2) * 8} ${196 + Math.floor(k / (hard ? 4 : 3)) * 62}q26 30 0 46-26-16 0-46z`} fill="#3f8fd6" />
             ))}
           </svg>
         </button>
@@ -303,7 +304,7 @@ function SlideDown({ dress, onAll }: { dress: Dress; onAll: () => void }) {
   )
 }
 
-export function StoryUnicorn({ dress, onDone, ...frame }: StoryProps) {
+export function StoryUnicorn({ dress, hard, onDone, ...frame }: StoryProps) {
   const story = useStory<Place>(TIPS, "where", "uni-start")
   const [order] = useState(() => shuffled([0, 1, 2]))
   const { place, go } = story
@@ -327,8 +328,8 @@ export function StoryUnicorn({ dress, onDone, ...frame }: StoryProps) {
           { id: "clouds", clip: "uni-clouds", label: "Wolken", color: "#1c5f86", picture: PICTURES.clouds },
         ]} />
       )}
-      {place === "meadow" && <Butterflies dress={dress} onSolved={found} />}
-      {place === "clouds" && <Clouds dress={dress} onSolved={found} />}
+      {place === "meadow" && <Butterflies dress={dress} hard={hard} onSolved={found} />}
+      {place === "clouds" && <Clouds dress={dress} hard={hard} onSolved={found} />}
       {place === "paints" && (
         <>
           <Meadow />

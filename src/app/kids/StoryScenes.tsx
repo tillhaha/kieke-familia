@@ -47,8 +47,8 @@ export function Cake({ size }: { size: number }) {
   )
 }
 
-export type Print = "cat" | "bird" | "hoof"
-export const PRINT_NAMES: Record<Print, string> = { cat: "Kleine, runde Pfote", bird: "Vogelspur", hoof: "Hufspur" }
+export type Print = "cat" | "bird" | "hoof" | "dog" | "bunny"
+export const PRINT_NAMES: Record<Print, string> = { cat: "Kleine, runde Pfote", bird: "Vogelspur", hoof: "Hufspur", dog: "Große Pfote mit Krallen", bunny: "Lange Hasenpfoten" }
 
 export function Track({ kind, size }: { kind: Print; size: number }) {
   return (
@@ -59,6 +59,14 @@ export function Track({ kind, size }: { kind: Print; size: number }) {
           <circle cx="-31" cy="-9" r="11" /><circle cx="-12" cy="-27" r="11" /><circle cx="12" cy="-27" r="11" /><circle cx="31" cy="-9" r="11" />
         </>
       )}
+      {kind === "dog" && (
+        <>
+          <path d="M0-4C18-4 34 16 30 32 26 46 10 38 0 38S-26 46-30 32C-34 16-18-4 0-4z" />
+          <ellipse cx="-34" cy="-6" rx="9" ry="14" /><ellipse cx="-13" cy="-22" rx="9" ry="14" /><ellipse cx="13" cy="-22" rx="9" ry="14" /><ellipse cx="34" cy="-6" rx="9" ry="14" />
+          <path d="M-36-22l-3-10M-14-38l-1-10M14-38l1-10M36-22l3-10" fill="none" stroke="#6b4a35" strokeWidth="5" strokeLinecap="round" />
+        </>
+      )}
+      {kind === "bunny" && <><ellipse cx="-19" cy="-14" rx="12" ry="32" /><ellipse cx="19" cy="-14" rx="12" ry="32" /><circle cx="-8" cy="36" r="10" /><circle cx="10" cy="30" r="10" /></>}
       {kind === "bird" && <path d="M0 40V-38M0 10l-30-34M0 10l30-34" fill="none" stroke="#6b4a35" strokeWidth="11" strokeLinecap="round" />}
       {kind === "hoof" && <path d="M-22 38C-48-2-30-40 0-40S48-2 22 38l-14-4C24 2 20-20 0-20S-24 2-8 34z" />}
     </svg>

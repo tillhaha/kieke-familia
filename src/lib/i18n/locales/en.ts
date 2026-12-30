@@ -36,7 +36,7 @@ export const en = {
       paint: ["Chick", "Bunny princess", "Bunny princess by numbers", "Kitten", "Unicorn", "Mermaid", "Pop star", "Dragon Funki", "Butterfly", "Seal", "Princess Mila", "Butterfly by numbers"],
       fox: ["1 – short path", "2 – with a turn", "3 – detour", "4 – with apple", "5 – long path"],
       band: ["Free play", "2 notes", "3 notes", "4 notes"],
-      story: ["1 – Where is Mimi?", "2 – The star crown", "3 – The rainbow unicorn", "4 – The mermaid"],
+      story: ["1 – Where is Mimi?", "2 – The star crown", "3 – The rainbow unicorn", "4 – The mermaid", "5 – Who ate the cake?"],
       sand: ["1 to 5", "6 to 10", "11 to 20"],
       sky: ["Own name", "A to Z"],
     },

@@ -10,10 +10,12 @@ import { useState } from "react"
 import type { KidsAnimal } from "@/lib/kidsTypes"
 import { Animal } from "./Animals"
 import { fanfare } from "./sound"
+import { BigDoor } from "./StoryCastle"
+import { LetterLock, lockClips } from "./StoryLetters"
 import { Princess, type Dress } from "./StoryFigures"
 import { Cakes, Choice, Found, StoryFrame, useAll, useStory, type Look, type StoryProps } from "./StoryParts"
 import { Berries, Door, Stairs, Tracks, type Item } from "./StoryPuzzles"
-import { Ballroom, Blanket, Bow, CARD_PICTURES, Garden, Hall, Lamp, Milk } from "./StoryScenes"
+import { Ballroom, Blanket, Bow, CARD_PICTURES, Garden, Hall, Lamp, Milk, Tower } from "./StoryScenes"
 import styles from "./kids.module.css"
 import { INK, at } from "./ui"
 
@@ -35,6 +37,8 @@ const LOOK: Record<Place, Look> = {
 }
 /** How Katja helps when it doesn't go on */
 const TIPS: Partial<Record<Place, string | null>> = { where: "mila-pick", kitchen: null, door: "mila-row", party: "mila-pick" }
+/** Opens the tower the second time */
+const SECRET = ["TURM"]
 const LAMPS = ["#ffc93c", "#f583ad", "#6cb8ea", "#8fd19a", "#ff9d5c", "#b98ae0"]
 const GUESTS: [KidsAnimal, string, number, number][] = [
   ["fox", "den Fuchs", 110, 470], ["bunny", "das Häschen", 285, 440], ["kitten", "Mimi", 500, 500], ["seal", "die Robbe", 730, 440], ["chick", "das Küken", 905, 470],
@@ -63,8 +67,8 @@ function Dance({ dress, bow, onAll }: { dress: Dress; bow: boolean; onAll: () =>
   )
 }
 
-export function StoryMimi({ dress, onDone, ...frame }: StoryProps) {
-  const story = useStory<Place>(TIPS, "where", "story-start")
+export function StoryMimi({ dress, hard, onDone, ...frame }: StoryProps) {
+  const story = useStory<Place>(hard ? { ...TIPS, door: null } : TIPS, "where", "story-start")
   const [item, setItem] = useState<Item>("bow")
   const [count, setCount] = useState(3)
   const { place, go } = story
@@ -72,20 +76,20 @@ export function StoryMimi({ dress, onDone, ...frame }: StoryProps) {
 
   const enter = (way: "garden" | "kitchen") => {
     if (way === "garden") return go("garden", "story-paws")
-    const n = 2 + Math.floor(Math.random() * 4)
+    const n = (hard ? 6 : 2) + Math.floor(Math.random() * 4)
     setCount(n)
     go("kitchen", "story-berries", `n${n}`)
   }
   const found = (what: Item) => {
     setItem(what)
     fanfare()
-    void story.pass(what, what === "bow" ? 3900 : 3100, [`story-${what}`], "door", "story-door")
+    void story.pass(what, what === "bow" ? 3900 : 3100, [`story-${what}`], "door", ...(hard ? ["story-lock", ...lockClips(SECRET[0])] : ["story-door"]))
   }
   const end = () => void story.finish("story-end", onDone)
 
-  const puzzle = { dress, item }
+  const puzzle = { dress, item, hard }
   return (
-    <StoryFrame look={LOOK[place]} endTitle="Was für ein schönes Fest!" story={story} {...frame}>
+    <StoryFrame look={hard && place === "door" ? ["Wie heißt das Zauberwort?", "#fff", "#5d5784"] : LOOK[place]} endTitle="Was für ein schönes Fest!" story={story} {...frame}>
       {(place === "where" || place === "party") && (
         <>
           <Hall />
@@ -117,7 +121,12 @@ export function StoryMimi({ dress, onDone, ...frame }: StoryProps) {
           <Found x={620}>{place === "bow" ? <Bow size={210} /> : <Milk size={220} />}</Found>
         </>
       )}
-      {place === "door" && <Door {...puzzle} onSolved={() => go("stairs", "story-stairs")} />}
+      {place === "door" && hard && (
+        <LetterLock words={SECRET} dress={dress} tell={(...clips) => go("door", ...clips)} onSolved={() => go("stairs", "story-open", "story-stairs")}>
+          <Tower><BigDoor /></Tower>
+        </LetterLock>
+      )}
+      {place === "door" && !hard && <Door {...puzzle} onSolved={() => go("stairs", "story-stairs")} />}
       {place === "stairs" && <Stairs {...puzzle} onSolved={() => go("party", "story-party")} />}
 
       {place === "dance" && <Dance dress={dress} bow={bow} onAll={end} />}

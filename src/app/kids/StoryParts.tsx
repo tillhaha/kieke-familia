@@ -4,6 +4,7 @@
 "use client"
 
 import { useState, type CSSProperties, type MouseEvent, type ReactNode } from "react"
+import { shuffled } from "@/lib/kidsPuzzles"
 import { useHelp } from "./help"
 import { clipLength, fanfare, hush, note, say } from "./sound"
 import type { Dress } from "./StoryFigures"
@@ -13,6 +14,8 @@ import { HomeButton, STAR_PATH, SpeakButton, Stage, at, useRun } from "./ui"
 
 export type StoryProps = {
   dress: Dress
+  /** The story already has its star: same way, harder puzzles */
+  hard: boolean
   onDone: () => void
   onHome: () => void
   onAgain: () => void
@@ -27,14 +30,7 @@ export const GLOW: CSSProperties = { boxShadow: "0 0 0 10px #ffc93c, 0 0 40px 14
 const HELP_AFTER = 2
 const SCALE = [523, 587, 659, 698, 784, 880, 988, 1047]
 
-export function shuffled<T>(list: readonly T[]): T[] {
-  const mixed = [...list]
-  for (let i = mixed.length - 1; i > 0; i--) {
-    const k = Math.floor(Math.random() * (i + 1))
-    ;[mixed[i], mixed[k]] = [mixed[k], mixed[i]]
-  }
-  return mixed
-}
+export { shuffled }
 
 export const right = () => [660, 880].forEach((f, i) => setTimeout(() => note(f, 0.3), i * 110))
 
@@ -116,6 +112,13 @@ export function StoryFrame({ look: [title, color, backdrop], endTitle, story, ch
     </Stage>
   )
 }
+
+/** One star for every finished round */
+export const Rounds = ({ done, of = 3 }: { done: number; of?: number }) => (
+  <div style={{ ...at(490, 104, 200), display: "flex", justifyContent: "center", gap: 10 }}>
+    {Array.from({ length: of }, (_, i) => <svg key={i} width="50" height="50" viewBox="0 0 24 24" aria-hidden="true"><path d={STAR_PATH} fill={i < done ? "#ffc93c" : "rgba(255,255,255,.7)"} /></svg>)}
+  </div>
+)
 
 export type Option<T extends string> = { id: T; label: string; clip: string; color: string; picture: ReactNode; art?: ReactNode }
 

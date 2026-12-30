@@ -11,6 +11,8 @@ import { useState, type MouseEvent } from "react"
 import { Animal } from "./Animals"
 import { bell, fanfare, note, say } from "./sound"
 import { Mermaid, Princess, type Dress } from "./StoryFigures"
+import { nearAnswers } from "@/lib/kidsPuzzles"
+import { LetterLock, lockClips } from "./StoryLetters"
 import { Choice, GLOW, StoryFrame, right, shuffled, useAll, useMisses, useStory, type Look, type StoryProps } from "./StoryParts"
 import { Boat, Bubble, Chest, Fish, KeyShape, PICTURES, SHAPES, SHAPE_NAMES, SeaTop, Shape, Shell, Underwater, Weed, type ShapeName } from "./StoryWorlds"
 import styles from "./kids.module.css"
@@ -18,6 +20,7 @@ import { INK, Scene, at, useRun } from "./ui"
 
 type Place = "how" | "boat" | "dive" | "chest" | "pearls" | "next" | "music" | "splash"
 type PuzzleProps = { dress: Dress; onSolved: () => void }
+type HardProps = PuzzleProps & { hard: boolean }
 
 const TOP = "linear-gradient(#a9e2f5 50%, #3a98c7 50%)"
 const SEA = "linear-gradient(#4aa9d8 50%, #e2c27e 50%)"
@@ -34,20 +37,21 @@ const LOOK: Record<Place, Look> = {
 /** How Katja helps when it doesn't go on */
 const TIPS: Partial<Record<Place, string | null>> = { how: "mila-pick", boat: "mila-fish", chest: "mila-key", pearls: "mila-row", next: "mila-pick" }
 const ROUNDS = 3
+/** Opens the chest the second time */
+const SECRET = ["FISCH"]
 
 // ── Boat: add up two groups of fish ──
 
 /** [left, right, three answers]; the sums grow from round to round */
-const sum = (round: number) => {
-  const a = 1 + Math.floor(Math.random() * 3) + (round === 2 ? 1 : 0)
-  const b = 1 + Math.floor(Math.random() * 2) + round
-  const near = shuffled([-2, -1, 1, 2].filter((d) => a + b + d > 0)).slice(0, 2)
-  return { a, b, answers: shuffled([a + b, ...near.map((d) => a + b + d)]) }
+const sum = (round: number, hard: boolean) => {
+  const a = (hard ? 3 : 1) + Math.floor(Math.random() * 3) + (round === 2 ? 1 : 0)
+  const b = (hard ? 2 : 1) + Math.floor(Math.random() * 2) + round
+  return { a, b, answers: nearAnswers(a + b) }
 }
 
-function AddFish({ dress, onSolved }: PuzzleProps) {
+function AddFish({ dress, hard, onSolved }: HardProps) {
   const [round, setRound] = useState(0)
-  const [{ a, b, answers }, setTask] = useState(() => sum(0))
+  const [{ a, b, answers }, setTask] = useState(() => sum(0, hard))
   const [found, setFound] = useState(false)
   const { help, miss, clear } = useMisses()
   const run = useRun()
@@ -61,13 +65,13 @@ function AddFish({ dress, onSolved }: PuzzleProps) {
     await wait(1700)
     if (round + 1 === ROUNDS) return onSolved()
     setRound(round + 1)
-    setTask(sum(round + 1))
+    setTask(sum(round + 1, hard))
     setFound(false)
     clear()
   }
   const net = (count: number, x: number, color: string, dark: string) => (
     <div role="img" aria-label={`${count} Fische`} style={{ ...at(x, 160, 330, 230), borderRadius: 50, background: "rgba(255,255,255,.75)", display: "flex", flexWrap: "wrap", gap: 12, padding: 18, boxSizing: "border-box", alignContent: "center", justifyContent: "center" }}>
-      {Array.from({ length: count }, (_, i) => <Fish key={i} color={color} dark={dark} size={88} />)}
+      {Array.from({ length: count }, (_, i) => <Fish key={i} color={color} dark={dark} size={hard ? 78 : 88} />)}
     </div>
   )
   return (
@@ -182,7 +186,6 @@ function Locks({ dress, onSolved }: PuzzleProps) {
 
 const PEARLS = [{ name: "Große rosa Perle", color: "#ff8fb3", size: 74 }, { name: "Kleine weiße Perle", color: "#fff", size: 50 }, { name: "Große lila Perle", color: "#b98ae0", size: 74 }, { name: "Kleine gelbe Perle", color: "#ffd23f", size: 50 }]
 const THREAD = 9
-const GIVEN = 6
 const spot = (i: number) => [300 + i * 72, 220 + 170 * (1 - ((i - 4) / 4) ** 2)]
 
 function Pearl({ kind }: { kind: number }) {
@@ -195,13 +198,14 @@ function Pearl({ kind }: { kind: number }) {
   )
 }
 
-function Necklace({ dress, onSolved }: PuzzleProps) {
+function Necklace({ dress, hard, onSolved }: HardProps) {
+  const given = hard ? 5 : 6
   const [{ row, choices }] = useState(() => {
     const kinds = shuffled([0, 1, 2, 3]).slice(0, 3)
-    const pattern = shuffled(["ABC", "AAB", "ABB"])[0]
-    return { row: Array.from({ length: THREAD }, (_, i) => kinds["ABC".indexOf(pattern[i % 3])]), choices: shuffled(kinds) }
+    const pattern = shuffled(hard ? ["AABC", "ABAC", "ABBC"] : ["ABC", "AAB", "ABB"])[0]
+    return { row: Array.from({ length: THREAD }, (_, i) => kinds["ABC".indexOf(pattern[i % pattern.length])]), choices: shuffled(kinds) }
   })
-  const [strung, setStrung] = useState(GIVEN)
+  const [strung, setStrung] = useState(given)
   const { help, miss, clear } = useMisses()
   const run = useRun()
   const string = async (e: MouseEvent<HTMLElement>, kind: number) => {
@@ -226,7 +230,7 @@ function Necklace({ dress, onSolved }: PuzzleProps) {
         const [x, y] = spot(i)
         return (
           <div key={i} style={{ ...at(x - 40, y - 40, 80, 80), display: "grid", placeItems: "center" }}>
-            {i < strung ? <span className={i >= GIVEN ? styles.pop : undefined}><Pearl kind={kind} /></span>
+            {i < strung ? <span className={i >= given ? styles.pop : undefined}><Pearl kind={kind} /></span>
               : <span style={{ width: 58, height: 58, boxSizing: "border-box", borderRadius: 29, border: `5px dashed ${i === strung ? "#ffc93c" : "#fff"}`, background: "#2f8fc4" }} />}
           </div>
         )
@@ -297,13 +301,14 @@ function Splash({ dress, onAll }: { dress: Dress; onAll: () => void }) {
   )
 }
 
-export function StoryMermaid({ dress, onDone, ...frame }: StoryProps) {
-  const story = useStory<Place>(TIPS, "how", "sea-start")
+export function StoryMermaid({ dress, hard, onDone, ...frame }: StoryProps) {
+  const story = useStory<Place>(hard ? { ...TIPS, chest: null } : TIPS, "how", "sea-start")
   const { place, go } = story
   const end = () => void story.finish("sea-end", onDone)
-  const chest = () => go("chest", "sea-chest")
+  const chest = () => go("chest", ...(hard ? ["sea-lock", ...lockClips(SECRET[0])] : ["sea-chest"]))
+  const opened = () => go("pearls", "sea-pearls")
   return (
-    <StoryFrame look={LOOK[place]} endTitle="Nila freut sich so!" story={story} {...frame}>
+    <StoryFrame look={hard && place === "chest" ? ["Wie heißt das Zauberwort?", "#fff", SEA] : LOOK[place]} endTitle="Nila freut sich so!" story={story} {...frame}>
       {place === "how" && (
         <>
           <SeaTop />
@@ -315,10 +320,15 @@ export function StoryMermaid({ dress, onDone, ...frame }: StoryProps) {
           ]} />
         </>
       )}
-      {place === "boat" && <AddFish dress={dress} onSolved={chest} />}
+      {place === "boat" && <AddFish dress={dress} hard={hard} onSolved={chest} />}
       {place === "dive" && <FindShells dress={dress} onSolved={chest} />}
-      {place === "chest" && <Locks dress={dress} onSolved={() => go("pearls", "sea-pearls")} />}
-      {place === "pearls" && <Necklace dress={dress} onSolved={() => go("next", "sea-next", "story-next")} />}
+      {place === "chest" && (hard ? (
+        <LetterLock words={SECRET} dress={dress} tell={(...clips) => go("chest", ...clips)} onSolved={opened}>
+          <Underwater />
+          <div style={at(1036, 420)}><Mermaid width={130} /></div>
+        </LetterLock>
+      ) : <Locks dress={dress} onSolved={opened} />)}
+      {place === "pearls" && <Necklace dress={dress} hard={hard} onSolved={() => go("next", "sea-next", "story-next")} />}
       {place === "next" && (
         <>
           <Underwater />

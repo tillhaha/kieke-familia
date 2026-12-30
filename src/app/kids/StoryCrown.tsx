@@ -12,7 +12,7 @@
 import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from "react"
 import { Animal } from "./Animals"
 import { fanfare, note, say } from "./sound"
-import { Dragon, Princess, type Dress } from "./StoryFigures"
+import { Dragon, Princess, Unicorn, type Dress } from "./StoryFigures"
 import { Cakes, Choice, Found, GLOW, StoryFrame, right, shuffled, useMisses, useStory, type Look, type StoryProps } from "./StoryParts"
 import { Ballroom } from "./StoryScenes"
 import {
@@ -24,7 +24,7 @@ import { INK, at, useRun } from "./ui"
 
 type Friend = "fox" | "bunny"
 type Place = "friend" | "way" | "forest" | "lake" | "first" | "bridge" | "second" | "door" | "funki" | "comfort" | "third" | "crown" | "shadow" | "home" | "fly" | "feast"
-type PuzzleProps = { dress: Dress; friend: Friend; onSolved: () => void }
+type PuzzleProps = { dress: Dress; hard: boolean; friend: Friend; onSolved: () => void }
 
 const NIGHT = "linear-gradient(#1d1b4b 50%, #1f4a4a 50%)"
 const CAVE = "linear-gradient(#2b2748 50%, #5d4f6e 50%)"
@@ -95,8 +95,9 @@ const tune = (length: number) => {
   return list
 }
 
-function Fireflies({ dress, friend, onSolved }: PuzzleProps) {
-  const [round, setRound] = useState(() => ({ order: tune(3), wait: 1700 }))
+function Fireflies({ dress, hard, friend, onSolved }: PuzzleProps) {
+  const shortest = hard ? 4 : 3
+  const [round, setRound] = useState(() => ({ order: tune(shortest), wait: 1700 }))
   const [lit, setLit] = useState<number | null>(null)
   /** How many are repeated; null = still watching */
   const [pos, setPos] = useState<number | null>(null)
@@ -137,11 +138,11 @@ function Fireflies({ dress, friend, onSolved }: PuzzleProps) {
     setLit(null)
     if (pos + 1 < round.order.length) return
     await wait(300)
-    if (round.order.length > 3) return onSolved()
+    if (round.order.length > shortest) return onSolved()
     say("super")
     clear()
     setPos(null)
-    setRound({ order: tune(4), wait: 1700 })
+    setRound({ order: tune(shortest + 1), wait: 1700 })
   }
 
   const next = pos === null ? null : round.order[pos]
@@ -166,9 +167,9 @@ function Fireflies({ dress, friend, onSolved }: PuzzleProps) {
 
 const STONES = [[250, 560], [350, 420], [480, 600], [590, 430], [710, 600], [820, 420], [940, 570]]
 
-function Stones({ dress, friend, onSolved }: PuzzleProps) {
+function Stones({ dress, hard, friend, onSolved }: PuzzleProps) {
   const [{ first, numbers }] = useState(() => {
-    const from = 4 + Math.floor(Math.random() * 10)
+    const from = hard ? 15 + Math.floor(Math.random() * 20) : 4 + Math.floor(Math.random() * 10)
     return { first: from, numbers: shuffled(STONES.map((_, i) => from + i)) }
   })
   /** How many stones Mila has hopped on */
@@ -211,7 +212,9 @@ function Stones({ dress, friend, onSolved }: PuzzleProps) {
 
 // ── Bridge: which plank fits the gap? ──
 
-const LENGTHS = [90, 130, 170, 210]
+/** Together always 600, the width of the gorge without its posts */
+const EASY_LENGTHS = [90, 130, 170, 210]
+const HARD_LENGTHS = [120, 140, 160, 180]
 const POST = 64
 const Plank = ({ length, dark }: { length: number; dark?: boolean }) => (
   <svg width={length} height={40} aria-hidden="true" style={{ display: "block" }}>
@@ -220,9 +223,10 @@ const Plank = ({ length, dark }: { length: number; dark?: boolean }) => (
   </svg>
 )
 
-function Bridge({ dress, friend, onSolved }: PuzzleProps) {
-  const [gaps] = useState(() => shuffled(LENGTHS))
-  const [pile] = useState(() => shuffled(LENGTHS))
+function Bridge({ dress, hard, friend, onSolved }: PuzzleProps) {
+  const lengths = hard ? HARD_LENGTHS : EASY_LENGTHS
+  const [gaps] = useState(() => shuffled(lengths))
+  const [pile] = useState(() => shuffled(lengths))
   const [laid, setLaid] = useState(0)
   const [across, setAcross] = useState(false)
   const { help, miss, clear } = useMisses()
@@ -255,7 +259,7 @@ function Bridge({ dress, friend, onSolved }: PuzzleProps) {
       {pile.map((length, i) => {
         const g = gaps.indexOf(length), done = g < laid
         return (
-          <button key={length} type="button" aria-label={`Brett ${LENGTHS.indexOf(length) + 1}`} aria-pressed={done} onClick={(e) => void lay(e, length)} className={styles.glide}
+          <button key={length} type="button" aria-label={`Brett ${lengths.indexOf(length) + 1}`} aria-pressed={done} onClick={(e) => void lay(e, length)} className={styles.glide}
             style={{ ...at(done ? gapX(g) : i % 2 ? 620 : 340, done ? DECK_Y - 12 : 570 + Math.floor(i / 2) * 96, length, 64), padding: "12px 0", borderRadius: 14, background: "transparent",
               ...((help || mate.shows) && length === gaps[laid] && GLOW), opacity: mate.gone(left, length, (o) => o === gaps[laid]) ? 0.2 : 1 }}>
             <Plank length={length} />
@@ -271,20 +275,21 @@ function Bridge({ dress, friend, onSolved }: PuzzleProps) {
 
 // ── Cave door: a longer pattern with two gaps ──
 
-const PATTERNS = ["ABC", "ABB", "AAB"]
-const GAPS = [5, 7]
+const EASY_DOOR = { patterns: ["ABC", "ABB", "AAB"], gaps: [5, 7] }
+const HARD_DOOR = { patterns: ["ABCD", "AABC", "ABAC", "ABBC"], gaps: [4, 6, 7] }
 
-function CaveDoor({ dress, friend, onSolved }: PuzzleProps) {
+function CaveDoor({ dress, hard, friend, onSolved }: PuzzleProps) {
+  const { patterns, gaps } = hard ? HARD_DOOR : EASY_DOOR
   const [{ row, choices }] = useState(() => {
     const kinds = shuffled(SHAPE_NAMES).slice(0, 4)
-    const pattern = shuffled(PATTERNS)[0]
-    return { row: Array.from({ length: 9 }, (_, i) => kinds["ABC".indexOf(pattern[i % 3])]), choices: shuffled(kinds) }
+    const pattern = shuffled(patterns)[0]
+    return { row: Array.from({ length: 9 }, (_, i) => kinds["ABCD".indexOf(pattern[i % pattern.length])]), choices: shuffled(kinds) }
   })
   const [filled, setFilled] = useState(0)
   const { help, miss, clear } = useMisses()
   const mate = useFriend(friend)
   const run = useRun()
-  const wanted: ShapeName | undefined = row[GAPS[filled]]
+  const wanted: ShapeName | undefined = row[gaps[filled]]
   const pick = async (e: MouseEvent<HTMLElement>, kind: ShapeName) => {
     if (!wanted) return
     if (kind !== wanted) return miss(e)
@@ -292,7 +297,7 @@ function CaveDoor({ dress, friend, onSolved }: PuzzleProps) {
     setFilled(filled + 1)
     clear()
     mate.done()
-    if (filled + 1 < GAPS.length) return
+    if (filled + 1 < gaps.length) return
     const wait = run.start()
     await wait(1500)
     onSolved()
@@ -301,7 +306,7 @@ function CaveDoor({ dress, friend, onSolved }: PuzzleProps) {
     <>
       <CaveMouth open={!wanted} />
       {row.map((kind, i) => {
-        const gap = GAPS.indexOf(i)
+        const gap = gaps.indexOf(i)
         return (
           <div key={i} style={{ ...at(158 + i * 96, 172, 96, 96), display: "grid", placeItems: "center" }}>
             {gap < filled ? <Shape kind={kind} size={80} /> : (
@@ -427,16 +432,20 @@ function CrownPuzzle({ dress, friend, onSolved }: PuzzleProps) {
 
 // ── Whose shadow is it? ──
 
-const SHADOWS = ["mama", "owl", "butterfly"] as const
+const EASY_SHADOWS = ["mama", "owl", "butterfly"] as const
+const HARD_SHADOWS = [...EASY_SHADOWS, "funki", "unicorn"] as const
+type Shadow = (typeof HARD_SHADOWS)[number]
+const SHADOW_NAMES: Record<Shadow, string> = { mama: "Schatten mit Hörnern und Flügeln", owl: "Schatten einer Eule", butterfly: "Schatten eines Schmetterlings", funki: "Schatten mit kleinen Flügeln", unicorn: "Schatten mit einem Horn" }
+const black = { filter: "brightness(0)", opacity: 0.85 }
 const DARK = "#24242c"
 
-function Shadows({ dress, friend, onSolved }: PuzzleProps) {
-  const [order] = useState(() => shuffled(SHADOWS))
+function Shadows({ dress, hard, friend, onSolved }: PuzzleProps) {
+  const [order] = useState(() => shuffled<Shadow>(hard ? HARD_SHADOWS : EASY_SHADOWS))
   const [found, setFound] = useState(false)
   const { help, miss } = useMisses()
   const mate = useFriend(friend)
   const run = useRun()
-  const pick = async (e: MouseEvent<HTMLElement>, kind: (typeof SHADOWS)[number]) => {
+  const pick = async (e: MouseEvent<HTMLElement>, kind: Shadow) => {
     if (found) return
     if (kind !== "mama") return miss(e)
     const wait = run.start()
@@ -449,10 +458,12 @@ function Shadows({ dress, friend, onSolved }: PuzzleProps) {
     <>
       <NightHills />
       {order.map((kind, i) => (
-        <button key={kind} type="button" aria-label={{ mama: "Schatten mit Hörnern und Flügeln", owl: "Schatten einer Eule", butterfly: "Schatten eines Schmetterlings" }[kind]} onClick={(e) => void pick(e, kind)}
-          style={{ ...at(130 + i * 320, 150, 280, 280), borderRadius: 140, background: "#dfe3ff", display: "grid", placeItems: "center", ...((found || help || mate.shows) && kind === "mama" && GLOW),
+        <button key={kind} type="button" aria-label={SHADOW_NAMES[kind]} onClick={(e) => void pick(e, kind)}
+          style={{ ...at(130 + i * 320, 150, 280, 280), ...(hard && { left: 34 + i * 208, transform: "scale(.72)" }), borderRadius: 140, background: "#dfe3ff", display: "grid", placeItems: "center", ...((found || help || mate.shows) && kind === "mama" && GLOW),
             opacity: mate.gone(order, kind, (o) => o === "mama") ? 0.2 : 1 }}>
-          {kind === "mama" && <Dragon width={130} mama style={found ? undefined : { filter: "brightness(0)", opacity: 0.85 }} />}
+          {kind === "mama" && <Dragon width={130} mama style={found ? undefined : black} />}
+          {kind === "funki" && <Dragon width={180} style={black} />}
+          {kind === "unicorn" && <span style={black}><Unicorn width={180} /></span>}
           {kind === "owl" && (
             <svg viewBox="-120 -80 240 170" width="230" aria-hidden="true" fill={DARK}><path d="M-36-60l16 14q20-10 40 0l16-14q8 26 2 44 50-34 80-20-10 60-80 66-10 40-38 40t-38-40q-70-6-80-66 30-14 80 20-6-18 2-44z" /></svg>
           )}
@@ -494,13 +505,13 @@ function Fly({ dress, finished, onAll }: { dress: Dress; finished: boolean; onAl
   )
 }
 
-export function StoryCrown({ dress, onDone, ...frame }: StoryProps) {
+export function StoryCrown({ dress, hard, onDone, ...frame }: StoryProps) {
   const story = useStory<Place>(TIPS, "friend", "crown-start")
   const [friend, setFriend] = useState<Friend>("fox")
   const [lantern, setLantern] = useState(true)
   const { place, go } = story
   const end = () => void story.finish("crown-end", onDone)
-  const puzzle = { dress, friend }
+  const puzzle = { dress, hard, friend }
   const item = (size: number) => (lantern ? <Lantern size={size * 0.8} /> : <Shell size={size} />)
   const star = (n: "first" | "second" | "third", ms: number, clips: string[], next: Place, ...nextClips: string[]) => {
     fanfare()

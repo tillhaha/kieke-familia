@@ -37,7 +37,7 @@ export const es: Translations = {
       paint: ["Pollito", "Princesa conejita", "Princesa conejita por números", "Gatito", "Unicornio", "Sirena", "Estrella del pop", "Dragón Funki", "Mariposa", "Foca", "Princesa Mila", "Mariposa por números"],
       fox: ["1 – camino corto", "2 – con giro", "3 – rodeo", "4 – con manzana", "5 – camino largo"],
       band: ["Tocar libremente", "2 notas", "3 notas", "4 notas"],
-      story: ["1 – ¿Dónde está Mimi?", "2 – La corona de estrellas", "3 – El unicornio arcoíris", "4 – La sirenita"],
+      story: ["1 – ¿Dónde está Mimi?", "2 – La corona de estrellas", "3 – El unicornio arcoíris", "4 – La sirenita", "5 – ¿Quién se comió la tarta?", "6 – El palacio de hielo"],
       sand: ["1 a 5", "6 a 10", "11 a 20"],
       sky: ["Su nombre", "De la A a la Z"],
     },

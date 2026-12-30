@@ -37,7 +37,7 @@ export const de: Translations = {
       paint: ["Küken", "Hasenprinzessin", "Hasenprinzessin nach Zahlen", "Kätzchen", "Einhorn", "Meermädchen", "Popstar", "Drache Funki", "Schmetterling", "Robbe", "Prinzessin Mila", "Schmetterling nach Zahlen"],
       fox: ["1 – kurzer Weg", "2 – mit Kurve", "3 – Umweg", "4 – mit Apfel", "5 – langer Weg"],
       band: ["Frei spielen", "2 Töne", "3 Töne", "4 Töne"],
-      story: ["1 – Wo ist Mimi?", "2 – Die Sternenkrone", "3 – Das Regenbogen-Einhorn", "4 – Das Meermädchen"],
+      story: ["1 – Wo ist Mimi?", "2 – Die Sternenkrone", "3 – Das Regenbogen-Einhorn", "4 – Das Meermädchen", "5 – Wer hat vom Kuchen genascht?", "6 – Der Eispalast"],
       sand: ["1 bis 5", "6 bis 10", "11 bis 20"],
       sky: ["Eigener Name", "A bis Z"],
     },

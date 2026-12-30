@@ -19,13 +19,15 @@ export type PuzzleProps = {
   dress: Dress
   /** What Mila has found on the way she chose */
   item: Item
+  /** Harder than the first time */
+  hard: boolean
   onSolved: () => void
 }
 
 // ── Garden: whose track is it? ──
 
-export function Tracks({ dress, onSolved }: PuzzleProps) {
-  const [prints] = useState(() => shuffled<Print>(["cat", "bird", "hoof"]))
+export function Tracks({ dress, hard, onSolved }: PuzzleProps) {
+  const [prints] = useState(() => shuffled<Print>(hard ? ["cat", "bird", "hoof", "dog", "bunny"] : ["cat", "bird", "hoof"]))
   const [found, setFound] = useState(false)
   const { help, miss } = useMisses()
   const run = useRun()
@@ -44,9 +46,9 @@ export function Tracks({ dress, onSolved }: PuzzleProps) {
       <div style={at(50, 400)}><Princess dress={dress} width={220} arm="up" /></div>
       {prints.map((kind, i) => (
         <button key={kind} type="button" aria-label={PRINT_NAMES[kind]} onClick={(e) => void pick(e, kind)}
-          style={{ ...at(320 + i * 280, 460, 250, 250), borderRadius: 60, background: "#f5e3bd", display: "grid", placeItems: "center",
+          style={{ ...(hard ? at(286 + i * 176, 500, 164, 190) : at(320 + i * 280, 460, 250, 250)), borderRadius: hard ? 46 : 60, background: "#f5e3bd", display: "grid", placeItems: "center",
             ...((found || help) && kind === "cat" && GLOW) }}>
-          <Track kind={kind} size={170} />
+          <Track kind={kind} size={hard ? 128 : 170} />
         </button>
       ))}
     </>
@@ -56,8 +58,9 @@ export function Tracks({ dress, onSolved }: PuzzleProps) {
 // ── Kitchen: put the right number of strawberries on the plate ──
 
 const BASKET = 6
+const BASKET_HARD = 10
 
-export function Berries({ dress, count, onSolved }: PuzzleProps & { count: number }) {
+export function Berries({ dress, hard, count, onSolved }: PuzzleProps & { count: number }) {
   const [plate, setPlate] = useState(0)
   const [done, setDone] = useState(false)
   const { help, miss } = useMisses(false)
@@ -79,7 +82,12 @@ export function Berries({ dress, count, onSolved }: PuzzleProps & { count: numbe
     onSolved()
   }
   const slots = Math.max(plate, help ? count : 0)
-  const place = (i: number) => at(640 + (i - (slots - 1) / 2) * 74 - 36, 530)
+  // Up to five in a row on the plate
+  const row = (i: number) => Math.min(5, slots - Math.floor(i / 5) * 5)
+  const place = (i: number) => (hard
+    ? at(640 + ((i % 5) - (row(i) - 1) / 2) * 74 - 36, (slots > 5 ? 496 : 530) + Math.floor(i / 5) * 72)
+    : at(640 + (i - (slots - 1) / 2) * 74 - 36, 530))
+  const basket = hard ? BASKET_HARD : BASKET
   return (
     <>
       <Kitchen />
@@ -90,13 +98,13 @@ export function Berries({ dress, count, onSolved }: PuzzleProps & { count: numbe
         ...at(480, 150, 300, 230), borderRadius: 60, background: "#fff", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center",
       }}>
         <span style={{ fontSize: 120, lineHeight: 1.1, fontWeight: 700, color: "#a3315f" }}>{count}</span>
-        <span style={{ display: "flex", gap: 6 }}>{Array.from({ length: count }, (_, i) => <Berry key={i} size={42} />)}</span>
+        {!hard && <span style={{ display: "flex", gap: 6 }}>{Array.from({ length: count }, (_, i) => <Berry key={i} size={42} />)}</span>}
       </div>
       <svg width="60" height="50" viewBox="0 0 60 50" aria-hidden="true" style={at(770, 290)}><path d="M0 0l60 26L0 44z" fill="#fff" /></svg>
-      {Array.from({ length: BASKET - plate }, (_, i) => (
+      {Array.from({ length: basket - plate }, (_, i) => (
         <button key={i} type="button" aria-label="Erdbeere auf den Teller legen" onClick={() => put(plate + 1)}
-          style={{ ...at(92 + (i % 3) * 100, 400 + Math.floor(i / 3) * 84, 96, 96), background: "transparent", display: "grid", placeItems: "center" }}>
-          <Berry size={76} />
+          style={{ ...(hard ? at(62 + (i % 5) * 72, 408 + Math.floor(i / 5) * 78, 72, 84) : at(92 + (i % 3) * 100, 400 + Math.floor(i / 3) * 84, 96, 96)), background: "transparent", display: "grid", placeItems: "center" }}>
+          <Berry size={hard ? 66 : 76} />
         </button>
       ))}
       {help && Array.from({ length: count }, (_, i) => (
@@ -161,12 +169,17 @@ export function Door({ dress, onSolved }: PuzzleProps) {
 // ── Tower room: build stairs from the smallest box to the biggest ──
 
 const FLOOR = 690
-const BOXES = [{ size: 80, x: 700, name: "Kleine Kiste" }, { size: 130, x: 780, name: "Mittlere Kiste" }, { size: 190, x: 910, name: "Große Kiste" }]
+const BOX_NAMES = ["Kleine Kiste", "Mittlere Kiste", "Große Kiste"]
+/** [size, x] from small to big */
+const EASY_BOXES = [[80, 700], [130, 780], [190, 910]]
+const HARD_BOXES = [[106, 672], [132, 778], [160, 910]]
 const KITTEN = 150
 /** Where Mimi's feet can be: shelf, the boxes from high to low, the floor next to Mila */
-const STEPS: [number, number][] = [[960, 330], [930, FLOOR - 190], [770, FLOOR - 130], [665, FLOOR - 80], [520, FLOOR + 20], [330, FLOOR + 40]]
+const steps = (boxes: number[][]) => [[960, 330], ...[...boxes].reverse().map(([size, x]) => [x + size / 2 - KITTEN / 2, FLOOR - size]), [520, FLOOR + 20], [330, FLOOR + 40]]
 
-export function Stairs({ dress, item, onSolved }: PuzzleProps) {
+export function Stairs({ dress, item, hard, onSolved }: PuzzleProps) {
+  const boxes = hard ? HARD_BOXES : EASY_BOXES
+  const way = steps(boxes)
   const [order] = useState(() => {
     // Lying in the right order already would give it away
     let mixed = shuffled([0, 1, 2])
@@ -179,15 +192,15 @@ export function Stairs({ dress, item, onSolved }: PuzzleProps) {
   const run = useRun()
 
   const put = async (e: MouseEvent<HTMLElement>, box: number) => {
-    if (box < placed || placed === BOXES.length) return
+    if (box < placed || placed === boxes.length) return
     if (box !== placed) return miss(e)
     right()
     setPlaced(placed + 1)
-    if (placed + 1 < BOXES.length) return
+    if (placed + 1 < boxes.length) return
     const wait = run.start()
     await wait(900)
     say(item === "bow" ? "story-play" : "story-drink")
-    for (let s = 1; s < STEPS.length; s++) {
+    for (let s = 1; s < way.length; s++) {
       note(500 + s * 70, 0.12)
       setStep(s)
       await wait(560)
@@ -196,13 +209,13 @@ export function Stairs({ dress, item, onSolved }: PuzzleProps) {
     onSolved()
   }
 
-  const lying = (box: number) => 262 + order.slice(0, order.indexOf(box)).reduce((x, b) => x + BOXES[b].size + 16, 0)
-  const [x, y] = STEPS[step]
+  const lying = (box: number) => 262 + order.slice(0, order.indexOf(box)).reduce((x, b) => x + boxes[b][0] + 16, 0)
+  const [x, y] = way[step]
   return (
     <>
       <Tower><TowerRoom /></Tower>
-      {BOXES.map(({ size, x: goal, name }, i) => (
-        <button key={name} type="button" aria-label={name} aria-pressed={i < placed} onClick={(e) => void put(e, i)} className={styles.glide}
+      {boxes.map(([size, goal], i) => (
+        <button key={size} type="button" aria-label={BOX_NAMES[i]} aria-pressed={i < placed} onClick={(e) => void put(e, i)} className={styles.glide}
           style={{ ...at(i < placed ? goal : lying(i), FLOOR - size + (i < placed ? 0 : 60), size, size), borderRadius: 10, ...(help && i === placed && GLOW) }}>
           <svg width={size} height={size} viewBox="0 0 100 100" aria-hidden="true" style={{ display: "block" }}>
             <rect width="100" height="100" rx="7" fill="#d99a5b" />
@@ -213,7 +226,7 @@ export function Stairs({ dress, item, onSolved }: PuzzleProps) {
       ))}
       <div style={at(20, 390)}><Princess dress={dress} width={220} arm="up" /></div>
       {item === "bow"
-        ? <div className={placed === BOXES.length ? styles.swing : undefined} style={{ ...at(164, 548), transformOrigin: "50% 0" }}><Bow size={90} /></div>
+        ? <div className={placed === boxes.length ? styles.swing : undefined} style={{ ...at(164, 548), transformOrigin: "50% 0" }}><Bow size={90} /></div>
         : <div style={at(190, 690)}><Milk size={110} /></div>}
       <div className={styles.hop} style={{ ...at(0, 0), transform: `translate(${x}px, ${y - KITTEN * 1.03}px)`, pointerEvents: "none", color: INK }}>
         <Animal kind="kitten" width={KITTEN} />

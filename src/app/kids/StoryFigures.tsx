@@ -13,9 +13,9 @@ const COLORS: Record<Dress, [string, string, string]> = {
   blue: ["#6cb8ea", "#4a98d0", "#dcf1ff"],
   yellow: ["#ffcf4a", "#f0b026", "#fff3c9"],
 }
-const HAIR = "#7a4a2b"
-const HAIR_DARK = "#64391f"
-const SKIN = "#fbd9bd"
+export const HAIR = "#7a4a2b"
+export const HAIR_DARK = "#64391f"
+export const SKIN = "#fbd9bd"
 const INK = "#2b1a3d"
 
 const heart = "M0 5C-9-2-6-9-1.500-7.500Q0-7 0-5Q0-7 1.500-7.500C6-9 9-2 0 5z"

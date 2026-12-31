@@ -186,7 +186,7 @@
 @media (max-width: 768px) {
   .fab {
     right: 1rem;
-    bottom: calc(1rem + env(safe-area-inset-bottom));
+    bottom: calc(1rem + max(var(--bottom-bar), env(safe-area-inset-bottom)));
     width: 56px;
     height: 56px;
     padding: 0;

@@ -876,7 +876,7 @@
 
 .bulkBar {
   position: fixed;
-  bottom: 0;
+  bottom: var(--bottom-bar);
   left: 0;
   right: 0;
   display: flex;

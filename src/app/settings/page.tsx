@@ -20,6 +20,7 @@ import { KidsSection } from "./KidsSection"
 import { useFamilyFeatures } from "@/components/FamilyFeatures"
 import { useTranslation } from "@/lib/i18n/LanguageContext"
 import { useTheme } from "@/lib/theme/ThemeContext"
+import { AREAS, type Area } from "@/lib/areas"
 import styles from "./settings.module.css"
 
 type Section = "profile" | "import" | "family" | "shopping" | "heating" | "kids" | "integrations" | "language" | "appearance"
@@ -66,19 +67,21 @@ export default function SettingsPage() {
     ? new Intl.DateTimeFormat(lang, { dateStyle: "medium", timeStyle: "short" }).format(new Date(process.env.NEXT_PUBLIC_RELEASE_TIME))
     : null
 
-  const allSections: { id: Section; icon: React.ReactNode; label: string; status?: string }[] = [
-    { id: "profile",    icon: <User size={18} strokeWidth={1.75} />,     label: t.settings.profile,       status: session?.user?.name ?? undefined },
-    { id: "import",     icon: <Download size={18} strokeWidth={1.75} />, label: t.settings.calendarImport },
-    { id: "family",     icon: <Home size={18} strokeWidth={1.75} />,     label: t.settings.family },
-    { id: "shopping",   icon: <ShoppingCart size={18} strokeWidth={1.75} />, label: t.settings.shopping },
-    { id: "heating",    icon: <Thermometer size={18} strokeWidth={1.75} />, label: t.heating.section },
-    { id: "kids",       icon: <Rabbit size={18} strokeWidth={1.75} />,   label: t.kids.section },
-    { id: "integrations", icon: <Plug size={18} strokeWidth={1.75} />,  label: t.settings.integrations },
-    { id: "language",   icon: <Globe size={18} strokeWidth={1.75} />,    label: t.settings.language,      status: langLabel },
-    { id: "appearance", icon: <Palette size={18} strokeWidth={1.75} />,  label: t.settings.appearance,    status: themeLabel },
+  // Sorted by the app's areas (src/lib/areas.ts)
+  const allSections: { id: Section; area: Area; icon: React.ReactNode; label: string; status?: string }[] = [
+    { id: "profile", area: "personal", icon: <User size={18} strokeWidth={1.75} />, label: t.settings.profile,       status: session?.user?.name ?? undefined },
+    { id: "integrations", area: "personal", icon: <Plug size={18} strokeWidth={1.75} />, label: t.settings.integrations },
+    { id: "language", area: "personal", icon: <Globe size={18} strokeWidth={1.75} />, label: t.settings.language,      status: langLabel },
+    { id: "appearance", area: "personal", icon: <Palette size={18} strokeWidth={1.75} />, label: t.settings.appearance,    status: themeLabel },
+    { id: "family", area: "family", icon: <Home size={18} strokeWidth={1.75} />, label: t.settings.family },
+    { id: "import", area: "family", icon: <Download size={18} strokeWidth={1.75} />, label: t.settings.calendarImport },
+    { id: "shopping", area: "family", icon: <ShoppingCart size={18} strokeWidth={1.75} />, label: t.settings.shopping },
+    { id: "heating", area: "family", icon: <Thermometer size={18} strokeWidth={1.75} />, label: t.heating.section },
+    { id: "kids", area: "kids", icon: <Rabbit size={18} strokeWidth={1.75} />, label: t.kids.section },
   ]
   // Heating is an optional module (Settings → Family → Features)
   const sections = allSections.filter((sec) => sec.id !== "heating" || features?.heating)
+  const groups = AREAS.map((area) => ({ area, label: t.nav[area], sections: sections.filter((s) => s.area === area) }))
 
   const handleMobileSelect = (section: Section) => {
     setActiveSection(section)
@@ -90,15 +93,20 @@ export default function SettingsPage() {
       {/* Desktop sidebar */}
       <aside className={styles.sidebar}>
         <p className={styles.sidebarTitle}>{t.settings.title}</p>
-        {sections.map(({ id, icon, label }) => (
-          <button
-            key={id}
-            className={`${styles.sectionBtn} ${activeSection === id ? styles.active : ""}`}
-            onClick={() => setActiveSection(id)}
-          >
-            {icon}
-            {label}
-          </button>
+        {groups.map((g) => (
+          <div key={g.area} className={styles.sidebarGroup}>
+            <p className={styles.groupTitle}>{g.label}</p>
+            {g.sections.map(({ id, icon, label }) => (
+              <button
+                key={id}
+                className={`${styles.sectionBtn} ${activeSection === id ? styles.active : ""}`}
+                onClick={() => setActiveSection(id)}
+              >
+                {icon}
+                {label}
+              </button>
+            ))}
+          </div>
         ))}
         {releaseTime && <p className={styles.releaseNote}>{t.settings.lastRelease}: {releaseTime}</p>}
       </aside>
@@ -107,18 +115,23 @@ export default function SettingsPage() {
         {/* Mobile: index list */}
         <div className={`${styles.mobileIndex} ${mobileView === "detail" ? styles.mobileIndexHidden : ""}`}>
           <h1 className={styles.mobileIndexTitle}>{t.settings.title}</h1>
-          <div className={styles.mobileIndexList}>
-            {sections.map(({ id, icon, label, status }) => (
-              <button key={id} className={styles.mobileIndexRow} onClick={() => handleMobileSelect(id)}>
-                <span className={styles.mobileAvatar} style={{ background: SECTION_COLORS[id] }}>
-                  {icon}
-                </span>
-                <span className={styles.mobileIndexLabel}>{label}</span>
-                {status && <span className={styles.mobileIndexStatus}>{status}</span>}
-                <ChevronRight size={16} className={styles.mobileChevron} />
-              </button>
-            ))}
-          </div>
+          {groups.map((g) => (
+            <div key={g.area} className={styles.mobileIndexGroup}>
+              <p className={styles.groupTitle}>{g.label}</p>
+              <div className={styles.mobileIndexList}>
+                {g.sections.map(({ id, icon, label, status }) => (
+                  <button key={id} className={styles.mobileIndexRow} onClick={() => handleMobileSelect(id)}>
+                    <span className={styles.mobileAvatar} style={{ background: SECTION_COLORS[id] }}>
+                      {icon}
+                    </span>
+                    <span className={styles.mobileIndexLabel}>{label}</span>
+                    {status && <span className={styles.mobileIndexStatus}>{status}</span>}
+                    <ChevronRight size={16} className={styles.mobileChevron} />
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
           {releaseTime && <p className={styles.releaseNote}>{t.settings.lastRelease}: {releaseTime}</p>}
         </div>
 

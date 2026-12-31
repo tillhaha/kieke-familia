@@ -188,7 +188,7 @@ export function UsersSection() {
 
   return (
     <div className={styles.section}>
-      <h2 className={styles.sectionTitle}>{t.settings.family}</h2>
+      <h2 className={styles.sectionTitle}>{t.nav.family}</h2>
 
       <div className={styles.memberList}>
         <div className={styles.memberRow}>

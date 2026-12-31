@@ -31,6 +31,8 @@ export const viewport: Viewport = {
   // Stops iOS from auto-zooming on input focus (and getting stuck zoomed in).
   // iOS still allows manual pinch-zoom, so accessibility is unaffected there.
   maximumScale: 1,
+  // Gives env(safe-area-inset-bottom) a value, so the bottom bar stays above the iPhone's home indicator.
+  viewportFit: "cover",
 };
 
 export default function RootLayout({

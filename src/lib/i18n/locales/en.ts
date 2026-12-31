@@ -107,7 +107,6 @@ export const en = {
     loadFailed: "Couldn't load the weeks.",
     retry: "Try again",
     calendarLink: "Family calendar",
-    generateShopping: "Generate shopping list",
   },
   weekBlock: {
     weather: "Weather",
@@ -334,7 +333,6 @@ export const en = {
     quickTitle: "New thought",
     viewAll: "Open my thoughts",
     aboutTitle: "About me",
-    aboutEmpty: "Tell the assistant who you are — it will file your thoughts better.",
     aboutHint: "Private, only for you and your assistant. Write freely: who you are, work, hobbies, routines, friends and family. Tip: write birth years instead of ages (\"Mia (2016)\") so they stay correct. Your family members, city and the birthdays saved in the calendar are included automatically.",
     aboutPlaceholder: "e.g. I'm Alex, product manager, working from home Mon/Fri. Wife Anna (1985), kids Mia (2016) and Leo (2019) — Mia has swimming on Tuesdays. Best friends: Jonas (Berlin), Sarah. I like running and cooking, and I'm renovating the bathroom. Dentist: Dr. Weber.",
     aboutSaving: "Saving…",

@@ -92,13 +92,15 @@ export function Stars({ count, size }: { count: number; size: number }) {
 
 // ── Places ──
 
-/** Snowy land from y = `ground` down */
-export function SnowLand({ ground = 400, children }: { ground?: number; children?: ReactNode }) {
+/** Snowy land from y = `ground` down; `peaks` below 1 = lower mountains */
+export function SnowLand({ ground = 400, peaks = 1, children }: { ground?: number; peaks?: number; children?: ReactNode }) {
   return (
     <Scene>
       <path d="M0 0h1180v820H0z" fill="#a9d8f0" />
-      <path d={`M0 ${ground}L190 ${ground - 210} 330 ${ground - 70} 520 ${ground - 250} 720 ${ground - 60} 900 ${ground - 230} 1180 ${ground}z`} fill="#7fb9dc" />
-      <path d={`M190 ${ground - 210}l-58 64 40-12 22 22 24-26 32 14zM520 ${ground - 250}l-62 76 44-14 22 24 26-26 38 16zM900 ${ground - 230}l-66 68 42-12 26 24 24-26 44 10z`} fill="#fff" />
+      <g transform={`translate(0 ${ground * (1 - peaks)}) scale(1 ${peaks})`}>
+        <path d={`M0 ${ground}L190 ${ground - 210} 330 ${ground - 70} 520 ${ground - 250} 720 ${ground - 60} 900 ${ground - 230} 1180 ${ground}z`} fill="#7fb9dc" />
+        <path d={`M190 ${ground - 210}l-58 64 40-12 22 22 24-26 32 14zM520 ${ground - 250}l-62 76 44-14 22 24 26-26 38 16zM900 ${ground - 230}l-66 68 42-12 26 24 24-26 44 10z`} fill="#fff" />
+      </g>
       <path d={`M0 ${ground}q300-60 620-10t560-10v440H0z`} fill={SNOW} /><path d={`M0 ${ground + 150}q300 40 590 0t590 10v270H0z`} fill={SHADE} />
       {children}
     </Scene>
@@ -106,7 +108,7 @@ export function SnowLand({ ground = 400, children }: { ground?: number; children
 }
 
 export function IceLake() {
-  return <SnowLand ground={190}><path d="M-20 300q300-50 640-20t580 10v430q-300 60-640 40t-580-20z" fill="#8fcdea" /></SnowLand>
+  return <SnowLand ground={190} peaks={0.42}><path d="M-20 300q300-50 640-20t580 10v430q-300 60-640 40t-580-20z" fill="#8fcdea" /></SnowLand>
 }
 
 export function FlakeForest() {
@@ -135,7 +137,7 @@ export function PalaceGate() {
       <path d="M0 0h1180v820H0z" fill="#a9d8f0" />
       <path d="M0 720V170l60-120 60 120v40h70V130l50-90 50 90v80h600v-80l50-90 50 90v80h70v-40l60-120 60 120v550z" fill="#6fb2da" />
       <path d="M60 50l60 120H0zM240 40l50 90H190zM940 40l50 90H890zM1120 50l60 120h-120z" fill="#e9f7fd" />
-      <path d="M130 720V330q0-190 460-190t460 190v390z" fill="#e9f7fd" /><path d="M158 720V340q0-172 432-172t432 172v380z" fill="#4a92c4" />
+      <path d="M98 720V300c0-164 150-164 492-164s492 0 492 164v420z" fill="#e9f7fd" /><path d="M126 720V304c0-140 130-140 464-140s464 0 464 140v416z" fill="#4a92c4" />
       <path d="M0 700q300-24 590 0t590 0v120H0z" fill="#fff" />
     </Scene>
   )
@@ -153,8 +155,8 @@ export function PalaceHall() {
   )
 }
 
-/** Where the sled stops on its way down (top left corner of a sled 240 wide) */
-export const SLED_STOPS = [[30, 130], [230, 230], [430, 330], [620, 420], [800, 480], [900, 520]]
+/** Where the sled stops on its way down (top left corner of a sled 240 wide), and how steep the hill is there */
+export const SLED_STOPS = [[10, 124, 18], [180, 211, 35], [360, 328, 27], [550, 406, 17], [740, 455, 13], [920, 491, 10]]
 export function SledHill() {
   return (
     <Scene>
@@ -177,8 +179,8 @@ export const FROST_SECRETS = {
   MOND: <svg viewBox="0 0 100 100" width={190} aria-hidden="true"><path d="M62 6a45 45 0 1 0 30 66A40 40 0 0 1 62 6z" fill="#ffc93c" stroke="#e09a10" strokeWidth="4" strokeLinejoin="round" /></svg>,
   STERN: <svg viewBox="0 0 24 24" width={210} aria-hidden="true"><path d={STAR_PATH} fill="#ffc93c" stroke="#e09a10" strokeWidth=".8" strokeLinejoin="round" /></svg>,
   SCHNEE: (
-    <svg viewBox="0 0 120 120" width={220} aria-hidden="true">
-      <path d="M0 0h120v120H0z" fill="#8ec9e8" /><path d="M0 86q30-18 62-6t58-6v46H0z" fill="#fff" />
+    <svg viewBox="0 0 120 120" width={220} aria-hidden="true" style={{ borderRadius: 34 }}>
+      <path d="M0 0h120v120H0z" fill="#8ec9e8" /><path d="M0 86q30-18 62-6t58-6v46H0z" fill="#fff" /><path d="M0 108q40-12 120-4v16H0z" fill={SHADE} />
       {[[24, 24], [66, 16], [98, 40], [44, 54], [80, 66], [14, 62]].map(([x, y]) => <g key={x} transform={`translate(${x} ${y})`} stroke="#fff" strokeWidth="3" strokeLinecap="round"><path d="M-9 0H9M-4.500-8L4.500 8M4.500-8L-4.500 8" /></g>)}
     </svg>
   ),
@@ -189,13 +191,13 @@ export const FROST_SECRETS = {
 const snow = <><path d="M0 0h400v430H0z" fill="#a9d8f0" /><path d="M0 280q200-60 400 0v150H0z" fill="#fff" /></>
 const flakeAt = (x: number, y: number, s: number) => <g key={x} transform={`translate(${x} ${y}) scale(${s})`} stroke="#fff" strokeWidth="9" strokeLinecap="round" fill="none">{[0, 60, 120, 180, 240, 300].map((a) => <path key={a} transform={`rotate(${a})`} d="M0 0h50M30 0l14-14M30 0l14 14" />)}</g>
 export const FROST_CARDS: Record<"flakes" | "bells" | "sled" | "lights", ReactNode> = {
-  flakes: <>{snow}<path d="M0 0h400v430H0z" fill="#5aa5d0" /><Tree x={70} y={340} scale={1.5} light="#4c9aa8" dark="#3b8494" /><Tree x={340} y={350} scale={1.7} light="#4c9aa8" dark="#3b8494" />{flakeAt(200, 150, 1.7)}{flakeAt(80, 80, 0.7)}{flakeAt(320, 90, 0.8)}{flakeAt(210, 290, 0.7)}<path d="M0 336q200-30 400 0v94H0z" fill="#fff" /></>,
+  flakes: <>{snow}<path d="M0 0h400v430H0z" fill="#5aa5d0" /><Tree x={70} y={340} scale={1.5} light="#4c9aa8" dark="#3b8494" /><Tree x={340} y={350} scale={1.7} light="#4c9aa8" dark="#3b8494" />{flakeAt(200, 150, 1.7)}{flakeAt(66, 70, 0.65)}{flakeAt(338, 76, 0.75)}<path d="M0 336q200-30 400 0v94H0z" fill="#fff" /></>,
   bells: (
     <>
       {snow}<path d="M40 60h320v26H40z" fill="#5aa5d0" />
-      {[[100, 0], [200, 1], [300, 2]].map(([x, i]) => <g key={x} transform={`translate(${x} 76)`}><path d="M0 0v30" stroke="#5aa5d0" strokeWidth="7" /><circle cy="152" r="12" fill={BELL_COLORS[i][1]} /><path d="M0 26c30 0 34 28 36 56 1 20 7 32 12 50h-96c5-18 11-30 12-50 2-28 6-56 36-56z" fill={BELL_COLORS[i][0]} /><path d="M-50 126H50v13H-50z" fill={BELL_COLORS[i][1]} /></g>)}
+      {[[100, 0], [200, 1], [300, 2]].map(([x, i]) => <g key={x} transform={`translate(${x} 76) scale(.84)`}><path d="M0 0v30" stroke="#5aa5d0" strokeWidth="7" /><circle cy="152" r="12" fill={BELL_COLORS[i][1]} /><path d="M0 26c30 0 34 28 36 56 1 20 7 32 12 50h-96c5-18 11-30 12-50 2-28 6-56 36-56z" fill={BELL_COLORS[i][0]} /><path d="M-50 126H50v13H-50z" fill={BELL_COLORS[i][1]} /></g>)}
     </>
   ),
-  sled: <><path d="M0 0h400v430H0z" fill="#a9d8f0" /><path d="M0 170q150 20 240 110t160 90v60H0z" fill="#fff" /><g transform="translate(120 90) rotate(24)"><path d="M34 60v36M150 60v36" stroke="#8a5227" strokeWidth="11" /><path d="M0 100h180q34 0 34-36" fill="none" stroke="#8a2450" strokeWidth="12" strokeLinecap="round" /><path d="M4 34h190q-6 32-28 32H22Q4 62 4 34z" fill="#e0356f" /></g></>,
-  lights: <><path d="M0 0h400v430H0z" fill="#1d1b4b" />{AURORA.slice(0, 4).map((c, i) => <path key={c} d={`M${30 + i * 88} 290q-34-90 12-160t-8-110h64q34 50-4 116t10 154z`} fill={c} opacity=".75" />)}<path d="M0 290q200-60 400 0v140H0z" fill="#c9d8f2" /></>,
+  sled: <><path d="M0 0h400v430H0z" fill="#a9d8f0" /><path d="M0 170q150 20 240 110t160 90v60H0z" fill="#fff" /><g transform="translate(128 88) rotate(29)"><path d="M34 60v36M150 60v36" stroke="#8a5227" strokeWidth="11" /><path d="M0 100h180q34 0 34-36" fill="none" stroke="#8a2450" strokeWidth="12" strokeLinecap="round" /><path d="M4 34h190q-6 32-28 32H22Q4 62 4 34z" fill="#e0356f" /></g></>,
+  lights: <><path d="M0 0h400v430H0z" fill="#1d1b4b" />{AURORA.slice(0, 4).map((c, i) => <path key={c} d={`M${30 + i * 88} 290q-34-90 12-160t-8-140h64q34 60-4 136t10 164z`} fill={c} opacity=".75" />)}<path d="M0 290q200-60 400 0v140H0z" fill="#c9d8f2" /></>,
 }

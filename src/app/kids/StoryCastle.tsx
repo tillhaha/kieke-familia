@@ -70,22 +70,23 @@ export function Thing({ index, size }: { index: number; size: number }) {
 
 // ── The cake ──
 
-/** Drawn in 320×300; `bitten` = a big piece is missing */
+/** Drawn in 320×300; `bitten` = a slice is missing */
 export function PartyCake({ width, bitten }: { width: number; bitten?: boolean }) {
   return (
     <svg viewBox="0 0 320 300" width={width} aria-hidden="true" style={{ display: "block", overflow: "visible" }}>
-      <ellipse cx="160" cy="272" rx="156" ry="24" fill="#fff" /><ellipse cx="160" cy="268" rx="130" ry="17" fill="#e4dcef" />
-      <path d="M40 150h240v112q-120 34-240 0z" fill="#f7c98b" /><path d="M40 196h240v18q-120 26-240 0z" fill="#e0356f" />
-      <path d="M40 146a120 24 0 0 1 240 0v24q-20 26-40 2-20 24-40 6-20 22-40 2-20 22-40 0-20 20-40-4-20 18-40-6z" fill="#f9b3cd" />
-      <path d="M86 78h148v66q-74 20-148 0z" fill="#fbe3bd" /><path d="M86 74a74 16 0 0 1 148 0v16q-18 20-37 2-18 20-37 4-18 18-37 0-18 16-37-4z" fill="#fff" />
-      {[110, 160, 210].map((x) => <circle key={x} cx={x} cy={x === 160 ? 56 : 62} r="12" fill="#e0356f" />)}
+      <ellipse cx="160" cy="262" rx="156" ry="34" fill="#fff" /><ellipse cx="160" cy="256" rx="134" ry="26" fill="#e4dcef" />
+      <path d="M40 118v118a120 30 0 0 0 240 0V118z" fill="#f7c98b" /><path d="M40 178a120 30 0 0 0 240 0v20a120 30 0 0 1-240 0z" fill="#e0356f" />
+      <path d="M40 118v22q22 36 40 22 20 32 40 6 20 30 40 2 20 28 40-2 20 26 40-6 18 14 40-22v-22z" fill="#f9b3cd" /><ellipse cx="160" cy="118" rx="120" ry="30" fill="#fcd0e0" />
       {bitten && (
         <>
-          <path d="M200 130q26-16 84 6l6 132q-44 14-94 16-8-26 8-40-20-16 0-38-18-16-2-34-14-20-2-42z" fill="#efe0f5" />
-          <path d="M200 130q-12 22 2 42-16 18 2 34-20 22 0 38-16 14-8 40l-12 1V132z" fill="#d99a5b" />
-          <path d="M184 202l16-4q-2 6 4 10l-20 6z" fill="#b41f54" />
+          {/* The two sides of the gap, both starting in the middle of the cake, and the plate between them */}
+          <path d="M160 236l-41 28.200a120 30 0 0 0 133-8.900z" fill="#e4dcef" />
+          <path d="M160 118l-41 28.200v118l41-28.200z" fill="#eec48a" /><path d="M160 118l92 19.300v118l-92-19.300z" fill="#fbe3bd" />
+          <path d="M160 178l-41 28.200v20l41-28.200 92 19.300v-20z" fill="#e0356f" /><path d="M160 118l-41 28.200v16l41-28.200 92 19.300v-16z" fill="#f9b3cd" />
+          <circle cx="176" cy="268" r="6" fill="#d99a5b" /><circle cx="198" cy="262" r="4" fill="#d99a5b" />
         </>
       )}
+      {[[84, 108], [160, 92], [236, 108]].map(([x, y]) => <g key={x}><circle cx={x} cy={y} r="15" fill="#e0356f" /><path d={`M${x - 7} ${y - 3}q2-6 8-6`} fill="none" stroke="#fff" strokeWidth="3.500" strokeLinecap="round" opacity=".8" /></g>)}
     </svg>
   )
 }

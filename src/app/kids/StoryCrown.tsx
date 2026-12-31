@@ -16,7 +16,7 @@ import { Dragon, Princess, Unicorn, type Dress } from "./StoryFigures"
 import { Cakes, Choice, Found, GLOW, StoryFrame, right, shuffled, useMisses, useStory, type Look, type StoryProps } from "./StoryParts"
 import { Ballroom } from "./StoryScenes"
 import {
-  Cave, CaveMouth, CrownStar, DECK_Y, Firefly, Gorge, Lake, Lantern, NightForest, NightHills, NightSky, PICTURES, SHAPES, SHAPE_NAMES, Shape, Shell, rayStar,
+  Cave, CaveMouth, CrownStar, DECK_Y, Firefly, Gorge, Lake, Lantern, NightForest, NightHills, NightSky, PICTURES, SHAPES, SHAPE_NAMES, Shape, Shell, StarGem, starPath,
   type ShapeName,
 } from "./StoryWorlds"
 import styles from "./kids.module.css"
@@ -371,7 +371,7 @@ function Comfort({ onSolved }: { onSolved: () => void }) {
 
 // ── Crown: turn each star until it fits its hole ──
 
-const HOLES = [[380, 330], [590, 300], [800, 330]]
+const HOLES = [[380, 360], [590, 322], [800, 360]]
 const TURN = 45
 
 function CrownPuzzle({ dress, friend, onSolved }: PuzzleProps) {
@@ -415,13 +415,15 @@ function CrownPuzzle({ dress, friend, onSolved }: PuzzleProps) {
         <path d="M90 350q310 60 620 0l8-50q-318 58-636 0z" fill="#f2a516" />
         {[[50, 84], [290, 54], [510, 54], [750, 84]].map(([x, y]) => <circle key={x} cx={x} cy={y} r="17" fill="#ffe08a" />)}
         {stars.map(({ hole, goal }) => (
-          <path key={hole} d={rayStar(4 + hole)} transform={`translate(${HOLES[hole][0] - 190} ${HOLES[hole][1] - 110}) rotate(${goal * TURN}) scale(1.500)`} fill="#7a4d08" />
+          <g key={hole} transform={`translate(${HOLES[hole][0] - 190} ${HOLES[hole][1] - 110}) rotate(${goal * TURN}) scale(1.500)`}>
+            <path d={starPath(4 + hole)} fill="#7a4d08" stroke="#7a4d08" strokeWidth="7" strokeLinejoin="round" /><StarGem />
+          </g>
         ))}
       </svg>
       {stars.map(({ hole, turn, set }, i) => (
         <button key={hole} type="button" aria-label={`Stern mit ${4 + hole} Zacken drehen`} aria-pressed={set} onClick={() => void change(i, turn + 1)} className={styles.glide}
           style={{ ...at((set ? HOLES[hole][0] : 380 + i * 210) - 81, (set ? HOLES[hole][1] : 640) - 81, 162, 162), borderRadius: 81, background: "transparent", pointerEvents: set ? "none" : "auto" }}>
-          <span className={styles.hop} style={{ display: "block", transform: `rotate(${turn * TURN}deg)` }}><CrownStar size={162} points={4 + hole} /></span>
+          <span className={styles.hop} style={{ display: "block", transform: `rotate(${turn * TURN}deg)` }}><CrownStar size={162} points={4 + hole} gem glow={!set} /></span>
         </button>
       ))}
       <div style={at(40, 470)}><Princess dress={dress} width={200} arm="up" /></div>

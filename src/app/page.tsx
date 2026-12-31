@@ -2,38 +2,22 @@
 "use client"
 
 import { useSession, signIn } from "next-auth/react"
-import { useState, useEffect, useCallback, useRef } from "react"
-import { LogIn, ChevronLeft, ChevronRight, CalendarDays } from "lucide-react"
-import { WeekBlock, WeekData, DayWeather, CustodyEntry, CalendarEvent, WorkLocationEntry, WorkLocationValue } from "./week/WeekBlock"
-import { toWeekEvents } from "./week/calendarEvents"
+import { useState, useEffect, useCallback } from "react"
+import { LogIn, ChevronLeft, ChevronRight } from "lucide-react"
+import { WeekBlock, DayWeather } from "./week/WeekBlock"
+import { usePlannerWeeks } from "./week/usePlannerWeeks"
+import { todayDateStr } from "./week/weekTypes"
+import { addDays } from "@/lib/localDate"
+import { sundayOf } from "@/lib/weeks"
 import { TaskModal, TaskData } from "./tasks/TaskModal"
 import { QuickThought } from "@/components/QuickThought"
 import { useFamilyFeatures } from "@/components/FamilyFeatures"
 import { useTranslation } from "@/lib/i18n/LanguageContext"
 import styles from "./page.module.css"
-import { EmptyState } from "@/components/ui/EmptyState"
 import { Page } from "@/components/ui/Page"
 import { Button } from "@/components/ui/Button"
 
 type FamilyTask = TaskData
-
-function todayUTCString(): string {
-  const d = new Date()
-  d.setUTCHours(0, 0, 0, 0)
-  return d.toISOString().split("T")[0]
-}
-
-function findCurrentWeek(weeks: WeekData[]): WeekData | null {
-  const today = todayUTCString()
-  // First: find a week that contains today
-  const exact = weeks.find((w) => w.startDate <= today && w.endDate >= today)
-  if (exact) return exact
-  // Fallback: nearest upcoming week
-  const upcoming = weeks
-    .filter((w) => w.startDate > today)
-    .sort((a, b) => a.startDate.localeCompare(b.startDate))
-  return upcoming[0] ?? null
-}
 
 function formatDate(dateStr: string) {
   const [year, month, day] = dateStr.split("-").map(Number)
@@ -45,36 +29,29 @@ export default function Home() {
   const { t } = useTranslation()
   const { features } = useFamilyFeatures()
 
-  const [allWeeks, setAllWeeks] = useState<WeekData[]>([])
-  const [weekIndex, setWeekIndex] = useState<number>(0)
+  const { weeks, firstDate, calendarEvents, custodyEntries, workLocations, load, updateDay, updateWorkLocation } = usePlannerWeeks()
+  const [currentWeek] = useState(() => sundayOf(todayDateStr()))
+  const [weekStart, setWeekStart] = useState(currentWeek)
   const [weather, setWeather] = useState<Record<string, DayWeather> | null>(null)
-  const [custodyEntries, setCustodyEntries] = useState<CustodyEntry[]>([])
-  const [calendarEvents, setCalendarEvents] = useState<CalendarEvent[]>([])
-  const [workLocations, setWorkLocations] = useState<WorkLocationEntry[]>([])
   const [loading, setLoading] = useState(true)
   const [tasks, setTasks] = useState<FamilyTask[]>([])
   const [members, setMembers] = useState<{ id: string; name: string | null }[]>([])
   const [openTask, setOpenTask] = useState<FamilyTask | null>(null)
 
-  const week = allWeeks[weekIndex] ?? null
-  // Weeks are newest first; the following week continues the mobile Days view
-  const nextWeek = week && allWeeks[weekIndex - 1]?.startDate > week.endDate ? allWeeks[weekIndex - 1] : undefined
+  const week = weeks.find((w) => w.startDate === weekStart)
+  // The following week continues the mobile Days view
+  const nextWeek = weeks.find((w) => w.startDate === addDays(weekStart, 7))
+  const hasPrevious = weekStart > currentWeek || (!!firstDate && sundayOf(firstDate) < weekStart)
 
   useEffect(() => {
     if (status !== "authenticated") return
 
     Promise.all([
-      fetch("/api/weeks").then((r) => r.json()),
       fetch("/api/weather").then((r) => r.json()),
       fetch("/api/tasks").then((r) => r.ok ? r.json() : { tasks: [] }).catch(() => ({ tasks: [] })),
       fetch("/api/family/members").then((r) => r.ok ? r.json() : { members: [] }).catch(() => ({ members: [] })),
     ])
-      .then(([weeksData, weatherData, taskData, memberData]) => {
-        const weeks: WeekData[] = weeksData.weeks ?? []
-        const currentWeek = findCurrentWeek(weeks)
-        const idx = currentWeek ? weeks.indexOf(currentWeek) : 0
-        setAllWeeks(weeks)
-        setWeekIndex(idx >= 0 ? idx : 0)
+      .then(([weatherData, taskData, memberData]) => {
         setWeather(weatherData.weather ?? null)
         setTasks(
           (taskData.tasks ?? []).map((t: TaskData) => ({
@@ -88,31 +65,10 @@ export default function Home() {
       .finally(() => setLoading(false))
   }, [status])
 
-  const calendarFetchRef = useRef<string | null>(null)
+  // The week shown and the one after it; both stay loaded when paging back and forth
   useEffect(() => {
-    if (!week) return
-    const end = nextWeek?.endDate ?? week.endDate
-    const key = `${week.startDate}:${end}`
-    if (calendarFetchRef.current === key) return
-    calendarFetchRef.current = key
-    const timeMin = `${week.startDate}T00:00:00Z`
-    const timeMax = `${end}T23:59:59Z`
-    fetch(`/api/calendar/events?timeMin=${timeMin}&timeMax=${timeMax}`)
-      .then((r) => r.json())
-      .then((d) => {
-        setCustodyEntries(d.custodyEntries ?? [])
-        setWorkLocations(d.workLocations ?? [])
-        setCalendarEvents(toWeekEvents(d))
-      })
-      .catch(() => {})
-  }, [week, nextWeek])
-
-  const handleWorkLocationUpdate = useCallback((date: string, userId: string, location: WorkLocationValue | null) => {
-    setWorkLocations((prev) => {
-      const filtered = prev.filter((w) => !(w.date === date && w.userId === userId))
-      return location ? [...filtered, { date, userId, location }] : filtered
-    })
-  }, [])
+    if (status === "authenticated") load(weekStart, 2).catch(() => {})
+  }, [status, weekStart, load])
 
   const handleToggleDone = useCallback((id: string) => {
     setTasks((prev) => prev.filter((t) => t.id !== id))
@@ -146,19 +102,6 @@ export default function Home() {
     setTasks((prev) => prev.filter((t) => t.id !== openTask.id))
     setOpenTask(null)
   }, [openTask])
-
-  const handleDayUpdate = useCallback(
-    (date: string, field: string, value: string | null) => {
-      setAllWeeks((prev) =>
-        prev.map((w) =>
-          w.startDate <= date && date <= w.endDate
-            ? { ...w, days: w.days.map((d) => (d.date === date ? { ...d, [field]: value } : d)) }
-            : w
-        )
-      )
-    },
-    []
-  )
 
   if (status === "loading") return null
 
@@ -211,46 +154,38 @@ export default function Home() {
         />
       )}
 
-      {allWeeks.length > 0 && (
+      {weeks.length > 0 && (
         <div className={styles.weekNav}>
           <Button variant="secondary" size="sm"
-            onClick={() => setWeekIndex((i) => i + 1)}
-            disabled={weekIndex === allWeeks.length - 1}
+            onClick={() => setWeekStart(addDays(weekStart, -7))}
+            disabled={!hasPrevious}
           >
             <ChevronLeft size={15} strokeWidth={2} />
             {t.home.previous}
           </Button>
           <Button variant="secondary" size="sm"
-            onClick={() => setWeekIndex((i) => i - 1)}
-            disabled={weekIndex === 0}
+            onClick={() => setWeekStart(addDays(weekStart, 7))}
           >
             {t.home.next}
             <ChevronRight size={15} strokeWidth={2} />
           </Button>
         </div>
       )}
-      {week ? (
+      {week && (
         <WeekBlock
           key={week.startDate}
           week={week}
           nextWeek={nextWeek}
-          onDayUpdate={handleDayUpdate}
+          onDayUpdate={updateDay}
           weather={weather ?? undefined}
           custodyEntries={features?.custody ? custodyEntries : undefined}
           calendarEvents={calendarEvents}
           workLocations={workLocations}
           familyMembers={members}
-          onWorkLocationUpdate={handleWorkLocationUpdate}
+          onWorkLocationUpdate={updateWorkLocation}
           readOnly
           editHref={`/week#week-${week.startDate}`}
         />
-      ) : (
-        <EmptyState
-          icon={<CalendarDays size={22} strokeWidth={1.75} />}
-          action={<Button variant="secondary" size="sm" href="/week">{t.home.goToWeekPlanning}</Button>}
-        >
-          {t.home.noWeekYet}
-        </EmptyState>
       )}
 
       <QuickThought />

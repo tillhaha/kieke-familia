@@ -2,6 +2,7 @@
 // Data types, row definitions and small pure helpers shared by the week planner parts
 // (WeekBlock, WeekTable, MobileWeekViews, useCellEditor).
 import type { Translations } from "@/lib/i18n"
+import type { PlannerDay, PlannerWeek } from "@/lib/weeks"
 
 export type DayWeather = {
   low: number
@@ -11,23 +12,8 @@ export type DayWeather = {
   eveningRain: number
 }
 
-export type DayData = {
-  id: string
-  date: string // YYYY-MM-DD
-  note: string | null
-  lunch: string | null
-  lunchNote: string | null
-  dinner: string | null
-  dinnerNote: string | null
-  lunchMealId: string | null
-  dinnerMealId: string | null
-}
-
-export type WeekData = {
-  startDate: string
-  endDate: string
-  days: DayData[]
-}
+export type DayData = PlannerDay
+export type WeekData = PlannerWeek
 
 export type CustodyEntry = { id: string; date: string; location: "WITH_US" | "WITH_OTHER"; personName: string }
 
@@ -109,7 +95,7 @@ export function todayDateStr(): string {
 
 /**
  * Days the mobile Days view swipes through: the week; the current week runs on into the
- * following one (if planned).
+ * following one (once loaded).
  */
 export function swipeDays(days: DayData[], followingDays: DayData[], today = todayDateStr()): DayData[] {
   return days.some((d) => d.date === today) ? [...days, ...followingDays] : days

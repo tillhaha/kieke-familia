@@ -2,7 +2,7 @@
 import { prisma } from "@/lib/prisma"
 import { NextResponse } from "next/server"
 import { z } from "zod"
-import { badRequest, dateFromIso, invalid, isoDate, notFound, parseBody, withFamily } from "@/lib/api"
+import { badRequest, dateFromIso, invalid, isoDate, parseBody, withFamily } from "@/lib/api"
 
 /** "" / null clears a field; fields left out stay as they are */
 const clearable = (s: string | null | undefined) => (s === undefined ? undefined : s || null)
@@ -35,12 +35,11 @@ export const PATCH = withFamily<{ date: string }>(async (request, { familyId, pa
     if (found !== new Set(ids).size) throw badRequest("Invalid recipe")
   }
 
-  const dayPlan = await prisma.dayPlan.findUnique({ where: { date_familyId: { date, familyId } }, select: { id: true } })
-  if (!dayPlan) throw notFound()
-
-  const updated = await prisma.dayPlan.update({
+  // The first entry of a day creates it
+  const updated = await prisma.dayPlan.upsert({
     where: { date_familyId: { date, familyId } },
-    data: updates,
+    create: { date, familyId, ...updates },
+    update: updates,
   })
   return NextResponse.json(updated)
 })

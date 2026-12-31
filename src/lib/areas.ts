@@ -5,13 +5,13 @@ export const AREAS = ["family", "personal", "kids"] as const
 export type Area = (typeof AREAS)[number]
 
 /** Where the switch leads */
-export const AREA_HOME: Record<Area, string> = { family: "/", personal: "/thoughts", kids: "/kids-overview" }
+export const AREA_HOME: Record<Area, string> = { family: "/", personal: "/personal", kids: "/kids-overview" }
 
 /** First path segment → area; pages that belong to none (settings, guides, legal pages) aren't listed */
 const PAGES: Record<string, Area> = {
   "": "family", week: "family", calendar: "family", meals: "family", shopping: "family", tasks: "family", heating: "family",
-  thoughts: "personal", travel: "personal",
-  "kids-overview": "kids",
+  personal: "personal", thoughts: "personal", travel: "personal",
+  "kids-overview": "kids", "kids-pictures": "kids",
 }
 
 const segment = (pathname: string) => pathname.split("/")[1] ?? ""

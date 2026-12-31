@@ -802,30 +802,3 @@
 .kidsGame .featureRow .checkbox {
   margin-top: 0;
 }
-
-.kidsPictures {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: var(--space-3);
-}
-
-.kidsPicture {
-  position: relative;
-}
-
-.kidsPicture img {
-  display: block;
-  width: 100%;
-  aspect-ratio: 5 / 4;
-  object-fit: cover;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: #fff;
-}
-
-.kidsPicture button {
-  position: absolute;
-  top: var(--space-1);
-  right: var(--space-1);
-  background: var(--background);
-}

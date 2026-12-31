@@ -13,10 +13,10 @@ import { PageHeader } from "@/components/ui/PageHeader"
 import { Button } from "@/components/ui/Button"
 import { FilterPill } from "@/components/ui/FilterPill"
 import { EmptyState } from "@/components/ui/EmptyState"
-import { TRIP_BILLING, formatMoney, type TripDetail, type TripExpense, type TripBilling } from "@/lib/travelTypes"
+import { TRIP_BILLING, defaultExpenseDate, formatMoney, type TripDetail, type TripExpense, type TripBilling } from "@/lib/travelTypes"
 import { TripModal, type TripFormData } from "../TripModal"
 import { ExpenseModal, type ExpenseFormData, type ScanSource } from "../ExpenseModal"
-import { CATEGORY_ICONS, api, formatDay, formatRange, suggestionText, todayIso, uploadReceipt } from "../travelClient"
+import { CATEGORY_ICONS, RECEIPT_ACCEPT, api, attachReceipts, createExpense, formatDay, formatRange, suggestionText, todayIso, uploadReceipt } from "../travelClient"
 import styles from "../travel.module.css"
 
 export default function TripPage({ params }: { params: Promise<{ id: string }> }) {
@@ -87,21 +87,13 @@ export default function TripPage({ params }: { params: Promise<{ id: string }> }
       await api(`/api/trip-expenses/${openExpense.id}`, { method: "PATCH", body: form })
       expenseId = openExpense.id
     } else {
-      const data = await api<{ expense: TripExpense }>(`/api/trips/${id}/expenses`, { method: "POST", body: form })
-      expenseId = data.expense.id
+      expenseId = await createExpense(id, form)
       // An already uploaded receipt the expense was created from belongs to it now
       if (scanSource && "receiptId" in scanSource) {
         await api(`/api/receipts/${scanSource.receiptId}`, { method: "PATCH", body: { expenseId } }).catch(() => {})
       }
     }
-    const failed: string[] = []
-    for (const file of files) {
-      try {
-        await uploadReceipt(file, { expenseId })
-      } catch (e) {
-        failed.push(`${file.name}: ${e instanceof Error ? e.message : tr.uploadFailed}`)
-      }
-    }
+    const failed = await attachReceipts(expenseId, files, tr.uploadFailed)
     closeExpenseModal()
     await load()
     if (failed.length) setError(`${tr.uploadFailed} — ${failed.join("; ")}`)
@@ -169,7 +161,7 @@ export default function TripPage({ params }: { params: Promise<{ id: string }> }
   }
 
   const today = todayIso()
-  const defaultDate = today >= trip.startDate && today <= trip.endDate ? today : trip.startDate
+  const defaultDate = defaultExpenseDate(trip, today)
   const looseReceipts = trip.receipts.filter((r) => !r.expenseId)
   const lastCurrency = trip.expenses.at(-1)?.currency ?? "EUR"
 
@@ -213,7 +205,7 @@ export default function TripPage({ params }: { params: Promise<{ id: string }> }
           <h2 className={styles.blockTitle}>{tr.expenses}</h2>
           <div className={styles.blockActions}>
             <input ref={scanInput} type="file" className={styles.hiddenInput}
-              accept="application/pdf,image/jpeg,image/png,image/webp,image/heic,image/heif"
+              accept={RECEIPT_ACCEPT}
               onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ""; if (file) openScan({ file }) }} />
             <Button size="sm" variant="secondary" icon={<ScanText size={14} />} onClick={() => scanInput.current?.click()}>{tr.scanReceipt}</Button>
             <Button size="sm" variant="secondary" icon={<Plus size={14} />} onClick={() => setExpenseModal("new")}>{tr.addExpense}</Button>
@@ -258,7 +250,7 @@ export default function TripPage({ params }: { params: Promise<{ id: string }> }
         <div className={styles.blockHeader}>
           <h2 className={styles.blockTitle}>{tr.looseReceipts}</h2>
           <input ref={fileInput} type="file" multiple className={styles.hiddenInput}
-            accept="application/pdf,image/jpeg,image/png,image/webp,image/heic,image/heif"
+            accept={RECEIPT_ACCEPT}
             onChange={(e) => { const picked = Array.from(e.target.files ?? []); e.target.value = ""; void uploadLoose(picked) }} />
           <Button size="sm" variant="secondary" icon={<Upload size={14} />} disabled={uploading} onClick={() => fileInput.current?.click()}>
             {uploading ? tr.uploading : tr.uploadReceipt}

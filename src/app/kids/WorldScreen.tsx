@@ -13,7 +13,7 @@ import { Icon, INK, RoundButton, STAR_PATH, Scene, SpeakButton, Stage, Tree, at 
 import { Block, Figure, Note, PLACES, Rainbow, WORLD_NAMES, gamesIn, type World } from "./worlds"
 
 /** [sky, ground] for the edges around the stage */
-const EDGES: Record<World, [string, string]> = { learn: ["#bfe8f7", "#efd390"], adventure: ["#ffd9e6", "#3aa978"], art: ["#e3d2f5", "#54267a"] }
+const EDGES: Record<World, [string, string]> = { learn: ["#bfe8f7", "#efd390"], adventure: ["#ffd9e6", "#3aa978"], art: ["#e3d2f5", "#54267a"], sport: ["#ffe6b8", "#7cc48a"] }
 
 const NIGHT = "rgba(24, 28, 98, .66)"
 
@@ -39,6 +39,12 @@ const GROUND: Record<World, ReactNode> = {
       <path d="M0 720h1180v100H0z" fill="#54267a" />
     </>
   ),
+  sport: (
+    <>
+      <path d="M0 520q300-70 620-14t560-10v324H0z" fill="#a8dd8f" />
+      <path d="M0 680q320-34 640-4t540-8v152H0z" fill="#7cc48a" />
+    </>
+  ),
 }
 
 /** What stands behind each figure, drawn around the middle of its place (figures stand at y 620) */
@@ -61,6 +67,7 @@ const BEHIND: Record<KidsGame, ReactNode> = {
       <Note x={-160} y={420} fill="#ffc93c" /><Note x={118} y={400} fill="#ff9dc0" scale={0.9} />
     </>
   ),
+  yoga: <><circle cy="430" r="190" fill="#ffc861" opacity=".6" /><path d="M-150 600h300l44 48h-388z" fill="#c9b8f2" /></>,
 }
 
 export function WorldScreen({ world, kids, onOpen, onBack }: { world: World; kids: KidsState; onOpen: (game: KidsGame) => void; onBack: () => void }) {

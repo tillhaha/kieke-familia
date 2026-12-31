@@ -31,7 +31,7 @@ export const es: Translations = {
     pinHint: "Cuatro cifras. Sirven para salir de la zona infantil y dar más tiempo.",
     pinChangeHint: "Déjalo vacío para conservar el PIN actual.",
     games: "Juegos y niveles",
-    gameNames: { numbers: "Dados", paint: "Pintar", fox: "El zorro en el bosque", band: "Música", story: "Princesa Mila", sand: "Escribir números", sky: "Letras" },
+    gameNames: { numbers: "Dados", paint: "Pintar", fox: "El zorro en el bosque", band: "Música", story: "Princesa Mila", sand: "Escribir números", sky: "Letras", yoga: "Yoga" },
     levelNames: {
       numbers: ["hasta 10", "hasta 20", "hasta 30", "hasta 40", "hasta 50"],
       paint: ["Pollito", "Princesa conejita", "Princesa conejita por números", "Gatito", "Unicornio", "Sirena", "Estrella del pop", "Dragón Funki", "Mariposa", "Foca", "Princesa Mila", "Mariposa por números"],
@@ -40,6 +40,7 @@ export const es: Translations = {
       story: ["1 – ¿Dónde está Mimi?", "2 – La corona de estrellas", "3 – El unicornio arcoíris", "4 – La sirenita", "5 – ¿Quién se comió la tarta?", "6 – El palacio de hielo"],
       sand: ["1 a 5", "6 a 10", "11 a 20"],
       sky: ["Su nombre", "De la A a la Z"],
+      yoga: ["Montaña", "Estrella", "Árbol", "Gato", "Perro", "Cobra", "Mariposa", "Ratón"],
     },
     levelOf: "Nivel de {game}",
     stars: "{n} de {max} estrellas",

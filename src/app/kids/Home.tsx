@@ -39,10 +39,18 @@ const VIEWS: Record<World, ReactNode> = {
       <path d="M0 380h340v120H0z" fill="#7b3fa0" />
     </>
   ),
+  sport: (
+    <>
+      <path d="M0 0h340v500H0z" fill="#ffe6b8" />
+      <circle cx="170" cy="230" r="118" fill="#ffc861" />
+      <path d="M0 330q170-50 340 0v170H0z" fill="#a8dd8f" />
+      <path d="M70 400h200l36 40H34z" fill="#c9b8f2" />
+    </>
+  ),
 }
 /** Where the figures stand in a gate: [middle, feet, width] */
 const SPOTS: Record<KidsGame, [number, number, number]> = {
-  numbers: [102, 416, 150], sand: [244, 420, 134], sky: [170, 196, 112], story: [108, 424, 164], fox: [244, 432, 140], paint: [100, 432, 152], band: [244, 432, 146],
+  numbers: [102, 416, 150], sand: [244, 420, 134], sky: [170, 196, 112], story: [108, 424, 164], fox: [244, 432, 140], paint: [100, 432, 152], band: [244, 432, 146], yoga: [170, 430, 226],
 }
 
 const CLOUD = "M0 40a26 26 0 0 1 8-51 40 40 0 0 1 74-8 30 30 0 0 1 46 26 18 18 0 0 1-2 33z"
@@ -70,10 +78,10 @@ function LockButton({ onClick }: { onClick: () => void }) {
   )
 }
 
-function Gate({ world, kids, left, onClick }: { world: World; kids: KidsState; left: number; onClick: () => void }) {
+function Gate({ world, kids, left, scale, onClick }: { world: World; kids: KidsState; left: number; scale: number; onClick: () => void }) {
   const { label, color } = WORLD_NAMES[world]
   return (
-    <button type="button" onClick={onClick} className={styles.gate} style={{ left }}>
+    <button type="button" onClick={onClick} className={styles.gate} style={{ left, transform: `scale(${scale})` }}>
       <svg width="340" height="500" viewBox="0 0 340 500" aria-hidden="true">
         <clipPath id={`gate-${world}`}><path d="M14 486V170a156 156 0 0 1 312 0v316z" /></clipPath>
         <path d="M0 500V170a170 170 0 0 1 340 0v330z" fill="#fff" />
@@ -93,6 +101,8 @@ export function Home({ kids, onOpen, onLock }: { kids: KidsState; onOpen: (world
   const night = secondsLeft === 0
   const worlds = WORLDS.filter((w) => gamesIn(w, kids.games).length > 0)
   const [sky, far, middle, near] = night ? NIGHT : DAY
+  // Four gates are a little smaller than three
+  const scale = worlds.length > 3 ? 0.81 : 1
   const minutes = secondsLeft === null ? null : Math.ceil(secondsLeft / 60)
   return (
     <Stage background={sky} backdrop={`linear-gradient(${sky} 50%, ${near} 50%)`}>
@@ -127,7 +137,7 @@ export function Home({ kids, onOpen, onLock }: { kids: KidsState; onOpen: (world
       <SpeakButton onClick={() => say(night ? "time-over" : "hello")} style={at(1064, 28)} />
       <h1 style={{ ...at(300, 146, 580), textAlign: "center", fontSize: 44, lineHeight: 1.2, color: night ? "#fff" : INK }}>{night ? "Die Spielzeit ist um." : `Hallo ${kids.childName}!`}</h1>
       {worlds.map((w, i) => (
-        <Gate key={w} world={w} kids={kids} left={420 + (i - (worlds.length - 1) / 2) * 380} onClick={() => onOpen(w)} />
+        <Gate key={w} world={w} kids={kids} scale={scale} left={420 + (i - (worlds.length - 1) / 2) * (worlds.length > 3 ? 287 : 380)} onClick={() => onOpen(w)} />
       ))}
     </Stage>
   )

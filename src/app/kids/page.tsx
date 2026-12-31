@@ -18,6 +18,7 @@ import { SAND_NUMBERS, SandGame } from "./SandGame"
 import { SkyGame, skyIntro } from "./SkyGame"
 import { StoryGame } from "./StoryGame"
 import { WorldScreen } from "./WorldScreen"
+import { YogaGame } from "./YogaGame"
 import { PinDialog, sendPin } from "./PinDialog"
 import { announce, chime, hush, preload, say, touch } from "./sound"
 import styles from "./kids.module.css"
@@ -32,6 +33,7 @@ const GAMES: Record<KidsGame, { component: React.ComponentType<GameProps>; intro
   story: { component: StoryGame, intro: () => ["story-which"] },
   sand: { component: SandGame, intro: (l) => ["trace", `n${SAND_NUMBERS[l][0]}`, "trace-start"] },
   sky: { component: SkyGame, intro: (l, name) => [...skyIntro(l, name), ...(l ? [] : ["trace-start"])] },
+  yoga: { component: YogaGame, intro: () => ["yoga-which"] },
 }
 /** How often play time is reported */
 const BEAT_S = 15

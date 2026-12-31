@@ -2,20 +2,23 @@
 // The start screen's gates and the games behind them. A new game = an entry in PLACES.
 import type { ReactNode } from "react"
 import type { GamesState, KidsAnimal, KidsGame } from "@/lib/kidsTypes"
+import { YOGA_TREE } from "@/lib/kidsYoga"
 import { Animal } from "./Animals"
 import { Crab } from "./SandGame"
 import { Princess } from "./StoryFigures"
 import { INK, STAR_PATH } from "./ui"
+import { YogaMila } from "./YogaFigures"
 
-export const WORLDS = ["learn", "adventure", "art"] as const
+export const WORLDS = ["learn", "adventure", "art", "sport"] as const
 export type World = (typeof WORLDS)[number]
 export const WORLD_NAMES: Record<World, { label: string; color: string }> = {
   learn: { label: "Zahlen & Buchstaben", color: "#1c5f86" },
   adventure: { label: "Abenteuer", color: "#8a2450" },
   art: { label: "Malen & Musik", color: "#54267a" },
+  sport: { label: "Sport", color: "#1f6b4a" },
 }
 
-type Kind = KidsAnimal | "princess" | "crab" | "star"
+type Kind = KidsAnimal | "princess" | "crab" | "star" | "yoga"
 export const PLACES: Record<KidsGame, { world: World; label: string; color: string; kind: Kind; wears?: "crown" | "bow" }> = {
   numbers: { world: "learn", label: "Würfeln", kind: "seal", color: "#1c5f86" },
   sand: { world: "learn", label: "Zahlen schreiben", kind: "crab", color: "#8b5a1c" },
@@ -24,6 +27,7 @@ export const PLACES: Record<KidsGame, { world: World; label: string; color: stri
   fox: { world: "adventure", label: "Fuchs im Wald", kind: "fox", color: "#17654b" },
   paint: { world: "art", label: "Malen", kind: "bunny", wears: "crown", color: "#a3315f" },
   band: { world: "art", label: "Musik", kind: "kitten", wears: "bow", color: "#3b1859" },
+  yoga: { world: "sport", label: "Yoga", kind: "yoga", color: "#1f6b4a" },
 }
 const ORDER = Object.keys(PLACES) as KidsGame[]
 
@@ -35,6 +39,7 @@ export const gamesIn = (world: World, games: GamesState) =>
 export function Figure({ game, width }: { game: KidsGame; width: number }): ReactNode {
   const { kind, wears } = PLACES[game]
   if (kind === "princess") return <Princess dress="pink" width={width * 0.74} />
+  if (kind === "yoga") return <YogaMila pose={YOGA_TREE} width={width * 0.8} />
   if (kind === "crab") return <svg viewBox="-100 -84 200 140" width={width * 1.08} aria-hidden="true" style={{ display: "block", overflow: "visible" }}><Crab /></svg>
   if (kind === "star") {
     return (

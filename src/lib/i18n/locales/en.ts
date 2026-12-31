@@ -30,7 +30,7 @@ export const en = {
     pinHint: "Four digits. They unlock the way out of the kids area and extra time.",
     pinChangeHint: "Leave empty to keep the current PIN.",
     games: "Games and levels",
-    gameNames: { numbers: "Rolling dice", paint: "Painting", fox: "Fox in the forest", band: "Music", story: "Princess Mila", sand: "Writing numbers", sky: "Letters" },
+    gameNames: { numbers: "Rolling dice", paint: "Painting", fox: "Fox in the forest", band: "Music", story: "Princess Mila", sand: "Writing numbers", sky: "Letters", yoga: "Yoga" },
     levelNames: {
       numbers: ["up to 10", "up to 20", "up to 30", "up to 40", "up to 50"],
       paint: ["Chick", "Bunny princess", "Bunny princess by numbers", "Kitten", "Unicorn", "Mermaid", "Pop star", "Dragon Funki", "Butterfly", "Seal", "Princess Mila", "Butterfly by numbers"],
@@ -39,6 +39,7 @@ export const en = {
       story: ["1 – Where is Mimi?", "2 – The star crown", "3 – The rainbow unicorn", "4 – The mermaid", "5 – Who ate the cake?", "6 – The ice palace"],
       sand: ["1 to 5", "6 to 10", "11 to 20"],
       sky: ["Own name", "A to Z"],
+      yoga: ["Mountain", "Star", "Tree", "Cat", "Dog", "Cobra", "Butterfly", "Mouse"],
     },
     levelOf: "Level for {game}",
     stars: "{n} of {max} stars",

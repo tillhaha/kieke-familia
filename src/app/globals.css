@@ -79,6 +79,9 @@
   --space-6: 1.5rem;
   --space-7: 2rem;
   --space-8: 2.5rem;
+
+  /* Height of the page bar at the bottom of phones (Navbar), 0 where there is none */
+  --bottom-bar: 0px;
 }
 
 /* Dark: the same navy and coral on a night-blue page */
@@ -207,7 +210,23 @@ button {
 /* A floating action button (QuickThought) is fixed bottom-right: give the
    footer room so the FAB never covers its links when scrolled to the end. */
 body:has([data-fab]) footer {
-  padding-bottom: 5.5rem;
+  padding-bottom: calc(5.5rem + var(--bottom-bar));
+}
+
+/* Phones: the pages of an area are a bar at the bottom. Anything else fixed there sits on top of it. */
+@media (max-width: 768px) {
+  :root:has([data-bottom-bar]) {
+    --bottom-bar: calc(57px + env(safe-area-inset-bottom));
+  }
+  body:has([data-bottom-bar]):not(:has([data-fab])) footer {
+    padding-bottom: calc(1.25rem + var(--bottom-bar));
+  }
+}
+
+/* viewport-fit=cover (layout.tsx): keep clear of the notch when the phone is turned */
+body:not(:has([data-kids])) .appShell {
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
 }
 
 /* ── Focus ───────────────────────────────────────────────────

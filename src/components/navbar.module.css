@@ -18,13 +18,11 @@
   height: 56px;
   display: flex;
   align-items: center;
-  gap: 1.5rem;
+  gap: var(--space-4);
 }
 
-.inner > :focus-visible,
-.navLink:focus-visible,
-.userBtn:focus-visible,
-.mobileMenuHeader > :focus-visible {
+.navbar a:focus-visible,
+.navbar button:focus-visible {
   outline-color: var(--bar-active);
 }
 
@@ -37,7 +35,6 @@
   color: var(--on-bar);
   letter-spacing: -0.01em;
   flex-shrink: 0;
-  cursor: pointer;
 }
 
 .logo svg {
@@ -45,83 +42,139 @@
   flex-shrink: 0;
 }
 
-/* ── Desktop nav links ───────────────────────────────── */
+/* ── Switch between the areas ────────────────────────── */
 
-.navLinks {
+.areas {
   display: flex;
-  align-items: center;
-  gap: 0.125rem;
-  flex: 1;
+  flex-shrink: 0;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--radius-full);
+  background: var(--bar-hover);
 }
 
-.navLink {
+.area {
   display: flex;
   align-items: center;
   gap: 0.375rem;
-  padding: 4px 11px;
+  height: 32px;
+  padding: 0 0.875rem;
   border-radius: var(--radius-full);
-  font-size: var(--text-2xs);
-  font-weight: 500;
+  font-size: var(--text-sm);
+  font-weight: 600;
   color: var(--bar-muted);
   white-space: nowrap;
   transition: background-color 150ms, color 150ms;
-  cursor: pointer;
 }
 
-.navLink:hover {
-  background: var(--bar-hover);
-  color: var(--on-bar);
-}
+.area:hover { color: var(--on-bar); }
 
-.navLink.active {
+.area[aria-current] {
   background: var(--bar-active);
   color: var(--on-bar-active);
-  font-weight: 600;
 }
 
-/* ── Desktop user section ────────────────────────────── */
+/* ── Pages of the current area, desktop ──────────────── */
 
-.userSection {
+.pages {
+  display: flex;
+  align-self: stretch;
+  min-width: 0;
+}
+
+.page {
   position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0 0.75rem;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--bar-muted);
+  white-space: nowrap;
+  transition: color 150ms;
+}
+
+.page .pageIcon { display: none; }
+.page:hover { color: var(--on-bar); }
+
+.page[aria-current] {
+  color: var(--on-bar);
+  font-weight: 600;
+  box-shadow: inset 0 -3px 0 var(--action);
+}
+
+/* ── Status dot next to "Heating" ────────────────────── */
+
+.heatingDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+/* Light enough for the dark bar in both themes */
+.heating_online { background: #4ade80; }
+.heating_offline,
+.heating_error { background: #f08080; }
+.heating_pairing { background: #F4A261; }
+.heating_disconnected { box-shadow: inset 0 0 0 1.5px var(--bar-muted); }
+
+/* ── Assistant and account ───────────────────────────── */
+
+.tools {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
   margin-left: auto;
 }
 
-.userBtn {
+.toolBtn {
   display: flex;
   align-items: center;
-  gap: 0.35rem;
-  padding: 0.375rem 0.625rem;
-  border-radius: var(--radius-full);
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
   border: none;
-  background: transparent;
+  border-radius: var(--radius-full);
+  background: none;
   color: var(--bar-muted);
-  font-size: var(--text-sm);
-  font-weight: 500;
   cursor: pointer;
   transition: background-color 150ms, color 150ms;
-  max-width: 200px;
 }
 
-.userBtn:hover {
+.toolBtn:hover {
   background: var(--bar-hover);
   color: var(--on-bar);
 }
 
-.userName {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.toolBtnActive {
+  background: var(--bar-soft);
+  color: var(--bar-active);
 }
 
-.chevronOpen {
-  transform: rotate(180deg);
+.avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--bar-soft);
+  color: var(--on-bar);
+  font-size: var(--text-sm);
+  font-weight: 600;
 }
+
+.account { position: relative; }
 
 .dropdown {
   position: absolute;
   top: calc(100% + 6px);
   right: 0;
-  min-width: 150px;
+  min-width: 190px;
+  max-width: 260px;
   background: var(--card);
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -133,335 +186,137 @@
   gap: 0.125rem;
 }
 
+.dropdownName {
+  padding: 0.5rem 0.625rem;
+  margin-bottom: 0.125rem;
+  border-bottom: 1px solid var(--border);
+  color: var(--secondary);
+  font-size: var(--text-sm);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .dropdownItem {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  padding: 0.45rem 0.625rem;
+  padding: 0.5rem 0.625rem;
   border-radius: var(--radius-sm);
   border: none;
   background: transparent;
   color: var(--foreground);
-  font-size: var(--text-sm);
+  font-size: var(--text-md);
   font-weight: 500;
   cursor: pointer;
-  text-decoration: none;
   transition: background-color 150ms;
   width: 100%;
   text-align: left;
 }
 
-.dropdownItem:hover {
-  background: var(--surface-hover);
-}
+.navbar .dropdownItem:focus-visible { outline-color: var(--primary); }
+.dropdownItem:hover { background: var(--surface-hover); }
+.dropdownItemDanger { color: var(--danger); }
+.dropdownItemDanger:hover { background: var(--danger-soft); }
 
-.dropdownItemDanger {
-  color: var(--danger);
-}
+/* ── Pages of the current area, phones ───────────────── */
 
-.dropdownItemDanger:hover {
-  background: var(--danger-soft);
-}
+.bottomBar { display: none; }
 
-:global([data-theme="dark"]) .dropdownItemDanger:hover {
-  background: var(--danger-soft);
-}
-
-/* ── Heating status icon ─────────────────────────────── */
-
-.heatingIcon {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
-  flex-shrink: 0;
-  border-radius: var(--radius-full);
-  color: var(--bar-muted);
-  transition: background-color 150ms, color 150ms;
-}
-
-.heatingIcon:hover {
-  background: var(--bar-hover);
-  color: var(--on-bar);
-}
-
-/* Assistant toggle: a <button> styled like the heating icon link next to it */
-.assistantBtn {
-  padding: 0;
-  border: none;
-  background: none;
-  font: inherit;
-  cursor: pointer;
-}
-
-.heatingIconActive {
-  background: var(--bar-soft);
-  color: var(--bar-active);
-}
-
-.heatingDot {
-  position: absolute;
-  top: 6px;
-  right: 6px;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  border: 1.5px solid var(--bar);
-  box-sizing: content-box;
-}
-
-/* Light enough for the dark bar in both themes */
-.heating_online .heatingDot { background: #4ade80; }
-.heating_offline .heatingDot,
-.heating_error .heatingDot { background: #f08080; }
-.heating_pairing .heatingDot { background: #F4A261; }
-.heating_disconnected .heatingDot {
-  background: var(--bar);
-  border-color: var(--bar-muted);
-  width: 6px;
-  height: 6px;
-}
-
-/* ── Hamburger button (hidden on desktop) ────────────── */
-
-.hamburger {
-  display: none;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  border: none;
-  background: transparent;
-  color: var(--on-bar);
-  font-size: var(--text-2xl);
-  cursor: pointer;
-  border-radius: var(--radius-sm);
-  margin-left: auto;
-}
-
-.hamburger:hover {
-  background: var(--bar-hover);
-}
-
-/* ── Mobile full-screen overlay (hidden on desktop) ──── */
-
-.mobileMenu {
-  display: none;
-}
-
-/* ── Tablet landscape: tighten so all links fit ──────── */
+/* ── Tablets: everything in one row ──────────────────── */
 
 @media (max-width: 1023px) {
-  .inner {
-    gap: 0.75rem;
-  }
-
-  .navLink {
-    padding: 4px 8px;
-  }
-
-  /* Labels only — the icons don't fit next to seven links */
-  .navLink svg {
-    display: none;
-  }
-
-  .userName {
-    max-width: 90px;
-  }
+  .inner { padding: 0 var(--space-4); gap: var(--space-3); }
+  .logoSmall { display: none; }
+  .area { padding: 0 0.625rem; }
+  .area svg { display: none; }
+  .page { padding: 0 0.5rem; }
 }
 
 /* ── Mobile ──────────────────────────────────────────── */
 
 @media (max-width: 768px) {
-  .hamburger {
+  .inner { padding: 0 var(--space-3); gap: var(--space-2); }
+  .pages { display: none; }
+
+  .area {
+    position: relative;
+    height: 34px;
+    padding: 0 0.6875rem;
+  }
+  /* The finger gets the full height of the bar */
+  .area::after {
+    content: "";
+    position: absolute;
+    inset: -8px 0;
+  }
+
+  .toolBtn { width: 44px; }
+  .tools { gap: 0; margin-right: -7px; }
+  .dropdownItem { min-height: 44px; font-size: var(--text-base); }
+
+  .bottomBar {
     display: flex;
-    margin-left: 0;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 40; /* below sheets and dialogs */
+    height: var(--bottom-bar);
+    padding: 0 max(var(--space-1), env(safe-area-inset-right)) env(safe-area-inset-bottom) max(var(--space-1), env(safe-area-inset-left));
+    background: var(--card);
+    border-top: 1px solid var(--border);
   }
 
-  .heatingIcon {
-    margin-left: auto;
-    width: 40px;
-    height: 40px;
-  }
-
-  .heatingDot {
-    top: 8px;
-    right: 8px;
-  }
-
-  .navLinks {
-    display: none;
-  }
-
-  .userSection {
-    display: none;
-  }
-
-  /* Full-screen overlay */
-  .mobileMenu {
+  .tab {
+    position: relative;
+    flex: 1 1 0;
+    min-width: 0;
     display: flex;
     flex-direction: column;
-    position: fixed;
-    inset: 0;
-    background: var(--background);
-    z-index: 300;
-  }
-
-  /* Header row: logo + close button */
-  .mobileMenuHeader {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    height: 56px;
-    padding: 0 1.25rem;
-    flex-shrink: 0;
-    background: var(--bar);
-  }
-
-  .mobileMenuClose {
-    display: flex;
     align-items: center;
     justify-content: center;
-    width: 36px;
-    height: 36px;
-    border: none;
-    background: transparent;
-    color: var(--on-bar);
-    cursor: pointer;
-    border-radius: var(--radius-sm);
+    gap: 1px;
+    color: var(--secondary);
+    font-size: var(--text-2xs);
+    font-weight: 500;
+  }
+  .tab:focus-visible { outline-offset: -3px; }
+
+  .tab .pageIcon {
+    display: flex;
+    padding: 3px 13px;
+    border-radius: var(--radius-full);
     transition: background-color 150ms;
   }
-
-  .mobileMenuClose:hover {
-    background: var(--bar-hover);
-  }
-
-  /* Scrollable nav content */
-  .mobileMenuBody {
-    flex: 1;
-    padding: 0.75rem 1rem;
-    display: flex;
-    flex-direction: column;
-    gap: 0.625rem;
-    overflow-y: auto;
-  }
-
-  /* Nav links grouped in a rounded card */
-  .mobileNavGroup {
-    background: var(--surface);
-    border-radius: var(--radius-lg);
+  .tab .pageLabel {
+    max-width: 100%;
     overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
-  .mobileNavItem {
-    display: flex;
-    align-items: center;
-    gap: 1rem;
-    padding: 1rem 1.25rem;
-    color: var(--foreground);
-    font-size: var(--text-xl);
-    font-weight: 600;
-    text-decoration: none;
-    border-bottom: 1px solid var(--border);
-  }
+  .tab[aria-current] { color: var(--foreground); font-weight: 700; }
+  .tab[aria-current] .pageIcon { background: var(--accent-soft); }
 
-  .mobileNavItem:last-child {
-    border-bottom: none;
+  .tab .heatingDot {
+    position: absolute;
+    top: 6px;
+    left: calc(50% + 7px);
+    width: 9px;
+    height: 9px;
+    border: 1.5px solid var(--card);
   }
-
-  .mobileNavItemActive {
-    color: var(--link);
-  }
-
-  /* Settings — standalone highlighted row */
-  .mobileSettingsRow {
-    display: flex;
-    align-items: center;
-    gap: 1rem;
-    padding: 1rem 1.25rem;
-    background: var(--accent-soft);
-    color: var(--primary);
-    font-size: var(--text-xl);
-    font-weight: 600;
-    text-decoration: none;
-    border-radius: var(--radius-lg);
-  }
-
-  /* Profile + sign out pinned at bottom */
-  .mobileMenuProfile {
-    display: flex;
-    align-items: center;
-    gap: 0.875rem;
-    padding: 1rem 1.25rem;
-    border-top: 1px solid var(--border);
-    flex-shrink: 0;
-  }
-
-  .mobileProfileAvatar {
-    width: 40px;
-    height: 40px;
-    border-radius: 50%;
-    background: #8B5CF6;
-    color: white;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: var(--text-lg);
-    font-weight: 600;
-    flex-shrink: 0;
-  }
-
-  .mobileProfileInfo {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    gap: 0.125rem;
-  }
-
-  .mobileProfileName {
-    font-size: var(--text-base);
-    font-weight: 600;
-    color: var(--foreground);
-  }
-
-  .mobileProfileSignOutLabel {
-    font-size: var(--text-sm);
-    color: var(--secondary);
-  }
-
-  .mobileSignOutBtn {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: none;
-    border: none;
-    color: var(--secondary);
-    cursor: pointer;
-    padding: 0.5rem;
-    border-radius: var(--radius-sm);
-    transition: color 150ms;
-  }
-
-  .mobileSignOutBtn:hover {
-    color: var(--foreground);
-  }
+  .tab .heating_online { background: var(--success); }
+  .tab .heating_offline,
+  .tab .heating_error { background: var(--danger); }
+  .tab .heating_disconnected { background: var(--card); border-color: var(--secondary); box-shadow: none; }
 }
 
-/* Assistant + heating icons sit together as one group (the nav gap is meant for links) */
-.assistantBtn + .heatingIcon {
-  margin-left: -1rem;
+@media (max-width: 374px) {
+  .tab { font-size: 0.625rem; letter-spacing: -0.01em; } /* six labels side by side */
 }
 
-@media (max-width: 1023px) {
-  .assistantBtn + .heatingIcon {
-    margin-left: -0.5rem;
-  }
-}
-
-@media (max-width: 768px) {
-  .assistantBtn + .heatingIcon {
-    margin-left: -0.5rem;
-  }
+@media (max-width: 359px) {
+  .area { padding: 0 0.4375rem; font-size: var(--text-xs); }
 }

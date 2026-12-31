@@ -1,0 +1,98 @@
+/* src/app/kids-overview/kidsOverview.module.css */
+
+.hint {
+  margin-top: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--secondary);
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  gap: var(--space-5);
+  align-items: start;
+}
+
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;
+}
+
+.card {
+  min-width: 0;
+  padding: var(--space-4) var(--space-5);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+.titleRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-3);
+}
+
+.title {
+  margin-bottom: var(--space-2);
+  font-size: var(--text-base);
+  font-weight: 600;
+}
+
+.more {
+  font-size: var(--text-sm);
+  color: var(--link);
+}
+.more:hover { text-decoration: underline; }
+
+.games { list-style: none; }
+
+.game {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--border);
+  font-size: var(--text-base);
+}
+
+.stars {
+  display: flex;
+  flex-shrink: 0;
+  gap: 3px;
+}
+.open { color: var(--border); }
+.earned { color: #e0a21f; fill: #f7cf5c; }
+
+.played {
+  font-size: var(--text-2xl);
+  font-weight: 700;
+}
+
+.quiet {
+  font-size: var(--text-md);
+  color: var(--secondary);
+}
+
+.pictures {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-2);
+}
+.pictures img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+@media (max-width: 768px) {
+  .columns { grid-template-columns: 1fr; gap: var(--space-4); }
+  .side { gap: var(--space-4); }
+  .card { padding: var(--space-4); }
+}

@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import { useTranslation } from "@/lib/i18n/LanguageContext"
 import { Button } from "@/components/ui/Button"
-import { HEATING_STATUS_EVENT } from "@/components/HeatingStatusIcon"
+import { HEATING_STATUS_EVENT } from "@/components/heatingStatus"
 import { HeatingAutomationSection } from "./HeatingAutomationSection"
 import styles from "./settings.module.css"
 

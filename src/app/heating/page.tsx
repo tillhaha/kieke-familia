@@ -12,7 +12,7 @@ import { Page } from "@/components/ui/Page"
 import { PageHeader } from "@/components/ui/PageHeader"
 import { EmptyState } from "@/components/ui/EmptyState"
 import { Button } from "@/components/ui/Button"
-import { HEATING_STATUS_EVENT } from "@/components/HeatingStatusIcon"
+import { HEATING_STATUS_EVENT } from "@/components/heatingStatus"
 import { WeekSchedule, type Schedule, fmtTemp, nextSwitch } from "./WeekSchedule"
 import styles from "./heating.module.css"
 

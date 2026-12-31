@@ -1,6 +1,7 @@
 // src/app/travel/travelClient.ts
 // Browser helpers for the travel pages: JSON calls with readable errors, receipt upload, date labels.
-import { formatMoney, type ExpenseCategory } from "@/lib/travelTypes"
+import { formatMoney, type ExpenseCategory, type TripExpense } from "@/lib/travelTypes"
+import type { ExpenseFormData } from "./ExpenseModal"
 import type { ReceiptExtraction } from "@/lib/receiptFields"
 import { BedDouble, Car, Plane, Receipt, TrainFront, Bus, Utensils, type LucideIcon } from "lucide-react"
 
@@ -25,6 +26,27 @@ export async function uploadReceipt(file: File, target: { tripId?: string; expen
   if (!r.ok) throw new Error(typeof data?.error === "string" ? data.error : `HTTP ${r.status}`)
   return data
 }
+
+/** Attaches the files to an expense and returns a message for each one that failed */
+export async function attachReceipts(expenseId: string, files: File[], fallback: string): Promise<string[]> {
+  const failed: string[] = []
+  for (const file of files) {
+    try {
+      await uploadReceipt(file, { expenseId })
+    } catch (e) {
+      failed.push(`${file.name}: ${e instanceof Error ? e.message : fallback}`)
+    }
+  }
+  return failed
+}
+
+export async function createExpense(tripId: string, form: ExpenseFormData): Promise<string> {
+  const data = await api<{ expense: TripExpense }>(`/api/trips/${tripId}/expenses`, { method: "POST", body: form })
+  return data.expense.id
+}
+
+/** File types the receipt scan and upload accept */
+export const RECEIPT_ACCEPT = "application/pdf,image/jpeg,image/png,image/webp,image/heic,image/heif"
 
 export function todayIso(): string {
   const d = new Date()

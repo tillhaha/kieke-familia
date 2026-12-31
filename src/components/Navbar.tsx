@@ -8,7 +8,7 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useState, useRef, useEffect } from "react"
 import {
-  Bot, Brain, CalendarDays, CheckSquare, House, Lock, LogOut, Plane, Rabbit, Settings, ShoppingCart, Sparkles, Thermometer, UtensilsCrossed, type LucideIcon,
+  Bot, Brain, CalendarDays, CheckSquare, House, Image, LayoutGrid, Lock, LogOut, Plane, Rabbit, Settings, ShoppingCart, Sparkles, Thermometer, UtensilsCrossed, type LucideIcon,
 } from "lucide-react"
 import { useTranslation } from "@/lib/i18n/LanguageContext"
 import { AREAS, AREA_HOME, areaOf, isCurrentPage, type Area } from "@/lib/areas"
@@ -81,10 +81,14 @@ export function Navbar() {
       ...(features?.heating ? [{ href: "/heating", label: t.nav.heating, icon: Thermometer }] : []),
     ],
     personal: [
+      { href: "/personal", label: t.nav.start, icon: House },
       { href: "/thoughts", label: t.nav.thoughts, icon: Brain },
       { href: "/travel", label: t.nav.travel, icon: Plane },
     ],
-    kids: [], // just the overview so far
+    kids: [
+      { href: "/kids-overview", label: t.nav.overview, icon: LayoutGrid },
+      { href: "/kids-pictures", label: t.nav.pictures, icon: Image },
+    ],
   }
   const pages = area ? pagesOf[area] : []
 

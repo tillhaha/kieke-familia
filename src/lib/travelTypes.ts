@@ -111,3 +111,22 @@ export function tripTiming(trip: { startDate: string; endDate: string }, today: 
   if (trip.startDate > today) return "upcoming"
   return "current"
 }
+
+/** Whole days from today until a date (both YYYY-MM-DD) */
+export function daysUntil(date: string, today: string): number {
+  return Math.round((Date.parse(date) - Date.parse(today)) / 86_400_000)
+}
+
+/** For the personal start page: the trip that is on or comes next, and finished ones that still need billing */
+export function tripsAtAGlance<T extends Pick<TripSummary, "startDate" | "endDate" | "billing" | "expenseCount" | "receiptCount">>(trips: T[], today: string): { next: T | null; unbilled: T[] } {
+  const byStart = [...trips].sort((a, b) => a.startDate.localeCompare(b.startDate))
+  return {
+    next: byStart.find((t) => t.endDate >= today) ?? null,
+    unbilled: byStart.filter((t) => t.endDate < today && t.billing === "OPEN" && t.expenseCount + t.receiptCount > 0),
+  }
+}
+
+/** Date a new expense starts with: today while travelling, else the trip's first day */
+export function defaultExpenseDate(trip: Pick<TripSummary, "startDate" | "endDate">, today: string): string {
+  return tripTiming(trip, today) === "current" ? today : trip.startDate
+}

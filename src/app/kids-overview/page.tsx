@@ -98,7 +98,7 @@ export default function KidsOverviewPage() {
           <section className={styles.card}>
             <div className={styles.titleRow}>
               <h2 className={styles.title}>{tk.pictures}</h2>
-              {pictures.length > NEWEST && <Link href={SETTINGS} className={styles.more}>{to.allPictures}</Link>}
+              {pictures.length > 0 && <Link href="/kids-pictures" className={styles.more}>{to.allPictures}</Link>}
             </div>
             {pictures.length === 0 && <p className={styles.quiet}>{tk.noPictures}</p>}
             <div className={styles.pictures}>

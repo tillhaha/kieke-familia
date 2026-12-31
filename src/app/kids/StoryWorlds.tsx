@@ -25,20 +25,25 @@ export function Shape({ kind, size, fill }: { kind: ShapeName; size: number; fil
   )
 }
 
-/** A star with one long ray, so one can see which way it points */
-export function rayStar(points: number) {
+/** A regular star with 4, 5 or 6 points */
+export function starPath(points: number) {
+  const inner = 5 + points * 3
   return Array.from({ length: points * 2 }, (_, i) => {
-    const r = i === 0 ? 50 : i % 2 ? 17 : 33
+    const r = i % 2 ? inner : 41
     const a = (i * Math.PI) / points
     return `${i ? "L" : "M"}${(Math.sin(a) * r).toFixed(1)} ${(-Math.cos(a) * r).toFixed(1)}`
   }).join("") + "z"
 }
 
-export function CrownStar({ size, points = 5 }: { size: number; points?: number }) {
+/** Gem in one ray, so one can see how far a star is turned */
+export const StarGem = () => <circle cy="-20" r="8" fill="#e0356f" stroke="#fff" strokeWidth="2.500" />
+
+export function CrownStar({ size, points = 5, gem, glow = true }: { size: number; points?: number; gem?: boolean; glow?: boolean }) {
   return (
     <svg viewBox="-54 -54 108 108" width={size} aria-hidden="true" style={{ display: "block", overflow: "visible" }}>
-      <circle r="50" fill="#ffe08a" opacity=".3" />
-      <path d={rayStar(points)} fill="#ffc93c" stroke="#f0b026" strokeWidth="4" strokeLinejoin="round" />
+      {glow && <circle r="50" fill="#ffe08a" opacity=".3" />}
+      <path d={starPath(points)} fill="#ffc93c" stroke="#f0b026" strokeWidth="4" strokeLinejoin="round" />
+      {gem && <StarGem />}
     </svg>
   )
 }

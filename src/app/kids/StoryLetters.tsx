@@ -116,7 +116,7 @@ export function LetterLock({ words, dress, tell, onSolved, children }: { words: 
           <Glyph text={letter} height={96} color="#54267a" />
         </button>
       )) : (
-        <div role="img" aria-label={word} className={styles.pop} style={{ ...at(500, 500, 280, 280), borderRadius: 60, background: "#fff", display: "grid", placeItems: "center" }}>{SECRETS[word]}</div>
+        <div role="img" aria-label={word} className={styles.pop} style={{ ...at(500, 500, 280, 280), borderRadius: 60, background: "#fff", boxShadow: "0 0 0 8px #ffc93c", display: "grid", placeItems: "center" }}>{SECRETS[word]}</div>
       )}
     </>
   )

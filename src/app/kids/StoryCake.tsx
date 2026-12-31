@@ -96,7 +96,8 @@ function Table({ dress, hard, tell, onSolved }: PuzzleProps & { hard: boolean })
   return (
     <>
       <DiningRoom />
-      <div style={at(470, 224)}><PartyCake width={240} bitten /></div>
+      <svg width="180" height="150" viewBox="0 0 180 150" aria-hidden="true" style={at(500, 446)}><path d="M68 0h44l12 118H56z" fill="#cdb8e6" /><ellipse cx="90" cy="124" rx="76" ry="16" fill="#b79cd6" /></svg>
+      <div style={at(470, 240)}><PartyCake width={240} bitten /></div>
       <div style={at(40, 300)}><Princess dress={dress} width={200} arm="up" /></div>
       <Rounds done={round + (phase === "found" ? 1 : 0)} />
       {shown.map((thing, i) => {
@@ -297,7 +298,7 @@ function Who({ dress, tell, story: { suspects, culprit, clues }, onSolved }: Puz
         )
       })}
       <div style={at(50, 440)}><Princess dress={dress} width={210} arm="up" /></div>
-      <div style={{ ...at(205, 500), pointerEvents: "none" }}><Lens size={90} /></div>
+      <div style={{ ...at(194, 498), pointerEvents: "none" }}><Lens size={84} /></div>
     </>
   )
 }

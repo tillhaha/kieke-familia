@@ -156,11 +156,11 @@ function Flakes({ dress, more, onSolved }: PuzzleProps) {
         {whole ? <div className={styles.pop} style={{ ...at(DISK / 2, 30), transformOrigin: "0 50%" }}><HalfFlake flake={flake} side="right" height={DISK - 60} /></div>
           : <div style={{ ...at(DISK / 2 + 12, 34, DISK / 2 - 46, DISK - 68), boxSizing: "border-box", border: "7px dashed #a9d8f0", borderLeft: 0, borderRadius: "0 160px 160px 0", display: "grid", placeItems: "center", color: "#fff", fontSize: 96, fontWeight: 700 }}>?</div>}
       </div>
-      <div style={at(110, 380)}><Princess dress={dress} width={200} arm="up" /></div>
-      <div style={at(890, 480)}><Animal kind="seal" width={190} /></div>
+      <div style={at(64, 380)}><Princess dress={dress} width={200} arm="up" /></div>
+      <div style={at(930, 480)}><Animal kind="seal" width={190} /></div>
       {answers.map((a, i) => (
         <button key={`${round}-${i}`} type="button" aria-label={fits(i) ? "Hälfte, die passt" : "Andere Hälfte"} onClick={(e) => void pick(e, i)}
-          style={{ ...at(590 + (i - (answers.length - 1) / 2) * 164 - 70, 574, 140, 222), ...KEY, background: "#2f7fb5", borderRadius: "20px 70px 70px 20px", ...((help || whole) && fits(i) && GLOW) }}>
+          style={{ ...at(590 + (i - (answers.length - 1) / 2) * 152 - 70, 574, 140, 222), ...KEY, background: "#2f7fb5", borderRadius: "20px 70px 70px 20px", ...((help || whole) && fits(i) && GLOW) }}>
           <HalfFlake flake={a} side="right" height={198} />
         </button>
       ))}
@@ -299,7 +299,7 @@ function Scales({ dress, more, tell, first, onSolved }: PuzzleProps & { first: R
   const pan = (side: -1 | 1, y: number, label: string, things: React.ReactNode) => (
     <div role="img" aria-label={label} style={{ ...at(590 + side * BEAM - 170, 330, 340, 250), transform: `translateY(${y}px)`, transition: "transform .7s ease-in-out" }}>
       <svg width="340" height="250" viewBox="0 0 340 250" aria-hidden="true" style={at(0, 0)}><path d="M170 0L24 196M170 0l146 196" stroke="#5aa5d0" strokeWidth="6" /><path d="M6 194h328q-20 50-90 50H96q-70 0-90-50z" fill="#7c5cc4" /><path d="M6 194h328l-6 14H12z" fill="#a78be0" /></svg>
-      <div style={{ ...at(46, 60, 248, 136), display: "flex", flexWrap: "wrap", justifyContent: "center", alignContent: "flex-end", gap: 2 }}>{things}</div>
+      <div style={{ ...at(46, 60, 248, 136), display: "flex", flexWrap: "wrap-reverse", justifyContent: "center", alignContent: "flex-start", gap: 2 }}>{things}</div>
     </div>
   )
   return (
@@ -414,15 +414,18 @@ function Ride({ dress, finished, onAll }: { dress: Dress; finished: boolean; onA
     setStop(next)
     if (next === SLED_STOPS.length - 1 && !finished) onAll()
   }
-  const [x, y] = SLED_STOPS[stop]
+  const [x, y, tilt] = SLED_STOPS[stop]
   return (
     <>
       <SledHill />
-      <button type="button" aria-label="Schlitten" onClick={go} className={stop ? styles.fly : undefined} style={{ ...at(x, y, 240, 240), background: "transparent" }}><Sled dress={dress} width={240} /></button>
+      <button type="button" aria-label="Schlitten" onClick={go} className={stop ? styles.fly : undefined} style={{ ...at(x, y, 240, 240), background: "transparent" }}>
+        <div style={{ transform: `rotate(${tilt}deg)`, transformOrigin: "50% 97%", transition: "transform .7s" }}><Sled dress={dress} width={240} /></div>
+      </button>
     </>
   )
 }
 
+const FADE = "linear-gradient(transparent, #000 30%, #000 70%, transparent)"
 const BAND = "M20 420q-70-140 24-240T30 0h170q70 90-4 190t16 230z"
 function Lights({ dress, finished, onAll }: { dress: Dress; finished: boolean; onAll: () => void }) {
   /** Colour of every part of the sky, -1 = still dark */
@@ -438,7 +441,7 @@ function Lights({ dress, finished, onAll }: { dress: Dress; finished: boolean; o
       <SnowNight />
       {colors.map((c, i) => (
         <button key={i} type="button" aria-label={`Himmel ${i + 1}`} aria-pressed={c >= 0} onClick={() => tap(i)} style={{ ...at(30 + i * 226, 130, 216, 350), background: "transparent" }}>
-          <svg width="216" height="350" viewBox="0 0 216 420" preserveAspectRatio="none" aria-hidden="true" style={{ display: "block", overflow: "visible" }}>
+          <svg width="286" height="350" viewBox="-35 0 286 420" preserveAspectRatio="none" aria-hidden="true" style={{ ...at(-35, 0), pointerEvents: "none", maskImage: FADE, WebkitMaskImage: FADE }}>
             <path d={BAND} fill={c < 0 ? "#fff" : AURORA[c]} opacity={c < 0 ? 0.08 : 0.72} style={{ transition: "fill .6s, opacity .6s" }} stroke={c < 0 ? "#fff" : "none"} strokeWidth="5" strokeDasharray="4 16" strokeLinecap="round" />
           </svg>
         </button>

@@ -45,12 +45,12 @@ const STORIES: Story[] = [
     clips: [...clips("sea", "start boat dive fish shells chest pearls next music splash play bubbles end"), "story-again", "story-next", ...clips("mila", "fish key")],
   },
   {
-    title: "Wer hat vom Kuchen genascht?", name: "title-cake", color: "#f9d3e2", picture: <PartyCake width={100} bitten />, component: StoryCake, start: ["cake-start"],
+    title: "Wer hat vom Kuchen genascht?", name: "title-cake", color: "#f9d3e2", picture: <PartyCake width={112} bitten />, component: StoryCake, start: ["cake-start"],
     clips: [...clips("cake", "start look gone more way kitchen library cookies eaten left lid crumbs book four lens door who ears hat nohat glasses noglasses found next share bake decorate end"), "story-again", "story-open", "story-cake", ...clips("mila", "table cookies book who"), ...LOCK_CLIPS, ...clipsOfWords(["HUT", "EIS", "BUCH", "KEKS", "BLUME", "KRONE"])],
   },
   {
     title: "Der Eispalast", name: "title-ice", color: "#2f7fb5", component: StoryIce, start: ["ice-start", "ice-slide"],
-    picture: <><span style={at(4, -2)}><CardBack size={66} /></span><Animal kind="seal" wears="crown" width={98} /></>,
+    picture: <><span style={at(3, 3)}><CardBack size={34} /></span><span style={{ position: "absolute", right: 2, top: 33 }}><CardBack size={24} /></span><Animal kind="seal" wears="crown" width={92} style={{ marginTop: 18 }} /></>,
     clips: [...clips("ice", "start slide away way flakes bells half listen longer scales one penguins fish pairs letters gate found sled lights ride sky end"), "story-again", "story-open", "story-next", ...clips("mila", "ice half bells scales pairs"), ...LOCK_CLIPS, ...clipsOfWords(["MOND", "STERN"]), ...[..."HUTEISBKLMRONFD"].flatMap((c) => clipsOfWords([c]).slice(0, 2))],
   },
 ]

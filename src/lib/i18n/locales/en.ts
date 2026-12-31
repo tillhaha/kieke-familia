@@ -102,6 +102,7 @@ export const en = {
   },
   week: {
     title: "Week Planner",
+    thisWeek: "This week",
     earlierWeeks: "Earlier weeks",
     loadFailed: "Couldn't load the weeks.",
     retry: "Try again",

@@ -7,7 +7,7 @@ import { useSession } from "next-auth/react"
 import { useRouter } from "next/navigation"
 import { useState, useEffect, useLayoutEffect, useRef, useCallback } from "react"
 import Link from "next/link"
-import { Calendar, ChevronUp, RotateCw } from "lucide-react"
+import { ArrowDown, ArrowUp, Calendar, ChevronUp, RotateCw } from "lucide-react"
 import { WeekBlock, DayWeather, FamilyMember } from "./WeekBlock"
 import { KeepPosition } from "./KeepPosition"
 import { usePlannerWeeks } from "./usePlannerWeeks"
@@ -104,6 +104,26 @@ export default function WeekPage() {
     loadMore("earlier")
   }
 
+  // Where the current week is while it is off screen (for the button back to it)
+  const [currentIs, setCurrentIs] = useState<"above" | "below" | null>(null)
+  const loaded = !!first
+  useEffect(() => {
+    const el = loaded && document.getElementById(`week-${currentWeek}`)
+    if (!el) return
+    const observer = new IntersectionObserver((entries) => {
+      const e = entries[entries.length - 1]
+      setCurrentIs(e.isIntersecting ? null : e.boundingClientRect.top < 0 ? "above" : "below")
+    })
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [loaded, currentWeek])
+
+  // At once, not smoothly: weeks loading on the way would stop the movement
+  const backToCurrent = () => {
+    if (first === currentWeek) document.body.scrollTop = 0
+    else document.getElementById(`week-${currentWeek}`)?.scrollIntoView()
+  }
+
   const handleGenerateShopping = async (weekStartDate: string) => {
     const res = await fetch("/api/shopping/generate", {
       method: "POST",
@@ -183,6 +203,13 @@ export default function WeekPage() {
         {failed === "later" ? retry("later")
           : hasLater && <LoadZone key={`l${last}`} edge="bottom" onReached={() => loadMore("later")} />}
       </KeepPosition>
+
+      {currentIs && (
+        <button type="button" className={styles.backToCurrent} onClick={backToCurrent}>
+          {currentIs === "above" ? <ArrowUp size={15} strokeWidth={2.25} /> : <ArrowDown size={15} strokeWidth={2.25} />}
+          {t.week.thisWeek}
+        </button>
+      )}
     </Page>
   )
 }

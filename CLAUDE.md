@@ -88,7 +88,7 @@ The app has three areas, each showing only its own pages: **Family** (home, week
 |-------|-------------|
 | `/` | Home — greeting + current week summary (read-only `WeekBlock`) + tasks widget |
 | `/onboarding` | Family create/join flow for new users without a family |
-| `/week` | Week planning — editable `WeekBlock` with day notes, lunch/dinner. Endless list: starts at the current week, scrolling down loads the coming ones (`LoadZone`, 4 at a time, up to a year ahead), "Earlier weeks" opens the past, then scrolling up loads more; `KeepPosition` keeps the visible week in place when something above it is added or grows (Safari has no scroll anchoring). Header: calendar link to `/calendar` top right (label = family's `calendarTitle`, default "Family calendar") |
+| `/week` | Week planning — editable `WeekBlock` with day notes, lunch/dinner. Endless list: starts at the current week, scrolling down loads the coming ones (`LoadZone`, 4 at a time, up to a year ahead), "Earlier weeks" opens the past, then scrolling up loads more; `KeepPosition` keeps the visible week in place when something above it is added or grows (Safari has no scroll anchoring). A floating "This week" button shows while the current week is off screen. Header: calendar link to `/calendar` top right (label = family's `calendarTitle`, default "Family calendar") |
 | `/calendar` | Calendar view with Google Calendar events, birthdays, travel. Not in the main menu — reached via the link on `/week` |
 | `/meals` | Recipe library list |
 | `/meals/new` | Create recipe |

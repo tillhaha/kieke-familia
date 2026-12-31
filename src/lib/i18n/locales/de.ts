@@ -103,6 +103,7 @@ export const de: Translations = {
   },
   week: {
     title: "Wochenplaner",
+    thisWeek: "Diese Woche",
     earlierWeeks: "Frühere Wochen",
     loadFailed: "Die Wochen konnten nicht geladen werden.",
     retry: "Nochmal versuchen",

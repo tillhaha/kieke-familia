@@ -103,6 +103,7 @@ export const es: Translations = {
   },
   week: {
     title: "Planificador semanal",
+    thisWeek: "Esta semana",
     earlierWeeks: "Semanas anteriores",
     loadFailed: "No se pudieron cargar las semanas.",
     retry: "Reintentar",

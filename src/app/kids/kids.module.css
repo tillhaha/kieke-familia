@@ -93,6 +93,7 @@
   width: 340px;
   height: 540px;
   border-radius: 170px 170px 20px 20px;
+  transform-origin: 50% 88%;
   background: transparent;
 }
 

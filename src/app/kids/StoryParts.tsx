@@ -85,13 +85,26 @@ export function useStory<P extends string>(tips: Partial<Record<P, string | null
   }
 }
 
+/** At the end: a star, "again" and the way on (yellow) */
+export function EndPanel({ top, again, next, onAgain, onNext }: { top: number; again: string; next: string; onAgain: () => void; onNext?: () => void }) {
+  const main: CSSProperties = { height: 84, padding: "0 34px", borderRadius: 42, background: "#ffc93c", fontSize: 32, fontWeight: 700, whiteSpace: "nowrap" }
+  return (
+    <div style={{ ...at(140, top, 900), display: "flex", justifyContent: "center", pointerEvents: "none" }}>
+      <div className={styles.pop} style={{ padding: "10px 12px 10px 26px", borderRadius: 52, background: "#fff", display: "flex", alignItems: "center", gap: 18, boxShadow: cardShadow, pointerEvents: "auto" }}>
+        <svg width="80" height="80" viewBox="0 0 24 24" role="img" aria-label="Stern"><path d={STAR_PATH} fill="#ffc93c" stroke="#f0b026" strokeWidth=".6" strokeLinejoin="round" /></svg>
+        <button type="button" onClick={onAgain} style={onNext ? { ...main, background: "#efe0f5" } : main}>{again}</button>
+        {onNext && <button type="button" onClick={onNext} style={main}>{next}</button>}
+      </div>
+    </div>
+  )
+}
+
 export function StoryFrame({ look: [title, color, backdrop], endTitle, story, children, onHome, onAgain, onNext }: Pick<StoryProps, "onHome" | "onAgain" | "onNext"> & {
   look: Look
   endTitle: string
   story: { finished: boolean; repeat: () => void }
   children: ReactNode
 }) {
-  const main: CSSProperties = { height: 84, padding: "0 34px", borderRadius: 42, background: "#ffc93c", fontSize: 32, fontWeight: 700, whiteSpace: "nowrap" }
   return (
     <Stage background="#f7dcec" backdrop={backdrop}>
       {children}
@@ -100,15 +113,7 @@ export function StoryFrame({ look: [title, color, backdrop], endTitle, story, ch
       </h1>
       <HomeButton onClick={() => { hush(); onHome() }} style={at(32, 20)} />
       <SpeakButton onClick={story.repeat} style={at(1064, 20)} />
-      {story.finished && (
-        <div style={{ ...at(140, 104, 900), display: "flex", justifyContent: "center", pointerEvents: "none" }}>
-          <div className={styles.pop} style={{ padding: "10px 12px 10px 26px", borderRadius: 52, background: "#fff", display: "flex", alignItems: "center", gap: 18, boxShadow: cardShadow, pointerEvents: "auto" }}>
-            <svg width="80" height="80" viewBox="0 0 24 24" role="img" aria-label="Stern"><path d={STAR_PATH} fill="#ffc93c" stroke="#f0b026" strokeWidth=".6" strokeLinejoin="round" /></svg>
-            <button type="button" onClick={onAgain} style={onNext ? { ...main, background: "#efe0f5" } : main}>Noch mal spielen</button>
-            {onNext && <button type="button" onClick={onNext} style={main}>Nächste Geschichte</button>}
-          </div>
-        </div>
-      )}
+      {story.finished && <EndPanel top={104} again="Noch mal spielen" next="Nächste Geschichte" onAgain={onAgain} onNext={onNext} />}
     </Stage>
   )
 }

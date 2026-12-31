@@ -75,9 +75,7 @@ async function getWeekPlan(familyId: string, args: unknown): Promise<ToolResult>
   for (let date = r.from; date <= r.to; date = addDays(date, 1)) {
     const day = days.find((d) => dateStr(d.date) === date)
     const parts: string[] = []
-    if (!day) {
-      parts.push("(week not planned yet)")
-    } else {
+    if (day) {
       const meal = (label: string, value: string | null, note: string | null, recipe: { id: string; name: string } | null) => {
         if (!value && !note) return
         parts.push(`${label}: ${value ?? "–"}${recipe ? ` [recipe ${recipe.id}]` : ""}${note ? ` (${note})` : ""}`)
@@ -112,15 +110,6 @@ const DayUpdate = z
   })
   .refine((v) => Object.keys(v).length > 1, { message: "Nothing to change" })
 
-/** Make sure the Sun–Sat week containing `date` exists (like "+ next week" does). */
-async function ensureWeek(familyId: string, date: string) {
-  const sunday = addDays(date, -dbDate(date).getUTCDay())
-  await prisma.dayPlan.createMany({
-    data: Array.from({ length: 7 }, (_, i) => ({ date: dbDate(addDays(sunday, i)), familyId })),
-    skipDuplicates: true,
-  })
-}
-
 async function updateDay(familyId: string, args: unknown): Promise<ToolResult> {
   const parsed = DayUpdate.safeParse(args)
   if (!parsed.success) return invalid(parsed.error)
@@ -141,8 +130,9 @@ async function updateDay(familyId: string, args: unknown): Promise<ToolResult> {
     data[`${field}MealId`] = meal.id
   }
 
-  await ensureWeek(familyId, date)
-  await prisma.dayPlan.update({ where: { date_familyId: { date: dbDate(date), familyId } }, data })
+  // The first entry of a day creates it
+  const key = { date: dbDate(date), familyId }
+  await prisma.dayPlan.upsert({ where: { date_familyId: key }, create: { ...key, ...data }, update: data })
   const changed = Object.entries(data)
     .filter(([k]) => !k.endsWith("MealId"))
     .map(([k, v]) => `${k}: ${v ?? "(cleared)"}`)

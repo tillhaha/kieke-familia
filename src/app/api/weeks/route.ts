@@ -1,137 +1,28 @@
 // src/app/api/weeks/route.ts
-import { prisma } from "@/lib/prisma"
+// GET ?from=YYYY-MM-DD&count=n — n planner weeks (Sun–Sat, oldest first) starting with the week
+// of `from`. Weeks don't have to be created: days without an entry come back blank.
+// `firstDate` = the family's earliest planned day (null = none), so clients know where the past ends.
 import { NextResponse } from "next/server"
-import { ApiError, withFamily } from "@/lib/api"
+import { z } from "zod"
+import { prisma } from "@/lib/prisma"
+import { isoDate, parseQuery, withFamily } from "@/lib/api"
+import { addDays, dateStr, dbDate } from "@/lib/localDate"
+import { buildWeeks, sundayOf } from "@/lib/weeks"
 
-// Returns the ISO date string (YYYY-MM-DD) of the Sunday starting the week
-// that contains `date`. getDay() returns 0 for Sunday, so no shift needed.
-function weekSunday(date: Date): string {
-  const d = new Date(date)
-  d.setUTCDate(d.getUTCDate() - d.getUTCDay())
-  return d.toISOString().split("T")[0]
-}
+const Query = z.object({ from: isoDate, count: z.coerce.number().int().min(1).max(120) })
 
-function toDateStr(date: Date): string {
-  return date.toISOString().split("T")[0]
-}
-
-export const GET = withFamily(async (_req, { familyId }) => {
-  const dayPlans = await prisma.dayPlan.findMany({
-    where: { familyId },
-    orderBy: { date: "desc" },
+export const GET = withFamily(async (req, { familyId }) => {
+  const { from, count } = parseQuery(req, Query)
+  const start = sundayOf(from)
+  const [plans, first] = await Promise.all([
+    prisma.dayPlan.findMany({
+      where: { familyId, date: { gte: dbDate(start), lt: dbDate(addDays(start, count * 7)) } },
+      select: { date: true, note: true, lunch: true, lunchNote: true, dinner: true, dinnerNote: true, lunchMealId: true, dinnerMealId: true },
+    }),
+    prisma.dayPlan.findFirst({ where: { familyId }, orderBy: { date: "asc" }, select: { date: true } }),
+  ])
+  return NextResponse.json({
+    weeks: buildWeeks(start, count, plans.map((p) => ({ ...p, date: dateStr(p.date) }))),
+    firstDate: first ? dateStr(first.date) : null,
   })
-
-  // Group by Sun–Sat week
-  const weekMap = new Map<string, typeof dayPlans>()
-  for (const plan of dayPlans) {
-    const sunday = weekSunday(plan.date)
-    if (!weekMap.has(sunday)) weekMap.set(sunday, [])
-    weekMap.get(sunday)!.push(plan)
-  }
-
-  // Sort weeks newest first
-  const sortedSundays = Array.from(weekMap.keys()).sort((a, b) =>
-    b.localeCompare(a)
-  )
-
-  const weeks = sortedSundays.map((sunday) => {
-    const days = weekMap.get(sunday)!
-    // Sort days Sun → Sat
-    days.sort((a, b) => a.date.getTime() - b.date.getTime())
-    const endDate = new Date(sunday + "T00:00:00.000Z")
-    endDate.setUTCDate(endDate.getUTCDate() + 6)
-    return {
-      startDate: sunday,
-      endDate: toDateStr(endDate),
-      days: days.map((d) => ({
-        id: d.id,
-        date: toDateStr(d.date),
-        note: d.note,
-        lunch: d.lunch,
-        lunchNote: d.lunchNote,
-        dinner: d.dinner,
-        dinnerNote: d.dinnerNote,
-        lunchMealId: d.lunchMealId ?? null,
-        dinnerMealId: d.dinnerMealId ?? null,
-      })),
-    }
-  })
-
-  return NextResponse.json({ weeks })
-})
-
-export const POST = withFamily(async (_req, { familyId }) => {
-  // Find the latest planned day
-  const latest = await prisma.dayPlan.findFirst({
-    where: { familyId },
-    orderBy: { date: "desc" },
-  })
-
-  let nextSunday: Date
-  if (latest) {
-    // Sunday of latest date's week + 7 days = next week's Sunday
-    const latestDate = new Date(latest.date)
-    const latestSunday = new Date(latestDate)
-    latestSunday.setUTCDate(latestDate.getUTCDate() - latestDate.getUTCDay())
-    nextSunday = new Date(latestSunday)
-    nextSunday.setUTCDate(latestSunday.getUTCDate() + 7)
-  } else {
-    // No plans yet: find the upcoming Sunday (today if today is Sunday)
-    const today = new Date()
-    today.setUTCHours(0, 0, 0, 0)
-    const daysUntilSunday = (7 - today.getUTCDay()) % 7
-    nextSunday = new Date(today)
-    nextSunday.setUTCDate(today.getUTCDate() + daysUntilSunday)
-  }
-
-  // Build the 7 dates (Sun–Sat)
-  const nextWeekDates = Array.from({ length: 7 }, (_, i) => {
-    const d = new Date(nextSunday)
-    d.setUTCDate(nextSunday.getUTCDate() + i)
-    return d
-  })
-
-  // Check if already fully planned
-  const existingCount = await prisma.dayPlan.count({
-    where: {
-      familyId,
-      date: { in: nextWeekDates },
-    },
-  })
-  if (existingCount === 7) {
-    throw new ApiError(409, "CONFLICT", "Next week already planned")
-  }
-
-  // Create 7 blank days
-  await prisma.dayPlan.createMany({
-    data: nextWeekDates.map((d) => ({ date: d, familyId })),
-    skipDuplicates: true,
-  })
-
-  // Fetch and return the newly created week
-  const created = await prisma.dayPlan.findMany({
-    where: { familyId, date: { in: nextWeekDates } },
-    orderBy: { date: "asc" },
-  })
-
-  const endDate = new Date(nextSunday)
-  endDate.setUTCDate(nextSunday.getUTCDate() + 6)
-
-  const week = {
-    startDate: toDateStr(nextSunday),
-    endDate: toDateStr(endDate),
-    days: created.map((d) => ({
-      id: d.id,
-      date: toDateStr(d.date),
-      note: d.note,
-      lunch: d.lunch,
-      lunchNote: d.lunchNote,
-      dinner: d.dinner,
-      dinnerNote: d.dinnerNote,
-      lunchMealId: d.lunchMealId ?? null,
-      dinnerMealId: d.dinnerMealId ?? null,
-    })),
-  }
-
-  return NextResponse.json({ week }, { status: 201 })
 })

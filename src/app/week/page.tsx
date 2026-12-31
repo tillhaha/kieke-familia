@@ -1,38 +1,78 @@
 // src/app/week/page.tsx
+// Week planner: starts at the current week, scrolling down loads the coming weeks. Earlier weeks
+// are behind the button at the top; once opened, scrolling up loads more of them.
 "use client"
 
 import { useSession } from "next-auth/react"
 import { useRouter } from "next/navigation"
-import { useState, useEffect } from "react"
+import { useState, useEffect, useLayoutEffect, useRef, useCallback } from "react"
 import Link from "next/link"
-import { Plus, CalendarDays, Calendar } from "lucide-react"
-import { WeekBlock, WeekData, DayWeather, CalendarEvent, CustodyEntry, WorkLocationEntry, WorkLocationValue, FamilyMember } from "./WeekBlock"
-import { toWeekEvents } from "./calendarEvents"
+import { Calendar, ChevronUp, RotateCw } from "lucide-react"
+import { WeekBlock, DayWeather, FamilyMember } from "./WeekBlock"
+import { KeepPosition } from "./KeepPosition"
+import { usePlannerWeeks } from "./usePlannerWeeks"
+import { todayDateStr } from "./weekTypes"
+import { ISO_DATE, addDays } from "@/lib/localDate"
+import { sundayOf } from "@/lib/weeks"
 import { useFamilyFeatures } from "@/components/FamilyFeatures"
 import { useTranslation } from "@/lib/i18n/LanguageContext"
 import styles from "./week.module.css"
-import { EmptyState } from "@/components/ui/EmptyState"
 import { Page } from "@/components/ui/Page"
 import { Button } from "@/components/ui/Button"
 import { PageHeader } from "@/components/ui/PageHeader"
+
+/** Weeks loaded at a time */
+const STEP = 4
+/** The list ends a year ahead (a week linked to directly may be later) */
+const WEEKS_AHEAD = 52
+
+type Direction = "earlier" | "later"
+
+/** The week of a link like /week#week-2027-01-03, if it is within two years of today */
+function linkedWeek(current: string): string | null {
+  const date = window.location.hash.replace("#week-", "")
+  if (!ISO_DATE.test(date) || isNaN(Date.parse(date))) return null
+  const week = sundayOf(date)
+  return week >= addDays(current, -100 * 7) && week <= addDays(current, 100 * 7) ? week : null
+}
 
 export default function WeekPage() {
   const { status } = useSession()
   const router = useRouter()
   const { t } = useTranslation()
   const { features } = useFamilyFeatures()
-  const [weeks, setWeeks] = useState<WeekData[]>([])
-  const [calendarEvents, setCalendarEvents] = useState<CalendarEvent[]>([])
-  const [custodyEntries, setCustodyEntries] = useState<CustodyEntry[]>([])
-  const [workLocations, setWorkLocations] = useState<WorkLocationEntry[]>([])
   const [familyMembers, setFamilyMembers] = useState<FamilyMember[]>([])
   const [weather, setWeather] = useState<Record<string, DayWeather> | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [planning, setPlanning] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [failed, setFailed] = useState<Direction | "start" | null>(null)
+  const [currentWeek] = useState(() => sundayOf(todayDateStr()))
+  const [earlierOpen, setEarlierOpen] = useState(false)
+
+  /** Week to scroll to as soon as it is there; otherwise KeepPosition keeps the view still */
+  const jumpTo = useRef<string | null>(null)
+  useLayoutEffect(() => {
+    const target = jumpTo.current && document.getElementById(`week-${jumpTo.current}`)
+    if (!target) return
+    target.scrollIntoView()
+    jumpTo.current = null
+  })
+
+  const { weeks, firstDate, calendarEvents, custodyEntries, workLocations, load, updateDay, updateWorkLocation } = usePlannerWeeks()
+
+  const start = useCallback(() => {
+    const linked = linkedWeek(currentWeek)
+    const from = linked && linked < currentWeek ? linked : currentWeek
+    const last = linked && linked > currentWeek ? linked : currentWeek
+    jumpTo.current = linked
+    return load(from, Math.round((Date.parse(last) - Date.parse(from)) / 86_400_000 / 7) + STEP).then(
+      () => setFailed(null),
+      () => setFailed("start"),
+    )
+  }, [currentWeek, load])
 
   useEffect(() => {
     if (status !== "authenticated") return
+    void start()
     fetch("/api/family/members")
       .then((r) => r.ok ? r.json() : { members: [] })
       .then((d) => setFamilyMembers(d.members ?? []))
@@ -41,77 +81,27 @@ export default function WeekPage() {
       .then((r) => r.ok ? r.json() : null)
       .then((d) => setWeather(d?.weather ?? null))
       .catch(() => {})
-    fetch("/api/weeks")
-      .then((r) => {
-        if (!r.ok) throw new Error()
-        return r.json()
-      })
-      .then((data) => {
-        const loaded: WeekData[] = data.weeks ?? []
-        setWeeks(loaded)
-        if (loaded.length === 0) return
-        const timeMin = `${loaded[loaded.length - 1].startDate}T00:00:00Z`
-        const timeMax = `${loaded[0].endDate}T23:59:59Z`
-        fetch(`/api/calendar/events?timeMin=${timeMin}&timeMax=${timeMax}`)
-          .then((r) => r.json())
-          .then((d) => {
-            setCustodyEntries(d.custodyEntries ?? [])
-            setWorkLocations(d.workLocations ?? [])
-            setCalendarEvents(toWeekEvents(d))
-          })
-          .catch(() => {})
-      })
-      .catch(() => setError("Failed to load weeks."))
-      .finally(() => setLoading(false))
-  }, [status])
+  }, [status, start])
 
-  useEffect(() => {
-    if (loading) return
-    const hash = window.location.hash
-    if (!hash) return
-    const el = document.getElementById(hash.slice(1))
-    if (el) el.scrollIntoView({ behavior: "smooth" })
-  }, [loading])
+  const first = weeks[0]?.startDate
+  const last = weeks.at(-1)?.startDate
+  const hasEarlier = !!first && !!firstDate && sundayOf(firstDate) < first
+  const hasLater = !!last && last < addDays(currentWeek, WEEKS_AHEAD * 7)
 
-  const handlePlanNextWeek = async () => {
-    setPlanning(true)
-    setError(null)
-    try {
-      const res = await fetch("/api/weeks", { method: "POST" })
-      const data = await res.json()
-      if (!res.ok) {
-        setError(data.error ?? "Failed to create week.")
-        return
-      }
-      setWeeks((prev) => [data.week, ...prev])
-    } catch {
-      setError("Failed to create week.")
-    } finally {
-      setPlanning(false)
-    }
-  }
-
-  // By date, not by week: a day can also be edited from the previous week's mobile Days view
-  const handleDayUpdate = (date: string, field: string, value: string | null) => {
-    setWeeks((prev) =>
-      prev.map((w) =>
-        w.startDate <= date && date <= w.endDate
-          ? {
-              ...w,
-              days: w.days.map((d) =>
-                d.date === date ? { ...d, [field]: value } : d
-              ),
-            }
-          : w
-      )
-    )
-  }
-
-  const handleWorkLocationUpdate = (date: string, userId: string, location: WorkLocationValue | null) => {
-    setWorkLocations((prev) => {
-      const filtered = prev.filter((w) => !(w.date === date && w.userId === userId))
-      return location ? [...filtered, { date, userId, location }] : filtered
+  const loadMore = useCallback((direction: Direction) => {
+    if (!first || !last) return
+    setFailed(null)
+    load(direction === "later" ? addDays(last, 7) : addDays(first, -7 * STEP), STEP).catch(() => {
+      jumpTo.current = null
+      setFailed(direction)
     })
+  }, [first, last, load])
+
+  const openEarlier = () => {
+    if (!first) return
+    setEarlierOpen(true)
+    jumpTo.current = addDays(first, -7) // show that something was added above
+    loadMore("earlier")
   }
 
   const handleGenerateShopping = async (weekStartDate: string) => {
@@ -130,17 +120,19 @@ export default function WeekPage() {
     }
   }
 
-  if (status === "loading" || loading) return null
+  const retry = (direction: Direction | "start") => (
+    <div className={styles.moreWeeks} role="alert">
+      <span>{t.week.loadFailed}</span>
+      <Button size="sm" icon={<RotateCw size={14} />} onClick={() => (direction === "start" ? void start() : loadMore(direction))}>{t.week.retry}</Button>
+    </div>
+  )
+
+  if (status === "loading" || (!first && !failed)) return null
 
   return (
     <Page width="wide">
       <PageHeader
         title={t.week.title}
-        addon={
-          <Button variant="primary" size="sm" icon={<Plus size={14} strokeWidth={2.5} />} onClick={handlePlanNextWeek} disabled={planning}>
-            {planning ? t.week.planning : t.week.planNextWeek}
-          </Button>
-        }
         actions={
           <Link href="/calendar" className={styles.calendarLink}>
             <Calendar size={15} strokeWidth={2} />
@@ -150,22 +142,27 @@ export default function WeekPage() {
       />
 
       {error && <p className={styles.pageError}>{error}</p>}
+      {failed === "start" && retry("start")}
 
-      {weeks.length === 0 ? (
-        <EmptyState icon={<CalendarDays size={22} strokeWidth={1.75} />}>{t.week.noWeeksYet}</EmptyState>
-      ) : (
-        <div className={styles.weeksList}>
-          {weeks.map((week, i) => {
-            // Weeks are newest first, so the following week is the one before in the list
-            const nextWeek = weeks[i - 1]?.startDate > week.endDate ? weeks[i - 1] : undefined
-            const end = nextWeek?.endDate ?? week.endDate
-            return (
+      <KeepPosition className={styles.weeksList}>
+        {failed === "earlier" ? retry("earlier")
+          : hasEarlier && !earlierOpen ? (
+            <Button size="sm" className={styles.earlierBtn} icon={<ChevronUp size={14} strokeWidth={2.5} />} onClick={openEarlier}>
+              {t.week.earlierWeeks}
+            </Button>
+          )
+          : hasEarlier && <LoadZone key={`e${first}`} edge="top" onReached={() => loadMore("earlier")} />}
+
+        {weeks.map((week, i) => {
+          const nextWeek = weeks[i + 1]
+          const end = nextWeek?.endDate ?? week.endDate
+          return (
             <WeekBlock
               key={week.startDate}
               id={`week-${week.startDate}`}
               week={week}
               nextWeek={nextWeek}
-              onDayUpdate={handleDayUpdate}
+              onDayUpdate={updateDay}
               weather={weather ?? undefined}
               onGenerateShopping={handleGenerateShopping}
               calendarEvents={calendarEvents.filter(
@@ -178,12 +175,33 @@ export default function WeekPage() {
                 (w) => w.date >= week.startDate && w.date <= end
               )}
               familyMembers={familyMembers}
-              onWorkLocationUpdate={handleWorkLocationUpdate}
+              onWorkLocationUpdate={updateWorkLocation}
             />
-            )
-          })}
-        </div>
-      )}
+          )
+        })}
+
+        {failed === "later" ? retry("later")
+          : hasLater && <LoadZone key={`l${last}`} edge="bottom" onReached={() => loadMore("later")} />}
+      </KeepPosition>
     </Page>
   )
+}
+
+/** Invisible strip at one end of the list; loads the next weeks before the end comes into view.
+    Its key changes with every load, so it reports again if it is still in view. */
+function LoadZone({ edge, onReached }: { edge: "top" | "bottom"; onReached: () => void }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const reached = useRef(onReached)
+  useEffect(() => { reached.current = onReached })
+  useEffect(() => {
+    if (!ref.current) return
+    const observer = new IntersectionObserver((entries) => {
+      if (!entries.some((e) => e.isIntersecting)) return
+      observer.disconnect()
+      reached.current()
+    })
+    observer.observe(ref.current)
+    return () => observer.disconnect()
+  }, [])
+  return <div ref={ref} aria-hidden className={`${styles.loadZone} ${edge === "top" ? styles.loadZoneTop : styles.loadZoneBottom}`} />
 }

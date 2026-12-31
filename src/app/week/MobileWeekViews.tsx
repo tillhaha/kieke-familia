@@ -83,7 +83,6 @@ function SwipeDays(props: WeekViewProps & { startDate: string | null }) {
   const scrollerRef = useRef<HTMLDivElement>(null)
   const barRef = useRef<HTMLDivElement>(null)
   const [inView, setInView] = useState({ first: startIndex, last: startIndex })
-  const isCurrentWeek = week.days.some((d) => d.date === today)
 
   useLayoutEffect(() => {
     const scroller = scrollerRef.current
@@ -146,7 +145,6 @@ function SwipeDays(props: WeekViewProps & { startDate: string | null }) {
         days={days}
         scrollerRef={scrollerRef}
         onScroll={updateInView}
-        planHint={isCurrentWeek && followingDays.length === 0}
       />
     </>
   )
@@ -157,10 +155,8 @@ function DayColumns(props: WeekViewProps & {
   days: DayData[]
   scrollerRef: React.RefObject<HTMLDivElement | null>
   onScroll: () => void
-  /** Last column says to plan next week */
-  planHint: boolean
 }) {
-  const { days, weather, custodyEntries, calendarEvents, workLocations, familyMembers, past, editor, display, scrollerRef, onScroll, planHint } = props
+  const { days, weather, custodyEntries, calendarEvents, workLocations, familyMembers, past, editor, display, scrollerRef, onScroll } = props
   const { t } = useTranslation()
   const { features } = useFamilyFeatures()
   const today = todayDateStr()
@@ -168,7 +164,6 @@ function DayColumns(props: WeekViewProps & {
 
   const showLocations = !!familyMembers?.length
   const custodyRows = custodyEntries?.length ? children : []
-  const rowCount = 1 + (showLocations ? 1 : 0) + (calendarEvents ? 1 : 0) + custodyRows.length + ALL_ROWS.length
 
   return (
     <div
@@ -177,12 +172,6 @@ function DayColumns(props: WeekViewProps & {
       onScroll={onScroll}
       style={{ "--day-count": days.length } as React.CSSProperties}
     >
-      {planHint && (
-        <p className={styles.dayPlanHint} style={{ gridColumn: days.length + 1, gridRow: `1 / span ${rowCount}` }}>
-          {t.weekBlock.nextWeekNotPlanned}
-        </p>
-      )}
-
       <div className={styles.mobileRowGroup}>
         {days.map((day) => {
           const { weekday, day: dayNum } = formatDayHeader(day.date)

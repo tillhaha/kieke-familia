@@ -5,10 +5,35 @@
 }
 
 .weeksList {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 2.5rem;
+  overflow-anchor: none; /* KeepPosition does it, in every browser */
 }
+
+.weeksList > .weekBlock { scroll-margin-top: 72px; } /* sticky navbar */
+
+.earlierBtn { align-self: flex-start; }
+
+.moreWeeks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  font-size: var(--text-md);
+  color: var(--secondary);
+}
+
+.loadZone {
+  position: absolute;
+  left: 0;
+  width: 1px;
+  height: min(1500px, 100%);
+  pointer-events: none;
+}
+.loadZoneTop { top: 0; }
+.loadZoneBottom { bottom: 0; }
 
 /* ── Week Block ───────────────────────────────────────── */
 
@@ -848,18 +873,6 @@ tr:last-child .cell {
 /* One day field per grid cell */
 .mobileRowGroup {
   display: contents;
-}
-
-.dayPlanHint {
-  display: flex;
-  align-items: center;
-  margin: 0;
-  padding: var(--space-3);
-  border: 1px dashed var(--border);
-  border-radius: var(--radius);
-  font-size: var(--text-sm);
-  color: var(--secondary);
-  text-align: center;
 }
 
 .mobileEventTime {

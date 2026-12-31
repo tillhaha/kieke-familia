@@ -27,7 +27,7 @@ const NO_DAYS: DayData[] = []
 
 type Props = {
   week: WeekData
-  /** The following week, if planned — the mobile Days view of the current week runs on into it */
+  /** The following week, if loaded — the mobile Days view of the current week runs on into it */
   nextWeek?: WeekData
   onDayUpdate: (date: string, field: string, value: string | null) => void
   weather?: Record<string, DayWeather>

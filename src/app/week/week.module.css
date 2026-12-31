@@ -28,7 +28,7 @@
   gap: var(--space-2);
   min-height: 44px;
   padding: 0 var(--space-5);
-  border: none;
+  border: 2px solid var(--background); /* stands out on the navy table heads too */
   border-radius: var(--radius-full);
   background: var(--primary);
   color: var(--on-primary);

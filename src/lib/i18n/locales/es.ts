@@ -41,7 +41,7 @@ export const es: Translations = {
     gameNames: { numbers: "Dados", paint: "Pintar", fox: "El zorro en el bosque", band: "Música", story: "Princesa Mila", sand: "Escribir números", sky: "Letras", yoga: "Yoga" },
     levelNames: {
       numbers: ["hasta 10", "hasta 20", "hasta 30", "hasta 40", "hasta 50"],
-      paint: ["Pollito", "Princesa conejita", "Princesa conejita por números", "Gatito", "Unicornio", "Sirena", "Estrella del pop", "Dragón Funki", "Mariposa", "Foca", "Princesa Mila", "Mariposa por números"],
+      paint: ["Pollito", "Princesa conejita", "Princesa conejita por números", "Gatito", "Unicornio", "Sirena", "Estrella del pop", "Dragón Funki", "Mariposa", "Foca", "Princesa Mila", "Mariposa por números", "Pavo real", "Castillo", "Búho", "Caballo", "Tortuga en el mar", "Princesa con vestido de baile", "Tarta de cumpleaños", "Concierto de pop"],
       fox: ["1 – camino corto", "2 – con giro", "3 – rodeo", "4 – con manzana", "5 – camino largo"],
       band: ["Tocar libremente", "2 notas", "3 notas", "4 notas"],
       story: ["1 – ¿Dónde está Mimi?", "2 – La corona de estrellas", "3 – El unicornio arcoíris", "4 – La sirenita", "5 – ¿Quién se comió la tarta?", "6 – El palacio de hielo"],

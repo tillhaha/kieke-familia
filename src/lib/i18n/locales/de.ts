@@ -41,7 +41,7 @@ export const de: Translations = {
     gameNames: { numbers: "Würfeln", paint: "Malen", fox: "Fuchs im Wald", band: "Musik", story: "Prinzessin Mila", sand: "Zahlen schreiben", sky: "Buchstaben", yoga: "Yoga" },
     levelNames: {
       numbers: ["bis 10", "bis 20", "bis 30", "bis 40", "bis 50"],
-      paint: ["Küken", "Hasenprinzessin", "Hasenprinzessin nach Zahlen", "Kätzchen", "Einhorn", "Meermädchen", "Popstar", "Drache Funki", "Schmetterling", "Robbe", "Prinzessin Mila", "Schmetterling nach Zahlen"],
+      paint: ["Küken", "Hasenprinzessin", "Hasenprinzessin nach Zahlen", "Kätzchen", "Einhorn", "Meermädchen", "Popstar", "Drache Funki", "Schmetterling", "Robbe", "Prinzessin Mila", "Schmetterling nach Zahlen", "Pfau", "Schloss", "Eule", "Pferd", "Schildkröte im Meer", "Prinzessin im Ballkleid", "Geburtstagstorte", "Popkonzert"],
       fox: ["1 – kurzer Weg", "2 – mit Kurve", "3 – Umweg", "4 – mit Apfel", "5 – langer Weg"],
       band: ["Frei spielen", "2 Töne", "3 Töne", "4 Töne"],
       story: ["1 – Wo ist Mimi?", "2 – Die Sternenkrone", "3 – Das Regenbogen-Einhorn", "4 – Das Meermädchen", "5 – Wer hat vom Kuchen genascht?", "6 – Der Eispalast"],

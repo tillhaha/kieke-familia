@@ -1,11 +1,19 @@
 // src/app/kids/PaintGame.tsx
 // Painting on colouring sheets (paintSheets.ts, one per level), some of them by numbers: brush,
-// fill, stamps and eraser in three sizes, and mirror. Three stacked canvases (fills, strokes,
-// outlines) are merged into one PNG, which is saved by itself while the child paints ("Meine Bilder").
+// fill, stamps and eraser in three sizes, and mirror. A tap on a tool or colour takes it and opens a
+// fan with its variants (paintTools.ts, PaintFan.tsx), which closes when the child goes on painting.
+// Three stacked canvases (fills, strokes, outlines) are merged into one PNG, which is saved by
+// itself while the child paints ("Meine Bilder").
 "use client"
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react"
-import { SHEETS, type Area, type Sheet } from "./paintSheets"
+import { Fan, FanItem, Swatch } from "./PaintFan"
+import { SHEETS } from "./paintSheets"
+import type { Area, Point, Sheet } from "./paintShapes"
+import {
+  BRUSHES, COLOURS, PATTERNS, STAMPS, across, baseShades, drawStamp, drawStroke, fillStyle, reach,
+  type Brush, type Fill, type Pattern, type Stamp,
+} from "./paintTools"
 import { SheetPicker } from "./SheetPicker"
 import { isNew, starClip, useHelp } from "./help"
 import { explain, fanfare, note, preload, say } from "./sound"
@@ -20,21 +28,13 @@ const RES = 2
 const UNIT = W / 800
 const SAVE_AFTER_MS = 2500
 
-const COLOURS: [name: string, hex: string, text: string][] = [
-  ["Rot", "#e23b4e", "#fff"], ["Orange", "#f58e3c", INK], ["Gelb", "#ffd23f", INK], ["Grün", "#3aa978", INK],
-  ["Blau", "#3b8fd6", "#fff"], ["Lila", "#8a4fc0", "#fff"], ["Rosa", "#f58fb4", INK], ["Braun", "#94603a", "#fff"],
-]
-const COLOUR_CLIPS = ["red", "orange", "yellow", "green", "blue", "violet", "pink", "brown"].map((c) => `colour-${c}`)
-const HEART = "M12 21C4 15 3 11 4 8c1-4 6-4 8 0 2-4 7-4 8 0 1 3 0 7-8 13z"
-
 type Tool = "brush" | "fill" | "stamp" | "eraser"
-type Fills = Record<string, string>
-type Point = [x: number, y: number]
+type Fills = Record<string, Fill>
 
-const TOOLS: { key: Tool; label: string; icon: ReactNode }[] = [
+const TOOLS: { key: Tool; label: string; icon?: ReactNode }[] = [
   { key: "brush", label: "Pinsel", icon: <path d="M20 3l-9 10 3 3 7-10zM10 14c-4 0-3 5-7 6 5 2 10 1 10-3z" fill="currentColor" /> },
   { key: "fill", label: "Füllen", icon: <><path d="M4 12l8-8 8 8-8 8z" fill="currentColor" /><path d="M21 16c2 3 1 5 0 5s-2-2 0-5M8 2l5 5" /></> },
-  { key: "stamp", label: "Stempel", icon: <path d={HEART} fill="currentColor" /> },
+  { key: "stamp", label: "Stempel" },
   { key: "eraser", label: "Radierer", icon: <><path d="M14 4l6 6-9 9H7l-4-4z" /><path d="M8.500 9.500L14 4l6 6-5.500 5.500z" fill="currentColor" /><path d="M11 20h10" /></> },
 ]
 /** Width of a line, of the eraser and scale of a stamp; `dot` = how the button shows it */
@@ -45,6 +45,11 @@ const SIZES = [
 ]
 /** Half the side of the square that counts as "under the finger" */
 const TIP = 10
+const CLIPS = [
+  ...COLOURS.map((c) => c.clip), ...SIZES.map((s) => s.clip), ...TOOLS.map((t) => `tool-${t.key}`),
+  ...BRUSHES.map((b) => `brush-${b.key}`), ...PATTERNS.map((p) => `pattern-${p.key}`), ...STAMPS.map((s) => `stamp-${s.key}`),
+  "pick-brush", "pick-fill", "pick-stamp", "tool-mirror", "paint-pick", "paint-small", "paint-large", "paint-match", "paint-done",
+]
 
 function sheetContext(canvas: HTMLCanvasElement) {
   const g = canvas.getContext("2d")!
@@ -54,17 +59,27 @@ function sheetContext(canvas: HTMLCanvasElement) {
   return g
 }
 
+/** From where to where a shape reaches */
+function heightOf(d: string): [top: number, bottom: number] {
+  const svg = document.body.appendChild(document.createElementNS("http://www.w3.org/2000/svg", "svg"))
+  const path = svg.appendChild(document.createElementNS("http://www.w3.org/2000/svg", "path"))
+  path.setAttribute("d", d)
+  const { y, height } = path.getBBox()
+  svg.remove()
+  return [y, y + height]
+}
+
 function drawFills(canvas: HTMLCanvasElement, sheet: Sheet, fills: Fills) {
   const g = sheetContext(canvas)
-  for (const area of sheet.areas) {
-    g.fillStyle = fills[area.key] ?? "#fff"
-    g.fill(new Path2D(area.d))
+  for (const { key, d } of sheet.areas) {
+    g.fillStyle = fills[key] ? fillStyle(g, fills[key], () => heightOf(d)) : "#fff"
+    g.fill(new Path2D(d))
   }
 }
 
 function drawOutlines(canvas: HTMLCanvasElement, sheet: Sheet) {
   const g = sheetContext(canvas)
-  g.lineWidth = 7
+  g.lineWidth = sheet.fine ? 5.5 : 7
   g.lineJoin = g.lineCap = "round"
   g.strokeStyle = INK
   sheet.areas.forEach((area, i) => {
@@ -76,16 +91,17 @@ function drawOutlines(canvas: HTMLCanvasElement, sheet: Sheet) {
     if (i) g.stroke(path)
     if (area.details) g.stroke(new Path2D(area.details))
   })
-  const [x1, x2, y, size = 1] = sheet.eyes
-  for (const x of [x1, x2]) {
-    g.fillStyle = INK
-    g.beginPath()
-    g.ellipse(x, y, 15 * size, 18 * size, 0, 0, Math.PI * 2)
-    g.fill()
-    g.fillStyle = "#fff"
-    g.beginPath()
-    g.arc(x - 5 * size, y - 7 * size, 6 * size, 0, Math.PI * 2)
-    g.fill()
+  for (const [x1, x2, y, size = 1] of sheet.eyes) {
+    for (const x of [x1, x2]) {
+      g.fillStyle = INK
+      g.beginPath()
+      g.ellipse(x, y, 15 * size, 18 * size, 0, 0, Math.PI * 2)
+      g.fill()
+      g.fillStyle = "#fff"
+      g.beginPath()
+      g.arc(x - 5 * size, y - 7 * size, 6 * size, 0, Math.PI * 2)
+      g.fill()
+    }
   }
   if (sheet.nose) {
     g.fillStyle = INK
@@ -98,25 +114,88 @@ function areaAt(sheet: Sheet, [x, y]: Point): Area | undefined {
   return sheet.areas.findLast((a) => g.isPointInPath(new Path2D(a.d), x / UNIT, y / UNIT))
 }
 
-/** Limits drawing to what is visible of an area: its shape without the areas in front of it */
-function clipTo(g: CanvasRenderingContext2D, sheet: Sheet, area: Area) {
-  g.scale(UNIT, UNIT)
-  g.clip(new Path2D(area.d))
-  for (const front of sheet.areas.slice(sheet.areas.indexOf(area) + 1)) {
-    const around = new Path2D(front.d)
-    around.rect(-100, -100, 1000, 900)
-    g.clip(around, "evenodd")
+/** Canvases behind the scenes, used again and again: Safari runs out of memory with new ones per stroke */
+function useSpare() {
+  const spare = useRef<Record<string, HTMLCanvasElement>>({})
+  return (name: "mask" | "mirrorMask" | "part") => {
+    if (!spare.current[name]) {
+      const canvas = document.createElement("canvas")
+      canvas.width = W * RES
+      canvas.height = H * RES
+      spare.current[name] = canvas
+    }
+    return spare.current[name]
   }
-  g.scale(1 / UNIT, 1 / UNIT)
 }
 
-const allRight = (sheet: Sheet, fills: Fills) => sheet.areas.every((a) => !a.number || fills[a.key] === COLOURS[a.number[0]][1])
+/** What is visible of an area, as a mask: its shape without the areas in front of it */
+function drawMask(mask: HTMLCanvasElement, sheet: Sheet, area: Area) {
+  const g = sheetContext(mask)
+  g.globalCompositeOperation = "source-over"
+  g.fillStyle = "#000"
+  g.fill(new Path2D(area.d))
+  g.globalCompositeOperation = "destination-out"
+  for (const front of sheet.areas.slice(sheet.areas.indexOf(area) + 1)) g.fill(new Path2D(front.d))
+  return mask
+}
+
+/** Draws only where the mask is, by way of `part`; `box` = the part of the sheet that changes, in stage pixels */
+function drawInside(ink: HTMLCanvasElement, mask: HTMLCanvasElement, part: HTMLCanvasElement, box: [left: number, top: number, right: number, bottom: number], draw: (g: CanvasRenderingContext2D) => void) {
+  const [left, top] = [Math.max(Math.floor(box[0]), 0) * RES, Math.max(Math.floor(box[1]), 0) * RES]
+  const [w, h] = [Math.min(Math.ceil(box[2]), W) * RES - left, Math.min(Math.ceil(box[3]), H) * RES - top]
+  if (w <= 0 || h <= 0) return
+  const g = part.getContext("2d")!
+  g.save()
+  g.beginPath()
+  g.rect(left, top, w, h)
+  g.clip()
+  g.clearRect(left, top, w, h)
+  g.save()
+  g.scale(RES, RES)
+  draw(g)
+  g.restore()
+  g.globalCompositeOperation = "destination-in"
+  g.drawImage(mask, left, top, w, h, left, top, w, h)
+  g.restore()
+  ink.getContext("2d")!.drawImage(part, left, top, w, h, left, top, w, h)
+}
+
+const isRight = (area: Area, fills: Fills) => !area.number || fills[area.key]?.colour === hexOf(area.number[0], baseShades())
+const hexOf = (colour: number, shades: number[]) => COLOURS[colour].shades[shades[colour]]
+
+/** `masks` = one per side when mirrored; `side` = where the rainbow lies */
+type Stroke = { pointer: number; last: Point; masks?: HTMLCanvasElement[]; side?: Point; moved?: boolean }
+
+/** The brush as a small wave, a pattern as a circle: what the fan shows */
+function wave(g: CanvasRenderingContext2D, brush: Brush, colour: string) {
+  let side: Point | undefined
+  const point = (i: number): Point => [14 + i * 2.4, 35 - Math.sin((i / 30) * Math.PI * 2) * 14]
+  for (let i = 0; i < 30; i++) {
+    const sides = across(point(i), point(i + 1), side)
+    side = sides[1]
+    drawStroke(g, brush, point(i), point(i + 1), 20, colour, sides)
+  }
+}
+function circle(g: CanvasRenderingContext2D, fill: Fill) {
+  g.beginPath()
+  g.arc(50, 35, 32, 0, Math.PI * 2)
+  g.fillStyle = fillStyle(g, fill, () => [3, 67])
+  g.fill()
+  g.strokeStyle = INK
+  g.lineWidth = 3
+  g.stroke()
+}
 
 type Picture = { id: string; updatedAt: string }
 
 export function PaintGame({ startLevel, stars, autoLevel, onDone, onHome }: GameProps) {
   const [level, setLevel] = useState(startLevel)
   const [colour, setColour] = useState(6)
+  const [shades, setShades] = useState(baseShades)
+  const [brush, setBrush] = useState<Brush>("plain")
+  const [pattern, setPattern] = useState<Pattern>("plain")
+  const [stamp, setStamp] = useState<Stamp>(STAMPS[0])
+  const [fan, setFan] = useState<Tool | "colour" | null>(null)
   const [tool, setTool] = useState<Tool>(SHEETS[startLevel].byNumbers ? "fill" : "brush")
   const [size, setSize] = useState(SIZES[1])
   const [mirror, setMirror] = useState(false)
@@ -129,18 +208,40 @@ export function PaintGame({ startLevel, stars, autoLevel, onDone, onHome }: Game
   const fillRef = useRef<HTMLCanvasElement>(null)
   const inkRef = useRef<HTMLCanvasElement>(null)
   const lineRef = useRef<HTMLCanvasElement>(null)
-  const stroke = useRef<{ pointer: number; first?: Point; last: Point } | null>(null)
+  const stroke = useRef<Stroke | null>(null)
+  const spare = useSpare()
   const run = useRun()
-  const { sheet, byNumbers = false } = SHEETS[level]
+  const { sheet, byNumbers = false, big = false } = SHEETS[level]
+  // By numbers there is one right colour each, so no shades and patterns
+  const hex = hexOf(colour, byNumbers ? baseShades() : shades)
 
-  useEffect(() => preload([...COLOUR_CLIPS, ...SIZES.map((s) => s.clip), ...TOOLS.map((t) => `tool-${t.key}`), "tool-mirror", "paint-pick", "paint-match", "paint-done"]), [])
+  useEffect(() => preload(CLIPS), [])
   // Pausing is normal here, so the same help comes only twice
   useHelp(picking ? ["paint-pick"] : gallery || finished ? null : [byNumbers ? "paint-match" : touched ? "paint-done" : "paint"], 2)
   /** What a tool does: the first times it is taken */
-  const tell = (clip: string) => {
-    if (isNew(clip)) explain(clip)
+  const tell = (...clips: string[]) => {
+    if (isNew(clips[0])) explain(...clips)
+  }
+  /** Takes a tool; its variants fan out, and a second tap closes them again */
+  const take = (next: Tool) => {
+    setTool(next)
+    const opens = next !== "eraser" && !(byNumbers && next === "fill") && fan !== next
+    setFan(opens ? next : null)
+    tell(`tool-${next}`, ...(opens ? [`pick-${next}`] : []))
+  }
+  const takeColour = (next: number) => {
+    setColour(next)
+    setFan(byNumbers || (fan === "colour" && colour === next) ? null : "colour")
+    explain(COLOURS[next].clip)
+  }
+  /** A variant from the fan: one tap, then the sheet is free again */
+  const choose = (set: () => void, clip: string) => {
+    set()
+    setFan(null)
+    explain(clip)
   }
   const choosePicture = () => {
+    setFan(null)
     setPicking(true)
     say("paint-pick")
   }
@@ -205,6 +306,7 @@ export function PaintGame({ startLevel, stars, autoLevel, onDone, onHome }: Game
     setFills({})
     setTouched(false)
     setFinished(false)
+    setFan(null)
     if (SHEETS[next].byNumbers) setTool("fill")
   }
 
@@ -237,53 +339,64 @@ export function PaintGame({ startLevel, stars, autoLevel, onDone, onHome }: Game
     changed()
   }
 
-  /** `start` = where the stroke began: the brush stays inside that area (stamps and eraser don't) */
-  const paint = (from: Point, to: Point, start?: Point) => {
-    const g = inkRef.current!.getContext("2d")!
-    for (const flip of mirror ? [false, true] : [false]) {
-      g.save()
-      g.scale(RES, RES)
-      const area = start && areaAt(sheet, flip ? [W - start[0], start[1]] : start)
-      if (area) clipTo(g, sheet, area)
-      if (flip) {
-        g.translate(W, 0)
-        g.scale(-1, 1)
-      }
-      if (tool === "stamp") {
-        g.translate(to[0] - 12 * size.stamp, to[1] - 12 * size.stamp)
-        g.scale(size.stamp, size.stamp)
-        g.fillStyle = COLOURS[colour][1]
-        g.fill(new Path2D(HEART))
-      } else {
-        if (tool === "eraser") g.globalCompositeOperation = "destination-out"
-        g.strokeStyle = COLOURS[colour][1]
-        g.lineWidth = tool === "eraser" ? size.eraser : size.brush
-        g.lineCap = "round"
-        g.beginPath()
-        g.moveTo(...from)
-        g.lineTo(to[0], to[1] + 0.01)
-        g.stroke()
-      }
-      g.restore()
-    }
+  /** Calls `draw` for the sheet and, with the mirror on, for its other half */
+  const onSides = (draw: (flip: boolean) => void) => {
+    for (const flip of mirror ? [false, true] : [false]) draw(flip)
     changed()
+  }
+  const flipped = (g: CanvasRenderingContext2D, flip: boolean) => flip && g.transform(-1, 0, 0, 1, W, 0)
+  /** Stamps and eraser work across all areas */
+  const onInk = (draw: (g: CanvasRenderingContext2D) => void) => onSides((flip) => {
+    const g = inkRef.current!.getContext("2d")!
+    g.save()
+    g.scale(RES, RES)
+    flipped(g, flip)
+    draw(g)
+    g.restore()
+  })
+  const erase = (from: Point, to: Point) => onInk((g) => {
+    g.globalCompositeOperation = "destination-out"
+    drawStroke(g, "plain", from, to, size.eraser, "#000")
+  })
+
+  /** A piece of a brush stroke, kept inside the area it began in */
+  const paint = (line: Stroke, to: Point) => {
+    const { last: from, masks } = line
+    const moved = Math.hypot(to[0] - from[0], to[1] - from[1])
+    // The rainbow needs a direction, so it waits for a few pixels
+    if (brush === "rainbow" && moved < 3) return
+    const sides = brush === "rainbow" ? across(from, to, line.side) : undefined
+    const r = reach(size.brush)
+    onSides((flip) => {
+      const mask = masks?.[flip ? 1 : 0]
+      if (!mask) return
+      const xs = [from[0], to[0]].map((x) => (flip ? W - x : x))
+      drawInside(inkRef.current!, mask, spare("part"), [Math.min(...xs) - r, Math.min(from[1], to[1]) - r, Math.max(...xs) + r, Math.max(from[1], to[1]) + r], (g) => {
+        flipped(g, flip)
+        drawStroke(g, brush, from, to, size.brush, hex, sides)
+      })
+    })
+    line.last = to
+    line.side = sides?.[1]
+    line.moved = true
   }
 
   const down = (e: ReactPointerEvent<HTMLCanvasElement>) => {
     if (finished || stroke.current) return
+    setFan(null)
     const p = pointOf(e)
     if (tool === "fill") {
       const area = areaAt(sheet, p)
       if (!area) return
-      const next = { ...fills, [area.key]: COLOURS[colour][1] }
+      const next = { ...fills, [area.key]: { colour: hex, pattern: byNumbers ? "plain" as const : pattern } }
       note(520, 0.15)
       refill(next)
-      if (byNumbers && allRight(sheet, next)) void finish()
+      if (byNumbers && sheet.areas.every((a) => isRight(a, next))) void finish()
       return
     }
     if (tool === "stamp") {
       note(700, 0.15)
-      paint(p, p)
+      onInk((g) => drawStamp(g, stamp.d, ...p, size.stamp, hex))
       return
     }
     e.currentTarget.setPointerCapture(e.pointerId)
@@ -295,23 +408,37 @@ export function PaintGame({ startLevel, stars, autoLevel, onDone, onHome }: Game
         note(330, 0.15)
         refill(Object.fromEntries(Object.entries(fills).filter(([key]) => key !== area.key)))
       }
-      paint(p, p)
+      erase(p, p)
       return
     }
-    stroke.current = { pointer: e.pointerId, first: p, last: p }
-    paint(p, p, p)
+    const masks = (mirror ? [p, [W - p[0], p[1]] as Point] : [p]).map((q, i) => drawMask(spare(i ? "mirrorMask" : "mask"), sheet, areaAt(sheet, q)!))
+    stroke.current = { pointer: e.pointerId, last: p, masks }
+    paint(stroke.current, p)
   }
   const move = (e: ReactPointerEvent<HTMLCanvasElement>) => {
-    if (stroke.current?.pointer !== e.pointerId) return
+    const line = stroke.current
+    if (line?.pointer !== e.pointerId) return
     const p = pointOf(e)
-    paint(stroke.current.last, p, stroke.current.first)
-    stroke.current.last = p
+    if (line.masks) return paint(line, p)
+    erase(line.last, p)
+    line.last = p
   }
   const up = (e: ReactPointerEvent<HTMLCanvasElement>) => {
-    if (stroke.current?.pointer === e.pointerId) stroke.current = null
+    const line = stroke.current
+    if (line?.pointer !== e.pointerId) return
+    stroke.current = null
+    if (!line.masks || line.moved) return
+    // A tap with the rainbow: a round spot
+    const [x, y] = line.last
+    const r = reach(size.brush)
+    onSides((flip) => {
+      const at: Point = [flip ? W - x : x, y]
+      drawInside(inkRef.current!, line.masks![flip ? 1 : 0], spare("part"), [at[0] - r, y - r, at[0] + r, y + r], (g) => drawStroke(g, brush, at, at, size.brush, hex))
+    })
   }
 
   const showGallery = async () => {
+    setFan(null)
     save()
     await queue.current
     const res = await fetch("/api/kids/pictures").catch(() => null)
@@ -330,11 +457,11 @@ export function PaintGame({ startLevel, stars, autoLevel, onDone, onHome }: Game
       <div style={{ ...at(28, 28, 112), display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
         <HomeButton onClick={onHome} style={{ marginBottom: 6 }} />
         {TOOLS.map((x) => (
-          <button key={x.key} type="button" aria-pressed={tool === x.key} onClick={() => { setTool(x.key); tell(`tool-${x.key}`) }} className={styles.tool} style={toolStyle(tool === x.key)}>
-            <Icon size={40} stroke={2}>{x.icon}</Icon>{x.label}
+          <button key={x.key} type="button" aria-pressed={tool === x.key} aria-expanded={fan === x.key} onClick={() => take(x.key)} className={styles.tool} style={toolStyle(tool === x.key)}>
+            <Icon size={40} stroke={2}>{x.icon ?? <path d={stamp.d} fill="currentColor" />}</Icon>{x.label}
           </button>
         ))}
-        <button type="button" aria-pressed={mirror} onClick={() => { setMirror(!mirror); if (!mirror) tell("tool-mirror") }} className={styles.tool} style={toolStyle(mirror)}>
+        <button type="button" aria-pressed={mirror} onClick={() => { setFan(null); setMirror(!mirror); if (!mirror) tell("tool-mirror") }} className={styles.tool} style={toolStyle(mirror)}>
           <Icon size={40} stroke={2}><path d="M12 3v18" strokeDasharray="2 4" /><path d="M9 6v12H2zM15 6v12h7z" fill="currentColor" /></Icon>Spiegel
         </button>
         <SpeakButton onClick={() => say(...(byNumbers ? ["paint-numbers", "paint-match"] : ["paint"]))} />
@@ -345,7 +472,7 @@ export function PaintGame({ startLevel, stars, autoLevel, onDone, onHome }: Game
         <canvas ref={inkRef} width={W * RES} height={H * RES} style={at(0, 0, W, H)} />
         <canvas ref={lineRef} width={W * RES} height={H * RES} role="img" aria-label={sheet.label} data-testid="sheet"
           onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} style={{ ...at(0, 0, W, H), touchAction: "none" }} />
-        {byNumbers && sheet.areas.map((a) => a.number && fills[a.key] !== COLOURS[a.number[0]][1] && (
+        {byNumbers && sheet.areas.map((a) => a.number && !isRight(a, fills) && (
           <span key={a.key} aria-hidden="true" style={{
             ...at(a.number[1] * UNIT - 30, a.number[2] * UNIT - 42, 60, 60), textAlign: "center", lineHeight: "60px", pointerEvents: "none",
             fontSize: a.number[3] ? 30 : 41, fontWeight: 700,
@@ -353,10 +480,10 @@ export function PaintGame({ startLevel, stars, autoLevel, onDone, onHome }: Game
         ))}
       </div>
 
-      <div style={{ ...at(1056, 28, 96), display: "flex", flexDirection: "column", alignItems: "center", gap: 11 }}>
-        {COLOURS.map(([name, hex, text], i) => (
-          <button key={name} type="button" aria-label={name} aria-pressed={i === colour} onClick={() => { setColour(i); explain(COLOUR_CLIPS[i]) }} className={styles.colour}
-            style={{ background: hex, color: text, border: i === colour ? "7px solid #fff" : 0, transform: i === colour ? "scale(1.06)" : "none" }}>
+      <div style={{ ...at(1056, 28, 96), display: "flex", flexDirection: "column", alignItems: "center", gap: 8 }}>
+        {COLOURS.slice(0, byNumbers ? 8 : undefined).map((c, i) => (
+          <button key={c.name} type="button" aria-label={c.name} aria-pressed={i === colour} onClick={() => takeColour(i)} className={styles.colour}
+            style={{ background: hexOf(i, byNumbers ? baseShades() : shades), color: [0, 4, 5, 7].includes(i) ? "#fff" : INK, border: i === colour ? "7px solid #fff" : 0, transform: i === colour ? "scale(1.06)" : "none" }}>
             {byNumbers && i + 1}
           </button>
         ))}
@@ -367,7 +494,7 @@ export function PaintGame({ startLevel, stars, autoLevel, onDone, onHome }: Game
       </button>
       <div style={{ ...at(406, 730, 226, 76), borderRadius: 38, background: "#fff", display: "flex", justifyContent: "center" }}>
         {SIZES.map((s) => (
-          <button key={s.label} type="button" aria-label={s.label} aria-pressed={size === s} onClick={() => { setSize(s); tell(s.clip) }}
+          <button key={s.label} type="button" aria-label={s.label} aria-pressed={size === s} onClick={() => { setFan(null); setSize(s); tell(s.clip) }}
             style={{ width: 72, height: 76, background: "transparent", display: "grid", placeItems: "center" }}>
             <span style={{ width: s.dot, height: s.dot, borderRadius: "50%", background: size === s ? "#54267a" : "#c9a6e6", boxShadow: size === s ? "0 0 0 4px #fff, 0 0 0 9px #ffc93c" : "none" }} />
           </button>
@@ -381,8 +508,44 @@ export function PaintGame({ startLevel, stars, autoLevel, onDone, onHome }: Game
         {finished ? "Super!" : "Fertig"}
       </button>
 
+      {fan === "brush" && (
+        <Fan label="Pinsel aussuchen" tool={0}>
+          {BRUSHES.map((b) => (
+            <FanItem key={b.key} label={b.label} active={b.key === brush} onClick={() => choose(() => setBrush(b.key), `brush-${b.key}`)}>
+              <Swatch draw={(g) => wave(g, b.key, hex)} />
+            </FanItem>
+          ))}
+        </Fan>
+      )}
+      {fan === "fill" && (
+        <Fan label="Muster aussuchen" tool={1}>
+          {PATTERNS.map((p) => (
+            <FanItem key={p.key} label={p.label} active={p.key === pattern} onClick={() => choose(() => setPattern(p.key), `pattern-${p.key}`)}>
+              <Swatch draw={(g) => circle(g, { colour: hex, pattern: p.key })} />
+            </FanItem>
+          ))}
+        </Fan>
+      )}
+      {fan === "stamp" && (
+        <Fan label="Stempel aussuchen" tool={2}>
+          {STAMPS.map((s) => (
+            <FanItem key={s.key} label={s.label} active={s === stamp} onClick={() => choose(() => setStamp(s), `stamp-${s.key}`)}>
+              <svg width="66" height="66" viewBox="0 0 24 24" aria-hidden="true"><path d={s.d} fill={hex} stroke={INK} strokeWidth="0.8" strokeLinejoin="round" /></svg>
+            </FanItem>
+          ))}
+        </Fan>
+      )}
+      {fan === "colour" && (
+        <Fan label={`${COLOURS[colour].name}: hell bis dunkel`} colour={colour}>
+          {COLOURS[colour].shades.map((shade, i) => (
+            <button key={shade} type="button" aria-label={`${COLOURS[colour].name} ${i + 1}`} aria-pressed={i === shades[colour]} className={styles.shade}
+              style={{ background: shade }} onClick={() => choose(() => setShades(shades.map((s, c) => (c === colour ? i : s))), COLOURS[colour].clip)} />
+          ))}
+        </Fan>
+      )}
+
       {picking && (
-        <SheetPicker stars={stars} onClose={() => setPicking(false)} onPick={(i) => {
+        <SheetPicker stars={stars} startBig={big} onClose={() => setPicking(false)} onPick={(i) => {
           setPicking(false)
           newSheet(i)
           say(...(SHEETS[i].byNumbers ? ["paint-numbers", ...(isNew("paint-match") ? ["paint-match"] : [])] : ["paint"]))

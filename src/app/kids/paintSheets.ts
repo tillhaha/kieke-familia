@@ -3,25 +3,9 @@
 // each one can be filled, and hides the lines of the areas behind it. Own drawings only.
 // Sheets are the levels of the painting game: new ones go to the end, or saved stars move.
 
-/** `details` are lines without an area of their own; `small` = small digit */
-export type Area = { key: string; d: string; details?: string; number?: [colour: number, x: number, y: number, small?: boolean] }
-export type Sheet = { label: string; areas: Area[]; eyes: [x1: number, x2: number, y: number, size?: number]; nose?: string }
+import { SHEETS_BIG } from "./paintSheetsBig"
+import { SKY, both, ell, flower, heart, pair, star, type Sheet } from "./paintShapes"
 
-const SKY = "M0 0h800v640H0z"
-const ell = (x: number, y: number, rx: number, ry = rx) => `M${x - rx} ${y}a${rx} ${ry} 0 1 0 ${2 * rx} 0a${rx} ${ry} 0 1 0 ${-2 * rx} 0z`
-/** The path and its mirror image, as one area. Only for paths of absolute "x y" pairs. */
-const both = (d: string) => d + d.replace(/(-?[\d.]+) (-?[\d.]+)/g, (_, x, y) => `${800 - Number(x)} ${y}`)
-const pair = (x: number, y: number, rx: number, ry = rx) => ell(x, y, rx, ry) + ell(800 - x, y, rx, ry)
-const round = (n: number) => Math.round(n * 10) / 10
-const spot = (x: number, y: number, r: number, turn: number) => `${round(x + r * Math.sin(turn))} ${round(y - r * Math.cos(turn))}`
-const star = (x: number, y: number, r: number) =>
-  `M${Array.from({ length: 10 }, (_, i) => spot(x, y, i % 2 ? r * 0.48 : r, (i * Math.PI) / 5)).join("L")}z`
-const flower = (x: number, y: number, r: number) => {
-  const p = Array.from({ length: 6 }, (_, i) => spot(x, y, r * 0.62, (i * Math.PI) / 3))
-  return `M${p[5]}${p.map((q) => `A${round(r * 0.34)} ${round(r * 0.34)} 0 0 1 ${q}`).join("")}z`
-}
-const heart = (x: number, y: number, s: number) =>
-  `M${x} ${y + 9 * s}C${x - 8 * s} ${y + 3 * s} ${x - 9 * s} ${y - s} ${x - 8 * s} ${y - 4 * s}C${x - 7 * s} ${y - 8 * s} ${x - 2 * s} ${y - 8 * s} ${x} ${y - 4 * s}C${x + 2 * s} ${y - 8 * s} ${x + 7 * s} ${y - 8 * s} ${x + 8 * s} ${y - 4 * s}C${x + 9 * s} ${y - s} ${x + 8 * s} ${y + 3 * s} ${x} ${y + 9 * s}z`
 const FRINGE = "M302 200C296 112 356 84 410 88C472 92 506 134 498 200C462 186 430 164 412 130C390 164 344 186 302 200Z"
 
 const CHICK: Sheet = {
@@ -36,7 +20,7 @@ const CHICK: Sheet = {
     { key: "egg", d: "M236 440l41 44 41-44 41 44 41-44 41 44 41-44 41 44 41-44q14 166-164 170-178-4-164-170z" },
     { key: "beak", d: "M358 226q42-26 84 0-14 44-42 44t-42-44z" },
   ],
-  eyes: [346, 454, 190],
+  eyes: [[346, 454, 190]],
 }
 
 const PRINCESS: Sheet = {
@@ -53,7 +37,7 @@ const PRINCESS: Sheet = {
     { key: "head", d: "M302 146c74 0 122 42 122 98s-50 100-122 100-122-44-122-100 48-98 122-98z", details: "M282 268q10 12 20 0 10 12 20 0" },
     { key: "crown", d: "M236 160l-10-74 42 34 34-52 34 52 42-34-10 74q-66 18-132 0z", number: [2, 302, 140] },
   ],
-  eyes: [252, 352, 238],
+  eyes: [[252, 352, 238]],
   nose: "M292 252h20l-10 11z",
 }
 
@@ -74,7 +58,7 @@ const KITTEN: Sheet = {
     { key: "bow", d: "M520 96C490 40 436 40 428 74C424 116 466 134 520 96ZM520 96C550 40 604 40 612 74C616 116 574 134 520 96Z" },
     { key: "knot", d: ell(520, 94, 20, 22) },
   ],
-  eyes: [334, 466, 226],
+  eyes: [[334, 466, 226]],
   nose: "M386 272h28l-14 15z",
 }
 
@@ -96,7 +80,7 @@ const UNICORN: Sheet = {
     { key: "forelock", d: "M400 146C344 154 322 210 346 246C378 240 396 206 400 184C404 206 422 240 454 246C478 210 456 154 400 146Z" },
     { key: "horn", d: "M370 164L400 22L430 164Q400 180 370 164Z", details: "M380 122L424 136M387 84L417 96" },
   ],
-  eyes: [328, 472, 298],
+  eyes: [[328, 472, 298]],
 }
 
 const MERMAID: Sheet = {
@@ -118,7 +102,7 @@ const MERMAID: Sheet = {
     { key: "fringe", d: FRINGE },
     { key: "star", d: star(486, 100, 42) },
   ],
-  eyes: [358, 442, 206],
+  eyes: [[358, 442, 206]],
 }
 
 const POPSTAR: Sheet = {
@@ -142,7 +126,7 @@ const POPSTAR: Sheet = {
     { key: "handle", d: "M516 232L550 226L560 318H528Z" },
     { key: "mic", d: ell(530, 206, 34) },
   ],
-  eyes: [358, 442, 200],
+  eyes: [[358, 442, 200]],
 }
 
 const DRAGON: Sheet = {
@@ -162,7 +146,7 @@ const DRAGON: Sheet = {
     { key: "spikes", d: "M356 104L366 44L394 82L400 30L406 82L434 44L444 104Q400 86 356 104Z" },
     { key: "snout", d: ell(400, 296, 96, 50), details: "M372 280V288M428 280V288M362 310Q400 334 438 310" },
   ],
-  eyes: [326, 474, 210, 1.2],
+  eyes: [[326, 474, 210, 1.2]],
 }
 
 const BUTTERFLY: Sheet = {
@@ -179,7 +163,7 @@ const BUTTERFLY: Sheet = {
     { key: "flowers", d: flower(100, 530, 112) + flower(700, 530, 112), number: [0, 100, 481, true] },
     { key: "middles", d: pair(100, 530, 29), number: [2, 100, 530, true] },
   ],
-  eyes: [376, 424, 180, 0.7],
+  eyes: [[376, 424, 180, 0.7]],
 }
 
 const SEAL: Sheet = {
@@ -198,7 +182,7 @@ const SEAL: Sheet = {
     { key: "ball", d: ell(340, 78, 60) },
     { key: "stripe", d: "M340 18C310 50 310 106 340 138C370 106 370 50 340 18Z" },
   ],
-  eyes: [276, 404, 248, 1.1],
+  eyes: [[276, 404, 248, 1.1]],
   nose: "M324 272h32l-16 17z",
 }
 
@@ -220,10 +204,11 @@ const MILA: Sheet = {
     { key: "crown", d: "M334 114L322 34L366 72L400 20L434 72L478 34L466 114Q400 92 334 114Z" },
     { key: "gem", d: ell(400, 78, 13) },
   ],
-  eyes: [356, 444, 214],
+  eyes: [[356, 444, 214]],
 }
 
-export const SHEETS: { name: string; sheet: Sheet; byNumbers?: boolean }[] = [
+/** `big` = large motifs with many details, a group of their own in the picker */
+export const SHEETS: { name: string; sheet: Sheet; byNumbers?: boolean; big?: boolean }[] = [
   { name: "Küken", sheet: CHICK },
   { name: "Hasenprinzessin", sheet: PRINCESS },
   { name: "Hasenprinzessin nach Zahlen", sheet: PRINCESS, byNumbers: true },
@@ -236,4 +221,5 @@ export const SHEETS: { name: string; sheet: Sheet; byNumbers?: boolean }[] = [
   { name: "Robbe", sheet: SEAL },
   { name: "Prinzessin Mila", sheet: MILA },
   { name: "Schmetterling nach Zahlen", sheet: BUTTERFLY, byNumbers: true },
+  ...SHEETS_BIG.map(([name, sheet]) => ({ name, sheet, big: true })),
 ]

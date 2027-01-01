@@ -116,6 +116,7 @@ model Family {
   heatingAutomation  HeatingAutomation?
   kidsArea           KidsArea?
   kidsPictures       KidsPicture[]
+  kidsWishes         KidsWish[]
 }
 
 /// Children's games area (/kids), one per family. Row exists = area is set up.
@@ -146,6 +147,20 @@ model KidsPicture {
   storageKey String   @unique
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
+
+  @@index([familyId, createdAt])
+}
+
+/// Colouring pictures an AI drew from a parent's wish; files live in data/kids, too
+model KidsWish {
+  id         String    @id @default(cuid())
+  familyId   String
+  family     Family    @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  wish       String
+  storageKey String    @unique
+  /// Only approved pictures ever appear in the kids area
+  approvedAt DateTime?
+  createdAt  DateTime  @default(now())
 
   @@index([familyId, createdAt])
 }

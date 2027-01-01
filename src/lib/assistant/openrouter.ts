@@ -1,9 +1,10 @@
 // src/lib/assistant/openrouter.ts
 // Minimal OpenRouter client (OpenAI-compatible chat completions): streaming text + tool calls,
-// and audio transcription with an audio-capable model.
+// audio transcription with an audio-capable model, and pictures.
 import type { ChatMessage, ToolCall } from "./messages"
 
 export const DEFAULT_MODEL = "anthropic/claude-haiku-5.5"
+export const DEFAULT_IMAGE_MODEL = "bytedance-seed/seedream-4.5"
 
 export function assistantConfig() {
   return {
@@ -11,6 +12,8 @@ export function assistantConfig() {
     model: process.env.OPENROUTER_MODEL || DEFAULT_MODEL,
     /** Audio-capable model for spoken messages; unset = browser dictation only */
     audioModel: process.env.OPENROUTER_AUDIO_MODEL || null,
+    /** Draws the colouring pictures of the kids area */
+    imageModel: process.env.OPENROUTER_IMAGE_MODEL || DEFAULT_IMAGE_MODEL,
     baseUrl: (process.env.OPENROUTER_BASE_URL || "https://openrouter.ai/api/v1").replace(/\/$/, ""),
   }
 }
@@ -199,4 +202,27 @@ export async function transcribe(audioBase64: string, format: "wav" | "mp3", sig
   }
   const body = (await res.json()) as { choices?: { message?: { content?: string | null } }[] }
   return (body.choices?.[0]?.message?.content ?? "").trim()
+}
+
+/** One picture from a description, as the bytes of an image file */
+export async function drawPicture(prompt: string, aspectRatio: string): Promise<Buffer> {
+  const cfg = assistantConfig()
+  if (!cfg.apiKey) throw new OpenRouterError("NOT_CONFIGURED", "OPENROUTER_API_KEY is not set")
+  const signal = AbortSignal.timeout(150_000)
+  try {
+    const res = await reach(`${cfg.baseUrl}/images`, {
+      method: "POST",
+      headers: headers(cfg.apiKey),
+      body: JSON.stringify({ model: cfg.imageModel, prompt, n: 1, aspect_ratio: aspectRatio }),
+      signal,
+    })
+    if (!res.ok) throw await errorFrom(res)
+    const body = (await res.json()) as { data?: { b64_json?: string }[] }
+    const data = body.data?.[0]?.b64_json
+    if (!data) throw new OpenRouterError("UPSTREAM", `${cfg.imageModel} sent no picture`)
+    return Buffer.from(data, "base64")
+  } catch (err) {
+    if (signal.aborted) throw new OpenRouterError("UPSTREAM", `${cfg.imageModel} took too long`)
+    throw err
+  }
 }

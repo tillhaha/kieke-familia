@@ -10,6 +10,9 @@ export const KIDS_LEVELS: Record<KidsGame, number> = { numbers: 5, paint: 20, fo
 /** localStorage: letters already written on the A–Z board of "sky" (per device) */
 export const KIDS_LETTERS_KEY = "kieke-kids-letters"
 
+/** localStorage: up to which approval the child was told about new wish pictures (per device) */
+export const KIDS_WISHES_KEY = "kieke-kids-wishes"
+
 export const KIDS_ANIMALS = ["bunny", "fox", "seal", "kitten", "fawn", "chick"] as const
 export type KidsAnimal = (typeof KIDS_ANIMALS)[number]
 

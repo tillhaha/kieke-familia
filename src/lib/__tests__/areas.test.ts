@@ -6,7 +6,7 @@ describe("areas", () => {
   it("puts every page into its area", () => {
     for (const p of ["/", "/week", "/calendar", "/meals", "/meals/abc", "/shopping", "/tasks", "/heating"]) expect(areaOf(p)).toBe("family")
     for (const p of ["/personal", "/thoughts", "/travel", "/travel/abc"]) expect(areaOf(p)).toBe("personal")
-    for (const p of ["/kids-overview", "/kids-pictures"]) expect(areaOf(p)).toBe("kids")
+    for (const p of ["/kids-overview", "/kids-pictures", "/kids-wishes"]) expect(areaOf(p)).toBe("kids")
     for (const p of ["/settings", "/guides/x", "/imprint", "/onboarding", "/constructor"]) expect(areaOf(p)).toBeNull()
   })
 

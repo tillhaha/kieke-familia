@@ -1,35 +1,30 @@
 // src/app/kids/PaintGame.tsx
-// Painting on colouring sheets (paintSheets.ts, one per level), some of them by numbers: brush,
-// fill, stamps and eraser in three sizes, and mirror. A tap on a tool or colour takes it and opens a
+// Painting on colouring sheets (paintSheets.ts, one per level), some of them by numbers, and on
+// wish pictures that a parent had drawn by an AI (without stars; paintBoard.ts treats both alike): brush, fill, stamps and eraser in three sizes, and mirror. A tap on a tool or colour takes it and opens a
 // fan with its variants (paintTools.ts, PaintFan.tsx), which closes when the child goes on painting.
 // Three stacked canvases (fills, strokes, outlines) are merged into one PNG, which is saved by
 // itself while the child paints ("Meine Bilder").
 "use client"
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react"
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react"
+import { KIDS_WISHES_KEY } from "@/lib/kidsTypes"
+import { H, RES, UNIT, W, sheetBoard, wishBoard, type Board, type Fills } from "./paintBoard"
 import { Fan, FanItem, Swatch } from "./PaintFan"
 import { SHEETS } from "./paintSheets"
-import type { Area, Point, Sheet } from "./paintShapes"
+import type { Area, Point } from "./paintShapes"
 import {
   BRUSHES, COLOURS, PATTERNS, STAMPS, across, baseShades, drawStamp, drawStroke, fillStyle, reach,
   type Brush, type Fill, type Pattern, type Stamp,
 } from "./paintTools"
-import { SheetPicker } from "./SheetPicker"
+import { SheetPicker, wishSrc, type Wish } from "./SheetPicker"
 import { isNew, starClip, useHelp } from "./help"
 import { explain, fanfare, note, preload, say } from "./sound"
 import styles from "./kids.module.css"
 import { HomeButton, Icon, INK, SpeakButton, Stage, at, useRun, pointIn, type GameProps } from "./ui"
 
-const W = 860
-const H = 688
-/** Sharp lines on the iPad's retina display */
-const RES = 2
-/** The sheets are drawn in 800×640 units */
-const UNIT = W / 800
 const SAVE_AFTER_MS = 2500
 
 type Tool = "brush" | "fill" | "stamp" | "eraser"
-type Fills = Record<string, Fill>
 
 const TOOLS: { key: Tool; label: string; icon?: ReactNode }[] = [
   { key: "brush", label: "Pinsel", icon: <path d="M20 3l-9 10 3 3 7-10zM10 14c-4 0-3 5-7 6 5 2 10 1 10-3z" fill="currentColor" /> },
@@ -48,71 +43,8 @@ const TIP = 10
 const CLIPS = [
   ...COLOURS.map((c) => c.clip), ...SIZES.map((s) => s.clip), ...TOOLS.map((t) => `tool-${t.key}`),
   ...BRUSHES.map((b) => `brush-${b.key}`), ...PATTERNS.map((p) => `pattern-${p.key}`), ...STAMPS.map((s) => `stamp-${s.key}`),
-  "pick-brush", "pick-fill", "pick-stamp", "tool-mirror", "paint-pick", "paint-small", "paint-large", "paint-match", "paint-done",
+  "pick-brush", "pick-fill", "pick-stamp", "tool-mirror", "paint-pick", "paint-small", "paint-large", "paint-wish", "wish-new", "paint-match", "paint-done",
 ]
-
-function sheetContext(canvas: HTMLCanvasElement) {
-  const g = canvas.getContext("2d")!
-  g.setTransform(1, 0, 0, 1, 0, 0)
-  g.clearRect(0, 0, canvas.width, canvas.height)
-  g.scale(RES * UNIT, RES * UNIT)
-  return g
-}
-
-/** From where to where a shape reaches */
-function heightOf(d: string): [top: number, bottom: number] {
-  const svg = document.body.appendChild(document.createElementNS("http://www.w3.org/2000/svg", "svg"))
-  const path = svg.appendChild(document.createElementNS("http://www.w3.org/2000/svg", "path"))
-  path.setAttribute("d", d)
-  const { y, height } = path.getBBox()
-  svg.remove()
-  return [y, y + height]
-}
-
-function drawFills(canvas: HTMLCanvasElement, sheet: Sheet, fills: Fills) {
-  const g = sheetContext(canvas)
-  for (const { key, d } of sheet.areas) {
-    g.fillStyle = fills[key] ? fillStyle(g, fills[key], () => heightOf(d)) : "#fff"
-    g.fill(new Path2D(d))
-  }
-}
-
-function drawOutlines(canvas: HTMLCanvasElement, sheet: Sheet) {
-  const g = sheetContext(canvas)
-  g.lineWidth = sheet.fine ? 5.5 : 7
-  g.lineJoin = g.lineCap = "round"
-  g.strokeStyle = INK
-  sheet.areas.forEach((area, i) => {
-    const path = new Path2D(area.d)
-    // An area in front hides the lines behind it
-    g.globalCompositeOperation = "destination-out"
-    g.fill(path)
-    g.globalCompositeOperation = "source-over"
-    if (i) g.stroke(path)
-    if (area.details) g.stroke(new Path2D(area.details))
-  })
-  for (const [x1, x2, y, size = 1] of sheet.eyes) {
-    for (const x of [x1, x2]) {
-      g.fillStyle = INK
-      g.beginPath()
-      g.ellipse(x, y, 15 * size, 18 * size, 0, 0, Math.PI * 2)
-      g.fill()
-      g.fillStyle = "#fff"
-      g.beginPath()
-      g.arc(x - 5 * size, y - 7 * size, 6 * size, 0, Math.PI * 2)
-      g.fill()
-    }
-  }
-  if (sheet.nose) {
-    g.fillStyle = INK
-    g.fill(new Path2D(sheet.nose))
-  }
-}
-
-function areaAt(sheet: Sheet, [x, y]: Point): Area | undefined {
-  const g = document.createElement("canvas").getContext("2d")!
-  return sheet.areas.findLast((a) => g.isPointInPath(new Path2D(a.d), x / UNIT, y / UNIT))
-}
 
 /** Canvases behind the scenes, used again and again: Safari runs out of memory with new ones per stroke */
 function useSpare() {
@@ -126,17 +58,6 @@ function useSpare() {
     }
     return spare.current[name]
   }
-}
-
-/** What is visible of an area, as a mask: its shape without the areas in front of it */
-function drawMask(mask: HTMLCanvasElement, sheet: Sheet, area: Area) {
-  const g = sheetContext(mask)
-  g.globalCompositeOperation = "source-over"
-  g.fillStyle = "#000"
-  g.fill(new Path2D(area.d))
-  g.globalCompositeOperation = "destination-out"
-  for (const front of sheet.areas.slice(sheet.areas.indexOf(area) + 1)) g.fill(new Path2D(front.d))
-  return mask
 }
 
 /** Draws only where the mask is, by way of `part`; `box` = the part of the sheet that changes, in stage pixels */
@@ -186,6 +107,10 @@ function circle(g: CanvasRenderingContext2D, fill: Fill) {
   g.stroke()
 }
 
+/** Wish pictures this device has shown already, as the time of the last approval */
+const seenUntil = () => { try { return localStorage.getItem(KIDS_WISHES_KEY) ?? "" } catch { return "" } }
+const markSeen = (until: string) => { try { localStorage.setItem(KIDS_WISHES_KEY, until) } catch { /* said again next time */ } }
+
 type Picture = { id: string; updatedAt: string }
 
 export function PaintGame({ startLevel, stars, autoLevel, onDone, onHome }: GameProps) {
@@ -205,13 +130,19 @@ export function PaintGame({ startLevel, stars, autoLevel, onDone, onHome }: Game
   const [gallery, setGallery] = useState<Picture[] | null>(null)
   const [picking, setPicking] = useState(false)
   const [open, setOpen] = useState<Picture | null>(null)
+  const [wishes, setWishes] = useState<Wish[]>([])
+  /** The wish picture on the paper, instead of the sheet of this level */
+  const [wish, setWish] = useState<Board | null>(null)
+  const [group, setGroup] = useState(0)
   const fillRef = useRef<HTMLCanvasElement>(null)
   const inkRef = useRef<HTMLCanvasElement>(null)
   const lineRef = useRef<HTMLCanvasElement>(null)
   const stroke = useRef<Stroke | null>(null)
   const spare = useSpare()
   const run = useRun()
-  const { sheet, byNumbers = false, big = false } = SHEETS[level]
+  const { sheet } = SHEETS[level]
+  const byNumbers = !wish && !!SHEETS[level].byNumbers
+  const board = useMemo(() => wish ?? sheetBoard(sheet), [wish, sheet])
   // By numbers there is one right colour each, so no shades and patterns
   const hex = hexOf(colour, byNumbers ? baseShades() : shades)
 
@@ -240,10 +171,21 @@ export function PaintGame({ startLevel, stars, autoLevel, onDone, onHome }: Game
     setFan(null)
     explain(clip)
   }
-  const choosePicture = () => {
+  const loadWishes = useCallback(
+    () => fetch("/api/kids/wishes").then((r) => r.json()).then((d) => setWishes(d.wishes ?? [])).catch(() => {}), // offline: the ones from before
+    [],
+  )
+  useEffect(() => { void loadWishes() }, [loadWishes])
+  /** Opens the group of the picture that is on the paper now */
+  const choosePicture = (current: number | Board = wish ?? level) => {
+    void loadWishes()
     setFan(null)
+    const newest = wishes.map((w) => w.approvedAt).sort().at(-1) ?? ""
+    const news = newest > seenUntil()
+    if (news) markSeen(newest)
+    setGroup(news || typeof current !== "number" ? 2 : SHEETS[current].big ? 1 : 0)
     setPicking(true)
-    say("paint-pick")
+    say(news ? "wish-new" : "paint-pick")
   }
 
   // ── Saving: every sheet is one picture; later saves overwrite it ──
@@ -290,37 +232,41 @@ export function PaintGame({ startLevel, stars, autoLevel, onDone, onHome }: Game
   }, [save])
 
   useEffect(() => {
-    if (fillRef.current) drawFills(fillRef.current, sheet, fills)
-  }, [sheet, fills])
+    if (fillRef.current) board.drawFills(fillRef.current, fills)
+  }, [board, fills])
   useEffect(() => {
-    if (lineRef.current) drawOutlines(lineRef.current, sheet)
-  }, [sheet])
+    if (lineRef.current) board.drawOutlines(lineRef.current)
+  }, [board])
 
-  const newSheet = (next: number) => {
+  /** The sheet of a level or a wish picture */
+  const newSheet = (next: number | Board) => {
     save()
     run.stop()
     picture.current = {}
     const ink = inkRef.current!
     ink.getContext("2d")!.clearRect(0, 0, ink.width, ink.height)
-    setLevel(next)
+    if (typeof next === "number") setLevel(next)
+    setWish(typeof next === "number" ? null : next)
     setFills({})
     setTouched(false)
     setFinished(false)
     setFan(null)
-    if (SHEETS[next].byNumbers) setTool("fill")
+    if (typeof next === "number" && SHEETS[next].byNumbers) setTool("fill")
   }
 
   const finish = async () => {
     const wait = run.start()
     setFinished(true)
     fanfare()
-    const star = starClip(stars, level)
+    // Stars belong to the levels, a wish picture has none
+    const star = wish ? [] : starClip(stars, level)
     say("super", ...star)
-    onDone(level)
+    if (!wish) onDone(level)
     save()
     await wait(star.length ? 4600 : 2200)
-    newSheet(autoLevel ? Math.min(level + 1, SHEETS.length - 1) : level)
-    choosePicture()
+    const next = wish ?? (autoLevel ? Math.min(level + 1, SHEETS.length - 1) : level)
+    newSheet(next)
+    choosePicture(next)
   }
 
   // ── Painting ──
@@ -335,7 +281,7 @@ export function PaintGame({ startLevel, stars, autoLevel, onDone, onHome }: Game
   // Draws now, not after the render: finish() saves the canvas straight away
   const refill = (next: Fills) => {
     setFills(next)
-    drawFills(fillRef.current!, sheet, next)
+    board.drawFills(fillRef.current!, next)
     changed()
   }
 
@@ -386,9 +332,9 @@ export function PaintGame({ startLevel, stars, autoLevel, onDone, onHome }: Game
     setFan(null)
     const p = pointOf(e)
     if (tool === "fill") {
-      const area = areaAt(sheet, p)
-      if (!area) return
-      const next = { ...fills, [area.key]: { colour: hex, pattern: byNumbers ? "plain" as const : pattern } }
+      const area = board.areaAt(p)
+      if (area === undefined) return
+      const next = { ...fills, [area]: { colour: hex, pattern: byNumbers ? "plain" as const : pattern } }
       note(520, 0.15)
       refill(next)
       if (byNumbers && sheet.areas.every((a) => isRight(a, next))) void finish()
@@ -403,15 +349,19 @@ export function PaintGame({ startLevel, stars, autoLevel, onDone, onHome }: Game
     if (tool === "eraser") {
       stroke.current = { pointer: e.pointerId, last: p }
       // Strokes are rubbed out; a filled area without any under the finger turns white again
-      const area = areaAt(sheet, p)
-      if (area && fills[area.key] && !inkAt(p)) {
+      const area = board.areaAt(p)
+      if (area !== undefined && fills[area] && !inkAt(p)) {
         note(330, 0.15)
-        refill(Object.fromEntries(Object.entries(fills).filter(([key]) => key !== area.key)))
+        refill(Object.fromEntries(Object.entries(fills).filter(([key]) => key !== area)))
       }
       erase(p, p)
       return
     }
-    const masks = (mirror ? [p, [W - p[0], p[1]] as Point] : [p]).map((q, i) => drawMask(spare(i ? "mirrorMask" : "mask"), sheet, areaAt(sheet, q)!))
+    const masks = (mirror ? [p, [W - p[0], p[1]] as Point] : [p]).map((q, i) => {
+      const mask = spare(i ? "mirrorMask" : "mask")
+      board.drawMask(mask, board.areaAt(q)!)
+      return mask
+    })
     stroke.current = { pointer: e.pointerId, last: p, masks }
     paint(stroke.current, p)
   }
@@ -470,7 +420,7 @@ export function PaintGame({ startLevel, stars, autoLevel, onDone, onHome }: Game
       <div className={styles.sheet} style={at(168, 28, W, H)}>
         <canvas ref={fillRef} width={W * RES} height={H * RES} style={at(0, 0, W, H)} />
         <canvas ref={inkRef} width={W * RES} height={H * RES} style={at(0, 0, W, H)} />
-        <canvas ref={lineRef} width={W * RES} height={H * RES} role="img" aria-label={sheet.label} data-testid="sheet"
+        <canvas ref={lineRef} width={W * RES} height={H * RES} role="img" aria-label={board.label} data-testid="sheet"
           onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} style={{ ...at(0, 0, W, H), touchAction: "none" }} />
         {byNumbers && sheet.areas.map((a) => a.number && !isRight(a, fills) && (
           <span key={a.key} aria-hidden="true" style={{
@@ -489,7 +439,7 @@ export function PaintGame({ startLevel, stars, autoLevel, onDone, onHome }: Game
         ))}
       </div>
 
-      <button type="button" onClick={choosePicture} style={{ ...at(168, 730, 222), ...bottom, ...white }}>
+      <button type="button" onClick={() => choosePicture()} style={{ ...at(168, 730, 222), ...bottom, ...white }}>
         <Icon size={40} stroke={2}><path d="M6 3h8l5 5v13H6zM14 3v5h5M12.500 11.500v6M9.500 14.500h6" /></Icon>Neues Bild
       </button>
       <div style={{ ...at(406, 730, 226, 76), borderRadius: 38, background: "#fff", display: "flex", justifyContent: "center" }}>
@@ -545,10 +495,16 @@ export function PaintGame({ startLevel, stars, autoLevel, onDone, onHome }: Game
       )}
 
       {picking && (
-        <SheetPicker stars={stars} startBig={big} onClose={() => setPicking(false)} onPick={(i) => {
+        <SheetPicker stars={stars} wishes={wishes} group={group} onGroup={setGroup} onClose={() => setPicking(false)} onPick={(i) => {
           setPicking(false)
           newSheet(i)
           say(...(SHEETS[i].byNumbers ? ["paint-numbers", ...(isNew("paint-match") ? ["paint-match"] : [])] : ["paint"]))
+        }} onWish={async (w) => {
+          const next = await wishBoard(wishSrc(w), w.wish).catch(() => null) // offline: the choice stays open
+          if (!next || !lineRef.current) return
+          setPicking(false)
+          newSheet(next)
+          say("paint")
         }} />
       )}
       {gallery && (

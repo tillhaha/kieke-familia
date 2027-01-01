@@ -1,0 +1,136 @@
+/* src/app/kids-wishes/kidsWishes.module.css */
+
+.intro {
+  max-width: 65ch;
+  margin-top: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--secondary);
+}
+
+.form {
+  padding: var(--space-4) var(--space-5);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+.label {
+  display: block;
+  margin-bottom: var(--space-2);
+  font-size: var(--text-base);
+  font-weight: 600;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.input {
+  flex: 1;
+  min-width: 0;
+  padding: var(--space-2) var(--space-3);
+  font: inherit;
+  font-size: var(--text-lg); /* ≥16px, so iOS doesn't zoom in */
+  color: var(--foreground);
+  background: var(--background);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+.input:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: var(--focus-ring);
+}
+
+.hint {
+  margin-top: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--secondary);
+}
+
+.error {
+  padding: var(--space-3) var(--space-4);
+  color: var(--danger);
+  background: var(--danger-soft);
+  border-radius: var(--radius);
+}
+.detail {
+  margin-top: var(--space-1);
+  font-size: var(--text-xs);
+  overflow-wrap: anywhere;
+}
+
+.title {
+  margin-bottom: var(--space-3);
+  font-size: var(--text-base);
+  font-weight: 600;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: var(--space-4);
+  list-style: none;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+.card img,
+.waiting {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+  background: #fff; /* the paper, in the dark theme too */
+  border-bottom: 1px solid var(--border);
+}
+.waiting {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  text-align: center;
+  font-size: var(--text-sm);
+  color: var(--secondary);
+  background: var(--card-alt);
+}
+.waiting svg { animation: breathe 1.6s ease-in-out infinite alternate; }
+@keyframes breathe { from { opacity: 0.35; } }
+
+.wish {
+  flex: 1;
+  padding: var(--space-3) var(--space-4) 0;
+  font-size: var(--text-md);
+  overflow-wrap: anywhere;
+}
+.card .wish:last-child { padding-bottom: var(--space-3); }
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
+}
+.delete { margin-left: auto; }
+
+@media (prefers-reduced-motion: reduce) {
+  .waiting svg { animation: none; }
+}
+
+@media (max-width: 768px) {
+  .form { padding: var(--space-4); }
+  .row { flex-direction: column; align-items: stretch; }
+  .input { flex: none; }
+  .grid { grid-template-columns: 1fr; gap: var(--space-3); }
+}

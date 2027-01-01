@@ -1,6 +1,7 @@
 // src/lib/kidsPictures.ts
-// Files of pictures painted in the kids area. Like receipts they live outside public/
-// (volume at /app/data in production) and are only served by /api/kids/pictures/[id].
+// Files of pictures painted in the kids area and of colouring pictures an AI drew (kidsWishes.ts).
+// Like receipts they live outside public/ (volume at /app/data in production) and are only served
+// by /api/kids/pictures/[id] and /api/kids/wishes/[id].
 import { mkdir, readFile, unlink, writeFile } from "fs/promises"
 import path from "path"
 import { randomBytes } from "crypto"

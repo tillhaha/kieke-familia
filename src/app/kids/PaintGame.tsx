@@ -140,7 +140,7 @@ export function PaintGame({ startLevel, stars, autoLevel, onDone, onHome }: Game
   const stroke = useRef<Stroke | null>(null)
   const spare = useSpare()
   const run = useRun()
-  const { sheet, big = false } = SHEETS[level]
+  const { sheet } = SHEETS[level]
   const byNumbers = !wish && !!SHEETS[level].byNumbers
   const board = useMemo(() => wish ?? sheetBoard(sheet), [wish, sheet])
   // By numbers there is one right colour each, so no shades and patterns
@@ -176,13 +176,14 @@ export function PaintGame({ startLevel, stars, autoLevel, onDone, onHome }: Game
     [],
   )
   useEffect(() => { void loadWishes() }, [loadWishes])
-  const choosePicture = () => {
+  /** Opens the group of the picture that is on the paper now */
+  const choosePicture = (current: number | Board = wish ?? level) => {
     void loadWishes()
     setFan(null)
     const newest = wishes.map((w) => w.approvedAt).sort().at(-1) ?? ""
     const news = newest > seenUntil()
     if (news) markSeen(newest)
-    setGroup(news || wish ? 2 : big ? 1 : 0)
+    setGroup(news || typeof current !== "number" ? 2 : SHEETS[current].big ? 1 : 0)
     setPicking(true)
     say(news ? "wish-new" : "paint-pick")
   }
@@ -263,8 +264,9 @@ export function PaintGame({ startLevel, stars, autoLevel, onDone, onHome }: Game
     if (!wish) onDone(level)
     save()
     await wait(star.length ? 4600 : 2200)
-    newSheet(wish ?? (autoLevel ? Math.min(level + 1, SHEETS.length - 1) : level))
-    choosePicture()
+    const next = wish ?? (autoLevel ? Math.min(level + 1, SHEETS.length - 1) : level)
+    newSheet(next)
+    choosePicture(next)
   }
 
   // ── Painting ──
@@ -437,7 +439,7 @@ export function PaintGame({ startLevel, stars, autoLevel, onDone, onHome }: Game
         ))}
       </div>
 
-      <button type="button" onClick={choosePicture} style={{ ...at(168, 730, 222), ...bottom, ...white }}>
+      <button type="button" onClick={() => choosePicture()} style={{ ...at(168, 730, 222), ...bottom, ...white }}>
         <Icon size={40} stroke={2}><path d="M6 3h8l5 5v13H6zM14 3v5h5M12.500 11.500v6M9.500 14.500h6" /></Icon>Neues Bild
       </button>
       <div style={{ ...at(406, 730, 226, 76), borderRadius: 38, background: "#fff", display: "flex", justifyContent: "center" }}>

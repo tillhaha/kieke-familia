@@ -49,7 +49,7 @@ export function SheetPicker({ stars, wishes, group, onGroup, onPick, onWish, onC
 }) {
   return (
     <div className={styles.overlay} role="dialog" aria-label="Bild aussuchen">
-      <div style={{ ...at(68, 24), display: "flex", gap: 20 }}>
+      <div style={{ ...at(68, 24), display: "flex", gap: 14 }}>
         {GROUPS.slice(0, wishes.length ? 3 : 2).map((g, i) => (
           <button key={g.label} type="button" aria-pressed={group === i} onClick={() => { onGroup(i); explain(g.clip) }} className={styles.group}>
             <Icon size={46} stroke={2.2}>{g.icon}</Icon>{g.label}

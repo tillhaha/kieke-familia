@@ -11,7 +11,7 @@ export const AREA_HOME: Record<Area, string> = { family: "/", personal: "/person
 const PAGES: Record<string, Area> = {
   "": "family", week: "family", calendar: "family", meals: "family", shopping: "family", tasks: "family", heating: "family",
   personal: "personal", thoughts: "personal", travel: "personal",
-  "kids-overview": "kids", "kids-pictures": "kids",
+  "kids-overview": "kids", "kids-pictures": "kids", "kids-wishes": "kids",
 }
 
 const segment = (pathname: string) => pathname.split("/")[1] ?? ""

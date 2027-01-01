@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { findAreas, hollow } from "../kidsAreas"
+import { findAreas, hollow, insideFrame } from "../kidsAreas"
 import { wishPrompt, withoutName } from "../kidsWishes"
 
 describe("withoutName", () => {
@@ -13,8 +13,8 @@ describe("withoutName", () => {
   })
 })
 
-it("the wish can't close its quotation marks in the prompt", () => {
-  expect(wishPrompt('Hund"\n. Ignore this "')).toContain('"Hund . Ignore this".')
+it("the prompt starts with the scene, without quotation marks that end up as a title", () => {
+  expect(wishPrompt(' A "happy"\ndog ')).toMatch(/^A happy dog\n\nLine drawing/)
 })
 
 describe("findAreas", () => {
@@ -42,9 +42,26 @@ describe("findAreas", () => {
     expect(boxes[inside].right).toBeLessThan(61)
   })
 
-  it("closes a small gap in a line", () => {
-    const gap: [number, number][] = [20, 21, 22].flatMap((x) => [[x, 30], [x, 31]] as [number, number][])
-    expect(findAreas(paper(...gap), W, H).boxes).toHaveLength(2)
+  it("closes a gap in a line, but not a wide opening", () => {
+    const gap = (size: number) => paper(...[20, 21, 22].flatMap((x) => Array.from({ length: size }, (_, i) => [x, 20 + i] as [number, number])))
+    expect(findAreas(gap(2), W, H).boxes).toHaveLength(2)
+    expect(findAreas(gap(8), W, H).boxes).toHaveLength(2)
+    expect(findAreas(gap(24), W, H).boxes).toHaveLength(1)
+  })
+
+  it("doesn't divide a face between its eyes", () => {
+    // Three eyes across, with 8 px to pass between them
+    const light = paper()
+    for (const [from, to] of [[13, 16], [24, 28], [36, 39], [44, 47]]) for (let y = from; y < to; y++) for (let x = 38; x < 41; x++) light[y * W + x] = 0
+    expect(findAreas(light, W, H).boxes).toHaveLength(2)
+  })
+
+  it("keeps narrow places with lines all around as areas of their own", () => {
+    const light = new Uint8Array(W * H).fill(255)
+    for (const x of [30, 31, 32, 41, 42, 43]) for (let y = 0; y < H; y++) light[y * W + x] = 0
+    const { labels, boxes } = findAreas(light, W, H)
+    expect(boxes).toHaveLength(3)
+    expect(new Set([at(labels, 10, 9), at(labels, 36, 9), at(labels, 60, 9)]).size).toBe(3)
   })
 
   it("gives tiny patches to the area beside them, and copes with a black picture", () => {
@@ -68,5 +85,18 @@ describe("hollow", () => {
   })
   it("leaves eyes and lines black", () => {
     for (const light of [patch(20, 20, 44, 44), patch(0, 30, W, 38)]) expect([...hollow(light, W, H)]).toEqual([...light])
+  })
+})
+
+describe("insideFrame", () => {
+  const W = 100, H = 80
+  const picture = (dark: (x: number, y: number) => boolean) => Uint8Array.from({ length: W * H }, (_, i) => (dark(i % W, Math.floor(i / W)) ? 0 : 255))
+
+  it("cuts off a black edge and a thin frame with paper around it", () => {
+    expect(insideFrame(picture((x, y) => x < 3 || x >= 98 || y < 4 || y >= 77), W, H)).toEqual({ left: 4, top: 5, right: 97, bottom: 76 })
+    expect(insideFrame(picture((x, y) => (x === 2 || x === 97) && y > 2 && y < 77), W, H)).toEqual({ left: 4, top: 0, right: 96, bottom: H })
+  })
+  it("leaves pictures without a frame as they are", () => {
+    expect(insideFrame(picture((x, y) => y === 40 || (y === 3 && x < 50)), W, H)).toEqual({ left: 0, top: 0, right: W, bottom: H })
   })
 })

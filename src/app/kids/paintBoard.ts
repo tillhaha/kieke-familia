@@ -2,7 +2,7 @@
 // The paper of the painting game: what its canvases show and where its areas are. Two kinds,
 // our own sheets (paths, paintShapes.ts) and wish pictures (image files, areas found by kidsAreas.ts).
 
-import { findAreas, hollow } from "@/lib/kidsAreas"
+import { findAreas, hollow, insideFrame } from "@/lib/kidsAreas"
 import type { Point, Sheet } from "./paintShapes"
 import { fillStyle, type Fill } from "./paintTools"
 import { INK } from "./ui"
@@ -86,6 +86,7 @@ export const sheetBoard = (sheet: Sheet): Board => ({
     return sheet.areas.findLast((a) => g.isPointInPath(new Path2D(a.d), x / UNIT, y / UNIT))?.key
   },
   drawFills: (canvas, fills) => {
+    shown.delete(canvas)
     const g = sheetContext(canvas)
     for (const { key, d } of sheet.areas) {
       g.fillStyle = fills[key] ? fillStyle(g, fills[key], () => heightOf(d)) : "#fff"
@@ -106,6 +107,8 @@ export const sheetBoard = (sheet: Sheet): Board => ({
 
 // ── Wish pictures ──
 
+/** Which wish picture (by its lines) a canvas shows, and with which fills */
+const shown = new WeakMap<HTMLCanvasElement, { lines: HTMLCanvasElement; fills: Fills }>()
 const INK_RGB = [1, 3, 5].map((i) => parseInt(INK.slice(i, i + 2), 16))
 /** Brighter than this is paper, darker than that is a full line */
 const PAPER = 225
@@ -117,6 +120,17 @@ export async function wishBoard(src: string, label: string): Promise<Board> {
   img.src = src
   await img.decode()
 
+  // Drawings often come with a frame; without it there is more to paint
+  const look = document.createElement("canvas")
+  const shrink = 400 / img.naturalWidth
+  look.width = 400
+  look.height = Math.round(img.naturalHeight * shrink)
+  const l = look.getContext("2d")!
+  l.drawImage(img, 0, 0, look.width, look.height)
+  const seen = l.getImageData(0, 0, look.width, look.height).data
+  const inside = insideFrame(Array.from({ length: seen.length / 4 }, (_, i) => seen[i * 4 + 1]), look.width, look.height)
+  const [sx, sy, sw, sh] = [inside.left, inside.top, inside.right - inside.left, inside.bottom - inside.top].map((v) => v / shrink)
+
   // The lines on their own. A picture of almost the right shape fills the paper, others get a margin
   const lines = document.createElement("canvas")
   lines.width = W * RES
@@ -124,11 +138,11 @@ export async function wishBoard(src: string, label: string): Promise<Board> {
   const g = lines.getContext("2d", { willReadFrequently: true })!
   g.fillStyle = "#fff"
   g.fillRect(0, 0, lines.width, lines.height)
-  const [across, down] = [lines.width / img.naturalWidth, lines.height / img.naturalHeight]
+  const [across, down] = [lines.width / sw, lines.height / sh]
   const [whole, full] = [Math.min(across, down), Math.max(across, down)]
-  const scale = full / whole < 1.1 ? full : whole
-  const [w, h] = [img.naturalWidth * scale, img.naturalHeight * scale]
-  g.drawImage(img, (lines.width - w) / 2, (lines.height - h) / 2, w, h)
+  const scale = full / whole < 1.15 ? full : whole
+  const [w, h] = [sw * scale, sh * scale]
+  g.drawImage(img, sx, sy, sw, sh, (lines.width - w) / 2, (lines.height - h) / 2, w, h)
   const pixels = g.getImageData(0, 0, lines.width, lines.height)
   const light = new Float32Array(W * H)
   for (let i = 0, p = 0; p < pixels.data.length; i++, p += 4) {
@@ -166,18 +180,26 @@ export async function wishBoard(src: string, label: string): Promise<Board> {
   return {
     label,
     areaAt: ([x, y]) => String(labels[Math.min(Math.max(Math.floor(y), 0), H - 1) * W + Math.min(Math.max(Math.floor(x), 0), W - 1)]),
+    // Only what has changed: with many areas a whole picture takes too long on a tablet
     drawFills: (canvas, fills) => {
-      const f = sheetContext(canvas)
-      f.fillStyle = "#fff"
-      f.fillRect(0, 0, W, H)
-      for (const [key, fill] of Object.entries(fills)) {
+      const last = shown.get(canvas)
+      const before = last?.lines === lines ? last.fills : {}
+      let f = canvas.getContext("2d")!
+      if (last?.lines !== lines) {
+        f = sheetContext(canvas)
+        f.fillStyle = "#fff"
+        f.fillRect(0, 0, W, H)
+      }
+      shown.set(canvas, { lines, fills })
+      for (const key of new Set([...Object.keys(before), ...Object.keys(fills)])) {
+        if (before[key] === fills[key]) continue
         const { left, top, right, bottom } = boxes[Number(key)]
         // Cuts the area out of the paper and puts the colour behind the hole
         f.globalCompositeOperation = "destination-out"
         cutArea(f, Number(key))
         f.globalCompositeOperation = "destination-over"
         f.setTransform(RES * UNIT, 0, 0, RES * UNIT, 0, 0)
-        f.fillStyle = fillStyle(f, fill, () => [top / UNIT, bottom / UNIT])
+        f.fillStyle = fills[key] ? fillStyle(f, fills[key], () => [top / UNIT, bottom / UNIT]) : "#fff"
         f.fillRect((left - 1) / UNIT, (top - 1) / UNIT, (right - left + 2) / UNIT, (bottom - top + 2) / UNIT)
       }
       f.globalCompositeOperation = "source-over"

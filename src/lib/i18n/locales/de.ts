@@ -108,7 +108,6 @@ export const de: Translations = {
     loadFailed: "Die Wochen konnten nicht geladen werden.",
     retry: "Nochmal versuchen",
     calendarLink: "Familienkalender",
-    generateShopping: "Einkaufsliste erstellen",
   },
   weekBlock: {
     weather: "Wetter",
@@ -335,7 +334,6 @@ export const de: Translations = {
     quickTitle: "Neuer Gedanke",
     viewAll: "Zu meinen Gedanken",
     aboutTitle: "Über mich",
-    aboutEmpty: "Erzähl dem Assistenten, wer du bist – dann sortiert er deine Gedanken besser.",
     aboutHint: "Privat, nur für dich und deinen Assistenten. Schreib frei: wer du bist, Arbeit, Hobbys, Routinen, Freunde und Familie. Tipp: Geburtsjahre statt Alter angeben („Mia (2016)“), dann stimmt es auch nächstes Jahr noch. Deine Familienmitglieder, euer Wohnort und die im Kalender gespeicherten Geburtstage werden automatisch berücksichtigt.",
     aboutPlaceholder: "z. B. Ich bin Alex, Produktmanager, Homeoffice Mo/Fr. Frau Anna (1985), Kinder Mia (2016) und Leo (2019) – Mia hat dienstags Schwimmen. Beste Freunde: Jonas (Berlin), Sarah. Ich laufe und koche gern und renoviere gerade das Bad. Zahnarzt: Dr. Weber.",
     aboutSaving: "Speichern…",

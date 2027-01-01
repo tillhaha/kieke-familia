@@ -33,7 +33,7 @@ const GAMES: Record<KidsGame, { component: React.ComponentType<GameProps>; intro
   story: { component: StoryGame, intro: () => ["story-which"] },
   sand: { component: SandGame, intro: (l) => ["trace", `n${SAND_NUMBERS[l][0]}`, "trace-start"] },
   sky: { component: SkyGame, intro: (l, name) => [...skyIntro(l, name), ...(l ? [] : ["trace-start"])] },
-  yoga: { component: YogaGame, intro: () => ["yoga-which"] },
+  yoga: { component: YogaGame, intro: () => ["yoga-choose"] },
 }
 /** How often play time is reported */
 const BEAT_S = 15

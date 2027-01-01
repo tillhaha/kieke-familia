@@ -108,7 +108,6 @@ export const es: Translations = {
     loadFailed: "No se pudieron cargar las semanas.",
     retry: "Reintentar",
     calendarLink: "Calendario familiar",
-    generateShopping: "Generar lista de compras",
   },
   weekBlock: {
     weather: "Clima",
@@ -335,7 +334,6 @@ export const es: Translations = {
     quickTitle: "Nuevo pensamiento",
     viewAll: "Ver mis pensamientos",
     aboutTitle: "Sobre mí",
-    aboutEmpty: "Cuéntale al asistente quién eres: así ordenará mejor tus pensamientos.",
     aboutHint: "Privado, solo para ti y tu asistente. Escribe libremente: quién eres, trabajo, aficiones, rutinas, amigos y familia. Consejo: escribe años de nacimiento en lugar de edades (\"Mia (2016)\") para que sigan siendo correctas. Tus familiares, tu ciudad y los cumpleaños guardados en el calendario se incluyen automáticamente.",
     aboutPlaceholder: "p. ej. Soy Alex, jefe de producto, teletrabajo lunes y viernes. Mi mujer Anna (1985), hijos Mia (2016) y Leo (2019): Mia tiene natación los martes. Mejores amigos: Jonas (Berlín), Sarah. Me gusta correr y cocinar, y estoy reformando el baño. Dentista: Dr. Weber.",
     aboutSaving: "Guardando…",

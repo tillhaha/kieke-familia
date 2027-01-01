@@ -2,7 +2,7 @@
 // One yoga exercise as a moving picture on the 1180×820 stage: place, mat, Mila and an animal.
 // A scene is drawn from its time in seconds alone; after the end it can simply run on.
 import type { ReactNode } from "react"
-import { BREATH, YOGA, breathAt, poseAt, wingsAt } from "@/lib/kidsYoga"
+import { BREATH, REST_HOLD, REST_KEYS, YOGA, breathAt, poseAt, wingsAt } from "@/lib/kidsYoga"
 import { Animal } from "./Animals"
 import { YogaButterfly, YogaKitten, YogaMouse, YogaPuppy, YogaSnake } from "./YogaAnimals"
 import { Crown, YogaMila, YogaMilaSide, YogaMilaSitting } from "./YogaFigures"
@@ -183,6 +183,23 @@ function MouseScene({ time }: { time: number }) {
       </Scene>
       <div style={at(190, 190)}><YogaMilaSide pose={poseAt(YOGA.mouse, time)} breath={breath} time={time} width={530} crown={false} /></div>
       <div style={at(800, 452)}><YogaMouse small={small} breath={breath} width={270} /></div>
+    </>
+  )
+}
+
+/** Between two exercises of the lesson: a quiet meadow, only Mila who breathes */
+export function RestScene({ rest, time }: { rest: keyof typeof REST_KEYS; time: number }) {
+  const on = holding(REST_HOLD, time)
+  const breath = breathAt({ hold: REST_HOLD }, time) * on
+  return (
+    <>
+      <Scene>
+        <path d="M0 0h1180v820H0z" fill="#d3eefb" />{cloud(120, 200, 1)}{cloud(330, 130, 0.6)}<Grass light="#b4e3a4" dark="#98d18c" />
+        <Mat x={440} width={440} color="#c9b8f2" dark="#ab96e0" /><Glow x={440} y={rest === "sit" ? 500 : 450} breath={breath} on={on} />
+      </Scene>
+      {rest === "sit"
+        ? <div style={at(260, 152)}><YogaMilaSitting pose={poseAt({ keys: REST_KEYS.sit }, time)} breath={breath} width={360} /></div>
+        : <div style={at(275, 158)}><YogaMila pose={poseAt({ keys: REST_KEYS.stand }, time)} breath={breath} width={330} /></div>}
     </>
   )
 }

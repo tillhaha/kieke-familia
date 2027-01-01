@@ -541,18 +541,6 @@
   justify-content: flex-end;
 }
 
-/* ── Inline row ───────────────────────────────────────────── */
-
-.inlineRow {
-  display: flex;
-  gap: 0.5rem;
-  align-items: center;
-}
-
-.inlineRow .fieldInput {
-  flex: 1;
-}
-
 .fieldHint {
   font-size: var(--text-sm);
   color: var(--secondary);
@@ -579,35 +567,6 @@
 }
 
 /* ── Join code ────────────────────────────────────────────── */
-
-.joinCodeBlock {
-  margin-top: 2rem;
-  padding-top: 1.5rem;
-  border-top: 1px solid var(--border);
-}
-
-.joinCodeLabel {
-  font-size: var(--text-md);
-  font-weight: 600;
-  margin-bottom: 0.25rem;
-}
-
-.joinCodeHint {
-  font-size: var(--text-sm);
-  color: var(--secondary);
-  margin-bottom: 0.75rem;
-}
-
-.joinCodeRow {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  background: var(--surface-hover);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 0.625rem 1rem;
-  width: fit-content;
-}
 
 .joinCode {
   font-family: var(--font-geist-mono), monospace;

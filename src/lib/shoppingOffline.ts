@@ -7,6 +7,8 @@
 // another account's list. Every access is wrapped: storage can be missing
 // or blocked (private mode), in which case the page simply works online-only.
 
+import type { PlannerWeek } from "@/lib/weeks"
+
 export type OutboxOp =
   | {
       opId: string
@@ -14,6 +16,7 @@ export type OutboxOp =
       tempId: string // id of the optimistic item shown in the list
       name: string
       quantity: string | null
+      note?: string | null // only when an item comes back ("Undo")
       categoryId: string | null
       tags: string[]
     }
@@ -22,6 +25,7 @@ export type OutboxOp =
 export const TEMP_PREFIX = "optimistic-"
 
 const outboxKey = (userId: string) => `kieke:shopping:${userId}:outbox:v1`
+const planKey = (userId: string) => `kieke:shopping:${userId}:plan:v1`
 const cacheKey = (userId: string) => `kieke:shopping:${userId}:cache:v1`
 
 // Fallback when localStorage is blocked: the outbox still works for this page visit
@@ -91,6 +95,16 @@ export function loadCache<Item, Category>(userId: string): ShoppingCache<Item, C
 
 export function saveCache<Item, Category>(userId: string, items: Item[], categories: Category[]) {
   write(cacheKey(userId), { items, categories, savedAt: Date.now() })
+}
+
+/** The meal plan shown next to the list, as last loaded */
+export function loadPlan(userId: string): PlannerWeek[] | null {
+  const weeks = read<PlannerWeek[] | null>(planKey(userId), null)
+  return Array.isArray(weeks) ? weeks : null
+}
+
+export function savePlan(userId: string, weeks: PlannerWeek[]) {
+  write(planKey(userId), weeks)
 }
 
 /** Server (or cached) list with the pending local changes applied on top. */

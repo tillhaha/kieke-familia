@@ -3,7 +3,7 @@
 
 import { useSession } from "next-auth/react"
 import { useState, useEffect, useRef, useMemo, useCallback } from "react"
-import { Plus, X, ShoppingCart, CloudOff, RefreshCw, Eye, EyeOff } from "lucide-react"
+import { Ban, Calendar, Plus, X, ShoppingCart, CloudOff, RefreshCw, Eye, EyeOff } from "lucide-react"
 import { useTranslation } from "@/lib/i18n/LanguageContext"
 import styles from "./shopping.module.css"
 import { EmptyState } from "@/components/ui/EmptyState"
@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/Button"
 import { PageHeader } from "@/components/ui/PageHeader"
 import { FilterPill } from "@/components/ui/FilterPill"
 import { categoryLabel } from "@/lib/shoppingCategories"
+import { PlanPanel } from "./PlanPanel"
 import EditItemModal, { type ItemChanges } from "./EditItemModal"
 import { SHOPPING_TAGS, type ShoppingTag } from "@/lib/shoppingTags"
 import {
@@ -28,6 +29,8 @@ import {
 } from "@/lib/shoppingOffline"
 
 const SHOW_NOTES_KEY = "kieke-shopping-show-notes"
+const SHOW_PLAN_KEY = "kieke-shopping-show-plan"
+const NOTICE_MS = 8000
 
 type Category = { id: string; name: string; order: number }
 type AddOp = Extract<OutboxOp, { kind: "add" }>
@@ -35,7 +38,7 @@ type ShoppingItem = { id: string; name: string; quantity: string | null; note?: 
 
 export default function ShoppingPage() {
   const { data: session, status } = useSession()
-  const { t } = useTranslation()
+  const { t, lang } = useTranslation()
   const [categories, setCategories] = useState<Category[]>([])
   // Recipe notes under items ("Lasagne, Curry") can be hidden; remembered on this device
   const [showNotes, setShowNotes] = useState(true)
@@ -55,6 +58,23 @@ export default function ShoppingPage() {
       }
       return !v
     })
+  }
+  // The meal plan next to the list (on phones above it); remembered on this device too
+  const [showPlan, setShowPlan] = useState(false)
+  useEffect(() => {
+    try {
+      if (localStorage.getItem(SHOW_PLAN_KEY) === "1") setShowPlan(true)
+    } catch {
+      // storage blocked — it starts closed
+    }
+  }, [])
+  const togglePlan = () => {
+    setShowPlan(!showPlan)
+    try {
+      localStorage.setItem(SHOW_PLAN_KEY, showPlan ? "0" : "1")
+    } catch {
+      // storage blocked — only for this visit
+    }
   }
   const [items, setItems] = useState<ShoppingItem[]>([])
   const [loading, setLoading] = useState(true)
@@ -109,6 +129,7 @@ export default function ShoppingPage() {
     id: op.tempId,
     name: op.name,
     quantity: op.quantity,
+    note: op.note,
     categoryId: op.categoryId,
     category: categoriesRef.current.find((c) => c.id === op.categoryId) ?? null,
     tags: op.tags as ShoppingTag[],
@@ -155,7 +176,7 @@ export default function ShoppingPage() {
             ? await fetch("/api/shopping/items", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ name: op.name, quantity: op.quantity ?? undefined, categoryId: op.categoryId ?? undefined, tags: op.tags }),
+                body: JSON.stringify({ name: op.name, quantity: op.quantity ?? undefined, note: op.note ?? undefined, categoryId: op.categoryId ?? undefined, tags: op.tags }),
               })
             : await fetch(`/api/shopping/items/${op.itemId}`, { method: "DELETE" })
         } catch {
@@ -289,6 +310,54 @@ export default function ShoppingPage() {
     flush()
   }
 
+  // Blacklist: "Add to shopping list" leaves the item out from now on, and it goes off the list
+  const [notice, setNotice] = useState<{ item: ShoppingItem; termId: string | null } | "failed" | null>(null)
+  const [blacklisting, setBlacklisting] = useState(false)
+  useEffect(() => {
+    if (!notice) return
+    const timer = window.setTimeout(() => setNotice(null), NOTICE_MS)
+    return () => window.clearTimeout(timer)
+  }, [notice])
+
+  const handleBlacklist = async (item: ShoppingItem) => {
+    setBlacklisting(true)
+    try {
+      const res = await fetch("/api/shopping/blacklist", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ term: item.name }),
+      })
+      if (!res.ok && res.status !== 409) throw new Error(`HTTP ${res.status}`) // 409 = was on it already
+      const termId: string | null = res.ok ? (await res.json()).id : null
+      handleDelete(item.id)
+      setNotice({ item, termId })
+    } catch {
+      setNotice("failed")
+    } finally {
+      setBlacklisting(false)
+    }
+  }
+
+  const undoBlacklist = async (item: ShoppingItem, termId: string | null) => {
+    if (!userId) return
+    setNotice(null)
+    if (termId) {
+      const res = await fetch(`/api/shopping/blacklist/${termId}`, { method: "DELETE" }).catch(() => null)
+      if (!res?.ok && res?.status !== 404) {
+        setNotice("failed")
+        return
+      }
+    }
+    const op: AddOp = {
+      opId: newId(), kind: "add", tempId: newId(TEMP_PREFIX),
+      name: item.name, quantity: item.quantity, note: item.note, categoryId: item.categoryId, tags: item.tags,
+    }
+    enqueue(userId, op)
+    setItems((prev) => [...prev, opToItem(op)])
+    refreshPending()
+    flush()
+  }
+
   const handleEditSave = async (itemId: string, changes: ItemChanges): Promise<boolean> => {
     try {
       const res = await fetch(`/api/shopping/items/${itemId}`, {
@@ -323,6 +392,7 @@ export default function ShoppingPage() {
       if (!catMap.has(key)) catMap.set(key, [])
       catMap.get(key)!.push(item)
     }
+    for (const list of catMap.values()) list.sort((a, b) => a.name.localeCompare(b.name, lang))
     const result: { category: Category | null; items: ShoppingItem[] }[] = []
     for (const cat of categories) {
       const catItems = catMap.get(cat.id)
@@ -336,143 +406,181 @@ export default function ShoppingPage() {
   if (status === "loading" || loading) return null
 
   return (
-    <Page width="narrow">
+    <Page width={showPlan ? "wide" : "narrow"}>
       <PageHeader
         title={t.shopping.title}
         actions={
-          items.some((i) => i.note) && (
+          <>
+            {items.some((i) => i.note) && (
+              <Button
+                variant="ghost"
+                size="sm"
+                iconOnly
+                icon={showNotes ? <Eye size={16} /> : <EyeOff size={16} />}
+                onClick={toggleNotes}
+                aria-pressed={showNotes}
+                aria-label={showNotes ? t.shopping.hideRecipeNotes : t.shopping.showRecipeNotes}
+                title={showNotes ? t.shopping.hideRecipeNotes : t.shopping.showRecipeNotes}
+              />
+            )}
             <Button
-              variant="ghost"
               size="sm"
-              iconOnly
-              icon={showNotes ? <Eye size={16} /> : <EyeOff size={16} />}
-              onClick={toggleNotes}
-              aria-pressed={showNotes}
-              aria-label={showNotes ? t.shopping.hideRecipeNotes : t.shopping.showRecipeNotes}
-              title={showNotes ? t.shopping.hideRecipeNotes : t.shopping.showRecipeNotes}
-            />
-          )
+              icon={<Calendar size={14} />}
+              active={showPlan}
+              onClick={togglePlan}
+              aria-pressed={showPlan}
+              title={showPlan ? t.shopping.hidePlan : t.shopping.showPlan}
+            >
+              {t.shopping.plan}
+            </Button>
+          </>
         }
       />
 
-      {(!online || connectionProblem || pendingCount > 0) && (
-        <div className={styles.syncBanner} role="status">
-          {!online || connectionProblem
-            ? <CloudOff size={15} strokeWidth={2} />
-            : <RefreshCw size={15} strokeWidth={2} className={styles.syncSpin} />}
-          <span>
-            {!online || connectionProblem ? t.shopping.offlineNotice : null}
-            {pendingCount > 0 && (
-              <>
-                {!online || connectionProblem ? " " : null}
-                <strong>{t.shopping.pendingSync.replace("{n}", String(pendingCount))}</strong>
-              </>
-            )}
-          </span>
-        </div>
-      )}
+      <div className={showPlan ? styles.split : undefined}>
+        {showPlan && userId && <PlanPanel userId={userId} />}
+        <div className={styles.main}>
 
-      <form className={styles.addForm} onSubmit={handleAdd}>
-        <input
-          className={styles.qtyInput}
-          placeholder={t.shopping.qty}
-          value={qty}
-          onChange={(e) => setQty(e.target.value)}
-        />
-        <input
-          ref={nameInputRef}
-          className={styles.nameInput}
-          placeholder={t.shopping.addItemPlaceholder}
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          autoComplete="off"
-        />
-        <Button type="submit" variant="primary" icon={<Plus size={15} strokeWidth={2.5} />} disabled={!name.trim()}>
-          {t.shopping.add}
-        </Button>
-      </form>
-      {addError && <p className={styles.addError}>{addError}</p>}
-
-      <div className={styles.tagFilter}>
-        <FilterPill
-          active={tagFilter === null && hiddenTags.length === 0}
-          onClick={() => { setTagFilter(null); setHiddenTags([]) }}
-        >
-          {t.shopping.allItems}
-        </FilterPill>
-        {SHOPPING_TAGS.map((tag) => {
-          const hidden = hiddenTags.includes(tag)
-          return (
-            <FilterPill
-              key={tag}
-              active={tagFilter === tag}
-              className={hidden ? styles.tagHidden : undefined}
-              icon={hidden ? <EyeOff size={13} strokeWidth={2} /> : undefined}
-              count={items.filter((i) => i.tags.includes(tag)).length}
-              onClick={() => cycleTag(tag)}
-              aria-pressed={tagFilter === tag ? true : hidden ? "mixed" : false}
-              title={hidden ? t.shopping.tagHiddenHint.replace("{tag}", tag) : tagFilter === tag ? t.shopping.tagOnlyHint.replace("{tag}", tag) : undefined}
-            >
-              {tag}
-            </FilterPill>
-          )
-        })}
-      </div>
-
-      {visibleItems.length === 0 ? (
-        <EmptyState icon={<ShoppingCart size={22} strokeWidth={1.75} />}>{tagFilter ? t.shopping.noItemsWithTag : t.shopping.noItems}</EmptyState>
-      ) : (
-        <div className={styles.list}>
-          {grouped.map(({ category, items: groupItems }) => (
-            <div key={category?.id ?? "uncategorized"} className={styles.group}>
-              <div className={styles.groupLabel}>{category ? categoryLabel(category.name, t) : t.shopping.other}</div>
-              <div className={styles.groupItems}>
-                {groupItems.map((item) => (
-                  <div key={item.id} className={styles.item}>
-                    <input
-                      type="checkbox"
-                      className={styles.checkbox}
-                      onChange={() => handleDelete(item.id)}
-                    />
-                    {/* The whole row (name, tags, note, quantity) opens the editor */}
-                    <button
-                      type="button"
-                      className={styles.itemMain}
-                      onClick={() => setEditingItemId(item.id)}
-                      disabled={item.id.startsWith(TEMP_PREFIX)}
-                      title={t.shopping.editItem}
-                    >
-                      <span className={styles.itemText}>
-                        <span className={styles.itemName}>
-                          {item.name}
-                          {item.tags.map((tag) => (
-                            <span key={tag} className={styles.tagChip}>{tag}</span>
-                          ))}
-                        </span>
-                        {showNotes && item.note && <span className={styles.itemNote}>{item.note}</span>}
-                      </span>
-                      {item.quantity && <span className={styles.itemQty}>{item.quantity}</span>}
-                    </button>
-                    <button
-                      className={styles.deleteBtn}
-                      onClick={() => handleDelete(item.id)}
-                      aria-label={t.shopping.removeItem}
-                    >
-                      <X size={14} strokeWidth={2} />
-                    </button>
-                  </div>
-                ))}
-              </div>
+          {(!online || connectionProblem || pendingCount > 0) && (
+            <div className={styles.syncBanner} role="status">
+              {!online || connectionProblem
+                ? <CloudOff size={15} strokeWidth={2} />
+                : <RefreshCw size={15} strokeWidth={2} className={styles.syncSpin} />}
+              <span>
+                {!online || connectionProblem ? t.shopping.offlineNotice : null}
+                {pendingCount > 0 && (
+                  <>
+                    {!online || connectionProblem ? " " : null}
+                    <strong>{t.shopping.pendingSync.replace("{n}", String(pendingCount))}</strong>
+                  </>
+                )}
+              </span>
             </div>
-          ))}
+          )}
+
+          <form className={styles.addForm} onSubmit={handleAdd}>
+            <input
+              className={styles.qtyInput}
+              placeholder={t.shopping.qty}
+              value={qty}
+              onChange={(e) => setQty(e.target.value)}
+            />
+            <input
+              ref={nameInputRef}
+              className={styles.nameInput}
+              placeholder={t.shopping.addItemPlaceholder}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              autoComplete="off"
+            />
+            <Button type="submit" variant="primary" icon={<Plus size={15} strokeWidth={2.5} />} disabled={!name.trim()}>
+              {t.shopping.add}
+            </Button>
+          </form>
+          {addError && <p className={styles.addError}>{addError}</p>}
+
+          <div className={styles.tagFilter}>
+            <FilterPill
+              active={tagFilter === null && hiddenTags.length === 0}
+              onClick={() => { setTagFilter(null); setHiddenTags([]) }}
+            >
+              {t.shopping.allItems}
+            </FilterPill>
+            {SHOPPING_TAGS.map((tag) => {
+              const hidden = hiddenTags.includes(tag)
+              return (
+                <FilterPill
+                  key={tag}
+                  active={tagFilter === tag}
+                  className={hidden ? styles.tagHidden : undefined}
+                  icon={hidden ? <EyeOff size={13} strokeWidth={2} /> : undefined}
+                  count={items.filter((i) => i.tags.includes(tag)).length}
+                  onClick={() => cycleTag(tag)}
+                  aria-pressed={tagFilter === tag ? true : hidden ? "mixed" : false}
+                  title={hidden ? t.shopping.tagHiddenHint.replace("{tag}", tag) : tagFilter === tag ? t.shopping.tagOnlyHint.replace("{tag}", tag) : undefined}
+                >
+                  {tag}
+                </FilterPill>
+              )
+            })}
+          </div>
+
+          {visibleItems.length === 0 ? (
+            <EmptyState icon={<ShoppingCart size={22} strokeWidth={1.75} />}>{tagFilter ? t.shopping.noItemsWithTag : t.shopping.noItems}</EmptyState>
+          ) : (
+            <div className={styles.list}>
+              {grouped.map(({ category, items: groupItems }) => (
+                <div key={category?.id ?? "uncategorized"} className={styles.group}>
+                  <div className={styles.groupLabel}>{category ? categoryLabel(category.name, t) : t.shopping.other}</div>
+                  <div className={styles.groupItems}>
+                    {groupItems.map((item) => (
+                      <div key={item.id} className={styles.item}>
+                        <input
+                          type="checkbox"
+                          className={styles.checkbox}
+                          onChange={() => handleDelete(item.id)}
+                        />
+                        {/* The whole row (name, tags, note, quantity) opens the editor */}
+                        <button
+                          type="button"
+                          className={styles.itemMain}
+                          onClick={() => setEditingItemId(item.id)}
+                          disabled={item.id.startsWith(TEMP_PREFIX)}
+                          title={t.shopping.editItem}
+                        >
+                          <span className={styles.itemText}>
+                            <span className={styles.itemName}>
+                              {item.name}
+                              {item.tags.map((tag) => (
+                                <span key={tag} className={styles.tagChip}>{tag}</span>
+                              ))}
+                            </span>
+                            {showNotes && item.note && <span className={styles.itemNote}>{item.note}</span>}
+                          </span>
+                          {item.quantity && <span className={styles.itemQty}>{item.quantity}</span>}
+                        </button>
+                        <button
+                          type="button"
+                          className={styles.blacklistBtn}
+                          onClick={() => void handleBlacklist(item)}
+                          disabled={blacklisting || item.id.startsWith(TEMP_PREFIX)}
+                          aria-label={t.shopping.blacklistItem.replace("{name}", () => item.name)}
+                          title={t.shopping.blacklistItem.replace("{name}", () => item.name)}
+                        >
+                          <Ban size={15} strokeWidth={2} />
+                        </button>
+                        <button
+                          className={styles.deleteBtn}
+                          onClick={() => handleDelete(item.id)}
+                          aria-label={t.shopping.removeItem}
+                        >
+                          <X size={14} strokeWidth={2} />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <div className={styles.footer}>
+            <Button variant="danger" size="sm" onClick={handleClearList} disabled={clearing || items.length === 0}>
+              {t.shopping.clearList}
+            </Button>
+          </div>
+
+        </div>
+      </div>
+
+      {notice && (
+        <div className={styles.notice} role="status">
+          <span>{notice === "failed" ? t.shopping.blacklistFailed : t.shopping.blacklisted.replace("{name}", () => notice.item.name)}</span>
+          {notice !== "failed" && (
+            <button type="button" className={styles.noticeUndo} onClick={() => void undoBlacklist(notice.item, notice.termId)}>{t.shopping.undo}</button>
+          )}
         </div>
       )}
-
-      <div className={styles.footer}>
-        <Button variant="danger" size="sm" onClick={handleClearList} disabled={clearing || items.length === 0}>
-          {t.shopping.clearList}
-        </Button>
-      </div>
 
       {editingItem && (
         <EditItemModal

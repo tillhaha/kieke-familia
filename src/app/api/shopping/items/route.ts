@@ -2,7 +2,7 @@
 import { prisma } from "@/lib/prisma"
 import { NextResponse } from "next/server"
 import { z } from "zod"
-import { badRequest, parseBody, text, withFamily } from "@/lib/api"
+import { badRequest, optionalText, parseBody, text, withFamily } from "@/lib/api"
 import { categorizeShoppingItem } from "@/lib/shoppingCategorize"
 import { shoppingTagList } from "@/lib/shoppingTags"
 import { getRememberedTags, mergeTags, rememberTags } from "@/lib/shoppingTagMemory"
@@ -19,12 +19,13 @@ export const GET = withFamily(async (_req, { familyId }) => {
 const AddItem = z.object({
   name: text(200),
   quantity: z.string().max(100).optional(),
+  note: optionalText(300),
   categoryId: z.string().nullish(),
   tags: shoppingTagList.optional(),
 })
 
 export const POST = withFamily(async (request, { familyId }) => {
-  const { name, quantity, categoryId, tags } = await parseBody(request, AddItem)
+  const { name, quantity, note, categoryId, tags } = await parseBody(request, AddItem)
 
   // Validate categoryId belongs to this family
   if (categoryId) {
@@ -41,6 +42,7 @@ export const POST = withFamily(async (request, { familyId }) => {
       familyId,
       name,
       quantity: quantity?.trim() || null,
+      note,
       categoryId: resolvedCategoryId,
       tags: resolvedTags,
     },

@@ -17,6 +17,7 @@ import { SHEETS } from "./paintSheets"
 import { SAND_NUMBERS, SandGame } from "./SandGame"
 import { SkyGame, skyIntro } from "./SkyGame"
 import { StoryGame } from "./StoryGame"
+import { useTouchRules } from "./touch"
 import { WorldScreen } from "./WorldScreen"
 import { YogaGame } from "./YogaGame"
 import { PinDialog, sendPin } from "./PinDialog"
@@ -48,6 +49,7 @@ const setFlag = (on: boolean) => {
 }
 
 export default function KidsPage() {
+  useTouchRules()
   const [kids, setKids] = useState<KidsState | null>(null)
   const [problem, setProblem] = useState<"setup" | "error" | null>(null)
   const [game, setGame] = useState<KidsGame | null>(null)

@@ -270,5 +270,6 @@ body:has([data-kids]) footer {
 html:has([data-kids]),
 body:has([data-kids]) {
   overflow: hidden;
+  overscroll-behavior: none;
   scrollbar-gutter: auto;
 }

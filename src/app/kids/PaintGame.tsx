@@ -1,7 +1,9 @@
 // src/app/kids/PaintGame.tsx
 // Painting on colouring sheets (paintSheets.ts, one per level), some of them by numbers, and on
-// wish pictures that a parent had drawn by an AI (without stars; paintBoard.ts treats both alike): brush, fill, stamps and eraser in three sizes, and mirror. A tap on a tool or colour takes it and opens a
-// fan with its variants (paintTools.ts, PaintFan.tsx), which closes when the child goes on painting.
+// wish pictures that a parent had drawn by an AI (without stars; paintBoard.ts treats both alike):
+// brush, fill, stamps and eraser in three sizes, mirror, and a button that takes back one step after
+// the other (paintUndo.ts). A tap on a tool or colour takes it and opens a fan with its variants
+// (paintTools.ts, PaintFan.tsx), which closes when the child goes on painting.
 // Three stacked canvases (fills, strokes, outlines) are merged into one PNG, which is saved by
 // itself while the child paints ("Meine Bilder").
 "use client"
@@ -16,6 +18,7 @@ import {
   BRUSHES, COLOURS, PATTERNS, STAMPS, across, baseShades, drawStamp, drawStroke, fillStyle, reach,
   type Brush, type Fill, type Pattern, type Stamp,
 } from "./paintTools"
+import { useUndo } from "./paintUndo"
 import { SheetPicker, wishSrc, type Wish } from "./SheetPicker"
 import { isNew, starClip, useHelp } from "./help"
 import { explain, fanfare, note, preload, say } from "./sound"
@@ -61,7 +64,7 @@ function useSpare() {
 }
 
 /** Draws only where the mask is, by way of `part`; `box` = the part of the sheet that changes, in stage pixels */
-function drawInside(ink: HTMLCanvasElement, mask: HTMLCanvasElement, part: HTMLCanvasElement, box: [left: number, top: number, right: number, bottom: number], draw: (g: CanvasRenderingContext2D) => void) {
+function drawInside(ink: HTMLCanvasElement, mask: HTMLCanvasElement, part: HTMLCanvasElement, box: readonly [left: number, top: number, right: number, bottom: number], draw: (g: CanvasRenderingContext2D) => void) {
   const [left, top] = [Math.max(Math.floor(box[0]), 0) * RES, Math.max(Math.floor(box[1]), 0) * RES]
   const [w, h] = [Math.min(Math.ceil(box[2]), W) * RES - left, Math.min(Math.ceil(box[3]), H) * RES - top]
   if (w <= 0 || h <= 0) return
@@ -84,8 +87,8 @@ function drawInside(ink: HTMLCanvasElement, mask: HTMLCanvasElement, part: HTMLC
 const isRight = (area: Area, fills: Fills) => !area.number || fills[area.key]?.colour === hexOf(area.number[0], baseShades())
 const hexOf = (colour: number, shades: number[]) => COLOURS[colour].shades[shades[colour]]
 
-/** `masks` = one per side when mirrored; `side` = where the rainbow lies */
-type Stroke = { pointer: number; last: Point; masks?: HTMLCanvasElement[]; side?: Point; moved?: boolean }
+/** `fills` = the filled areas before it; `masks` = one per side when mirrored; `side` = where the rainbow lies */
+type Stroke = { pointer: number; last: Point; fills: Fills; masks?: HTMLCanvasElement[]; side?: Point; moved?: boolean }
 
 /** The brush as a small wave, a pattern as a circle: what the fan shows */
 function wave(g: CanvasRenderingContext2D, brush: Brush, colour: string) {
@@ -139,6 +142,7 @@ export function PaintGame({ startLevel, stars, autoLevel, onDone, onHome }: Game
   const lineRef = useRef<HTMLCanvasElement>(null)
   const stroke = useRef<Stroke | null>(null)
   const spare = useSpare()
+  const history = useUndo(inkRef)
   const run = useRun()
   const { sheet } = SHEETS[level]
   const byNumbers = !wish && !!SHEETS[level].byNumbers
@@ -245,6 +249,7 @@ export function PaintGame({ startLevel, stars, autoLevel, onDone, onHome }: Game
     picture.current = {}
     const ink = inkRef.current!
     ink.getContext("2d")!.clearRect(0, 0, ink.width, ink.height)
+    history.clear()
     if (typeof next === "number") setLevel(next)
     setWish(typeof next === "number" ? null : next)
     setFills({})
@@ -291,8 +296,16 @@ export function PaintGame({ startLevel, stars, autoLevel, onDone, onHome }: Game
     changed()
   }
   const flipped = (g: CanvasRenderingContext2D, flip: boolean) => flip && g.transform(-1, 0, 0, 1, W, 0)
+  /** Remembers for "Rückgängig" where something is drawn; returns that part of the sheet */
+  const mark = (from: Point, to: Point, r: number, flip: boolean) => {
+    const xs = [from[0], to[0]].map((x) => (flip ? W - x : x))
+    const box = [Math.min(...xs) - r, Math.min(from[1], to[1]) - r, Math.max(...xs) + r, Math.max(from[1], to[1]) + r] as const
+    history.mark(...box)
+    return box
+  }
   /** Stamps and eraser work across all areas */
-  const onInk = (draw: (g: CanvasRenderingContext2D) => void) => onSides((flip) => {
+  const onInk = (from: Point, to: Point, r: number, draw: (g: CanvasRenderingContext2D) => void) => onSides((flip) => {
+    mark(from, to, r, flip)
     const g = inkRef.current!.getContext("2d")!
     g.save()
     g.scale(RES, RES)
@@ -300,7 +313,7 @@ export function PaintGame({ startLevel, stars, autoLevel, onDone, onHome }: Game
     draw(g)
     g.restore()
   })
-  const erase = (from: Point, to: Point) => onInk((g) => {
+  const erase = (from: Point, to: Point) => onInk(from, to, size.eraser / 2 + 2, (g) => {
     g.globalCompositeOperation = "destination-out"
     drawStroke(g, "plain", from, to, size.eraser, "#000")
   })
@@ -316,8 +329,7 @@ export function PaintGame({ startLevel, stars, autoLevel, onDone, onHome }: Game
     onSides((flip) => {
       const mask = masks?.[flip ? 1 : 0]
       if (!mask) return
-      const xs = [from[0], to[0]].map((x) => (flip ? W - x : x))
-      drawInside(inkRef.current!, mask, spare("part"), [Math.min(...xs) - r, Math.min(from[1], to[1]) - r, Math.max(...xs) + r, Math.max(from[1], to[1]) + r], (g) => {
+      drawInside(inkRef.current!, mask, spare("part"), mark(from, to, r, flip), (g) => {
         flipped(g, flip)
         drawStroke(g, brush, from, to, size.brush, hex, sides)
       })
@@ -334,20 +346,23 @@ export function PaintGame({ startLevel, stars, autoLevel, onDone, onHome }: Game
     if (tool === "fill") {
       const area = board.areaAt(p)
       if (area === undefined) return
+      const old = fills[area]
       const next = { ...fills, [area]: { colour: hex, pattern: byNumbers ? "plain" as const : pattern } }
       note(520, 0.15)
       refill(next)
+      history.commit(fills, old?.colour !== next[area].colour || old.pattern !== next[area].pattern)
       if (byNumbers && sheet.areas.every((a) => isRight(a, next))) void finish()
       return
     }
     if (tool === "stamp") {
       note(700, 0.15)
-      onInk((g) => drawStamp(g, stamp.d, ...p, size.stamp, hex))
+      onInk(p, p, 13 * size.stamp, (g) => drawStamp(g, stamp.d, ...p, size.stamp, hex))
+      history.commit(fills, false)
       return
     }
     e.currentTarget.setPointerCapture(e.pointerId)
     if (tool === "eraser") {
-      stroke.current = { pointer: e.pointerId, last: p }
+      stroke.current = { pointer: e.pointerId, last: p, fills }
       // Strokes are rubbed out; a filled area without any under the finger turns white again
       const area = board.areaAt(p)
       if (area !== undefined && fills[area] && !inkAt(p)) {
@@ -362,7 +377,7 @@ export function PaintGame({ startLevel, stars, autoLevel, onDone, onHome }: Game
       board.drawMask(mask, board.areaAt(q)!)
       return mask
     })
-    stroke.current = { pointer: e.pointerId, last: p, masks }
+    stroke.current = { pointer: e.pointerId, last: p, fills, masks }
     paint(stroke.current, p)
   }
   const move = (e: ReactPointerEvent<HTMLCanvasElement>) => {
@@ -377,14 +392,25 @@ export function PaintGame({ startLevel, stars, autoLevel, onDone, onHome }: Game
     const line = stroke.current
     if (line?.pointer !== e.pointerId) return
     stroke.current = null
-    if (!line.masks || line.moved) return
-    // A tap with the rainbow: a round spot
-    const [x, y] = line.last
-    const r = reach(size.brush)
-    onSides((flip) => {
-      const at: Point = [flip ? W - x : x, y]
-      drawInside(inkRef.current!, line.masks![flip ? 1 : 0], spare("part"), [at[0] - r, y - r, at[0] + r, y + r], (g) => drawStroke(g, brush, at, at, size.brush, hex))
-    })
+    if (line.masks && !line.moved) {
+      // A tap with the rainbow: a round spot
+      const [x, y] = line.last
+      const r = reach(size.brush)
+      onSides((flip) => {
+        const at: Point = [flip ? W - x : x, y]
+        drawInside(inkRef.current!, line.masks![flip ? 1 : 0], spare("part"), mark([x, y], [x, y], r, flip), (g) => drawStroke(g, brush, at, at, size.brush, hex))
+      })
+    }
+    history.commit(line.fills, line.fills !== fills)
+  }
+
+  const undo = () => {
+    if (finished || stroke.current) return
+    setFan(null)
+    const last = history.undo()
+    if (!last) return
+    note(390, 0.15)
+    refill(last)
   }
 
   const showGallery = async () => {
@@ -398,8 +424,8 @@ export function PaintGame({ startLevel, stars, autoLevel, onDone, onHome }: Game
 
   const src = (p: Picture) => `/api/kids/pictures/${p.id}?v=${encodeURIComponent(p.updatedAt)}`
   const toolStyle = (active: boolean) => ({ background: active ? "#54267a" : "#fff", color: active ? "#fff" : INK })
-  const white = { background: "#fff", display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }
-  const bottom = { height: 76, borderRadius: 28, fontSize: 24, fontWeight: 700 }
+  const white = { background: "#fff", display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }
+  const bottom = { height: 76, borderRadius: 28, fontSize: 23, fontWeight: 700 }
 
   return (
     <Stage background="#c9a6e6">
@@ -439,10 +465,10 @@ export function PaintGame({ startLevel, stars, autoLevel, onDone, onHome }: Game
         ))}
       </div>
 
-      <button type="button" onClick={() => choosePicture()} style={{ ...at(168, 730, 222), ...bottom, ...white }}>
+      <button type="button" onClick={() => choosePicture()} style={{ ...at(168, 730, 184), ...bottom, ...white }}>
         <Icon size={40} stroke={2}><path d="M6 3h8l5 5v13H6zM14 3v5h5M12.500 11.500v6M9.500 14.500h6" /></Icon>Neues Bild
       </button>
-      <div style={{ ...at(406, 730, 226, 76), borderRadius: 38, background: "#fff", display: "flex", justifyContent: "center" }}>
+      <div style={{ ...at(364, 730, 220, 76), borderRadius: 38, background: "#fff", display: "flex", justifyContent: "center" }}>
         {SIZES.map((s) => (
           <button key={s.label} type="button" aria-label={s.label} aria-pressed={size === s} onClick={() => { setFan(null); setSize(s); tell(s.clip) }}
             style={{ width: 72, height: 76, background: "transparent", display: "grid", placeItems: "center" }}>
@@ -450,11 +476,15 @@ export function PaintGame({ startLevel, stars, autoLevel, onDone, onHome }: Game
           </button>
         ))}
       </div>
-      <button type="button" onClick={showGallery} style={{ ...at(648, 730, 214), ...bottom, ...white }}>
+      <button type="button" aria-label="Rückgängig" disabled={!history.canUndo || finished} onClick={undo}
+        style={{ ...at(596, 730, 76), ...bottom, borderRadius: 38, ...white, opacity: history.canUndo ? 1 : 0.6 }}>
+        <Icon size={46} stroke={2.6}><path d="M8.500 4L3.500 9l5 5" /><path d="M4 9h10.500a5.500 5.500 0 0 1 0 11H9" /></Icon>
+      </button>
+      <button type="button" onClick={showGallery} style={{ ...at(684, 730, 220), ...bottom, ...white }}>
         <Icon size={40} stroke={2}><rect x="3" y="4" width="18" height="16" rx="2.500" /><circle cx="9" cy="9.500" r="1.800" fill="currentColor" /><path d="M4 18l5-5 3 3 4-5 4.500 6" /></Icon>Meine Bilder
       </button>
       <button type="button" disabled={!touched || finished} onClick={() => (byNumbers ? say("paint-match") : void finish())}
-        style={{ ...at(878, 730, 150), ...bottom, background: "#54267a", color: "#fff", opacity: touched ? 1 : 0.6 }}>
+        style={{ ...at(916, 730, 112), ...bottom, background: "#54267a", color: "#fff", opacity: touched ? 1 : 0.6 }}>
         {finished ? "Super!" : "Fertig"}
       </button>
 
